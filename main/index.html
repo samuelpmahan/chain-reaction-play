@@ -23924,8 +23924,8 @@ table.worlds-card tr.you-row td {
       habit: "conifer",
       evergreen: true,
       marcescent: false,
-      bark: { dark: "#3f281a", mid: "#633f27", lit: "#85583a" },
-      foliage: { dark: "#1a4028", mid: "#2c5f36", lit: "#468243" },
+      bark: { dark: "#4a3122", mid: "#704b32", lit: "#966848" },
+      foliage: { dark: "#1f5434", mid: "#347a46", lit: "#56a858" },
       tiers: 6,
       crownRatio: 0.56
     },
@@ -23934,8 +23934,8 @@ table.worlds-card tr.you-row td {
       habit: "conifer",
       evergreen: true,
       marcescent: false,
-      bark: { dark: "#4a2a1e", mid: "#70412d", lit: "#965c40" },
-      foliage: { dark: "#1e462a", mid: "#326839", lit: "#4e8c45" },
+      bark: { dark: "#573324", mid: "#804d36", lit: "#a86b4d" },
+      foliage: { dark: "#225c36", mid: "#3a8549", lit: "#62b55c" },
       tiers: 7,
       crownRatio: 0.45
     },
@@ -23944,8 +23944,8 @@ table.worlds-card tr.you-row td {
       habit: "conifer",
       evergreen: true,
       marcescent: false,
-      bark: { dark: "#472d1e", mid: "#70492f", lit: "#996844" },
-      foliage: { dark: "#1f4a2e", mid: "#356f3e", lit: "#53944c" },
+      bark: { dark: "#543725", mid: "#7d5336", lit: "#a6734e" },
+      foliage: { dark: "#245c38", mid: "#3d854a", lit: "#63b058" },
       tiers: 5,
       crownRatio: 0.55
     },
@@ -24056,8 +24056,8 @@ table.worlds-card tr.you-row td {
       habit: "understory",
       evergreen: true,
       marcescent: false,
-      bark: { dark: "#30261c", mid: "#483828", lit: "#604b36" },
-      foliage: { dark: "#244d23", mid: "#3b7834", lit: "#5fa14a" },
+      bark: { dark: "#3b3024", mid: "#564533", lit: "#725c44" },
+      foliage: { dark: "#367830", mid: "#56ad42", lit: "#84d458" },
       crownRatio: 1
     },
     // ---- Natural & course props ----
@@ -24160,14 +24160,14 @@ table.worlds-card tr.you-row td {
     Array.from({ length: 21 }, (_, i) => Object.freeze([-346, +(-405 + i * 43.5).toFixed(2)]))
   );
   var NORTH_TEXAS_TURF_PALETTE = Object.freeze({
-    fairway: Object.freeze(["#44632f", "#5d813d", "#7da050"]),
-    rough: Object.freeze(["#354f25", "#4b6b33"]),
-    dormant: "#a89a64",
-    leafLitter: Object.freeze(["#785432", "#9c7142"]),
-    soil: "#5e4c3b",
-    rock: "#a89f8d",
-    concrete: "#bdb8ad",
-    water: Object.freeze(["#264552", "#496e75"])
+    fairway: Object.freeze(["#4f7b35", "#6c9c45", "#8ebe5a"]),
+    rough: Object.freeze(["#3e632b", "#56803a"]),
+    dormant: "#b8a972",
+    leafLitter: Object.freeze(["#886039", "#ad7e4b"]),
+    soil: "#6d5845",
+    rock: "#b5ac9a",
+    concrete: "#d2cdc2",
+    water: Object.freeze(["#2e5a6b", "#568894"])
   });
   var parkWorldCache = /* @__PURE__ */ new Map();
   var parkMapDataCache = null;
@@ -24312,9 +24312,9 @@ table.worlds-card tr.you-row td {
       sunDir,
       sunColor: mixHex("#fff7e6", "#ffe3b5", fall * 0.75),
       sunIntensity: +(1.48 - 0.08 * fall).toFixed(2),
-      hemiSkyColor: mixHex("#9ec7eb", "#aac5de", fall * 0.5),
-      hemiGroundColor: mixHex("#5b6944", "#7d6c4d", clamp14(0.45 * fall + 0.55 * dry, 0, 1)),
-      hemiIntensity: 0.96,
+      hemiSkyColor: mixHex("#b8dcfa", "#c2daf2", fall * 0.5),
+      hemiGroundColor: mixHex("#829e62", "#9e8e68", clamp14(0.45 * fall + 0.55 * dry, 0, 1)),
+      hemiIntensity: 1.06,
       horizonKind: "north-texas"
     };
   }
@@ -67479,34 +67479,34 @@ void main() {
   var TEE_PAD_BEHIND_FT2 = 4.5;
   var TURF_PALETTES = Object.freeze({
     "north-texas": Object.freeze({
-      fairway: Object.freeze(["#44632f", "#5d813d", "#7da050"]),
-      rough: Object.freeze(["#354f25", "#4b6b33"]),
-      dormant: "#a89a64",
-      leafLitter: Object.freeze(["#785432", "#9c7142"]),
-      soil: "#5e4c3b",
-      rock: "#a89f8d",
-      concrete: "#bdb8ad",
-      water: Object.freeze(["#264552", "#496e75"])
+      fairway: Object.freeze(["#4f7b35", "#6c9c45", "#8ebe5a"]),
+      rough: Object.freeze(["#3e632b", "#56803a"]),
+      dormant: "#b8a972",
+      leafLitter: Object.freeze(["#886039", "#ad7e4b"]),
+      soil: "#6d5845",
+      rock: "#b5ac9a",
+      concrete: "#d2cdc2",
+      water: Object.freeze(["#2e5a6b", "#568894"])
     }),
     pnw: Object.freeze({
-      fairway: Object.freeze(["#2a572c", "#3d7438", "#589448"]),
-      rough: Object.freeze(["#1f3f22", "#2f572c"]),
-      dormant: "#8f8452",
-      leafLitter: Object.freeze(["#6b4528", "#8f5e34"]),
-      soil: "#4a3829",
-      rock: "#5a6066",
-      concrete: "#9da3a6",
-      water: Object.freeze(["#1b3b4b", "#3b6a73"])
+      fairway: Object.freeze(["#3e7e37", "#589e44", "#7cc456"]),
+      rough: Object.freeze(["#2e6030", "#427c3d"]),
+      dormant: "#9b915e",
+      leafLitter: Object.freeze(["#784f2e", "#9e6b3d"]),
+      soil: "#5a4534",
+      rock: "#6c737a",
+      concrete: "#bdc4c9",
+      water: Object.freeze(["#265a72", "#4c8ea0"])
     }),
     midwest: Object.freeze({
-      fairway: Object.freeze(["#38662c", "#52873a", "#74a84c"]),
-      rough: Object.freeze(["#2d5024", "#426b30"]),
-      dormant: "#b59e59",
-      leafLitter: Object.freeze(["#855b2c", "#b07e3b"]),
-      soil: "#524130",
-      rock: "#8d877a",
-      concrete: "#b5b2a8",
-      water: Object.freeze(["#224559", "#457182"])
+      fairway: Object.freeze(["#467c34", "#639e45", "#86be58"]),
+      rough: Object.freeze(["#36622b", "#4d7d39"]),
+      dormant: "#c4ad66",
+      leafLitter: Object.freeze(["#946734", "#bf8c44"]),
+      soil: "#624e3b",
+      rock: "#9b9588",
+      concrete: "#c8c5bc",
+      water: Object.freeze(["#2b5872", "#528aa0"])
     })
   });
   var REGION_LAT_DEG = Object.freeze({
@@ -67681,8 +67681,8 @@ void main() {
       const skyHorizon2 = mixHex3("#d2e4f0", "#e3dcd0", fall * 0.55);
       const fogColor2 = mixHex3("#cadce8", "#dbd5c9", fall * 0.5);
       const sunColor2 = mixHex3("#fff7e6", "#ffe3b5", fall * 0.75);
-      const hemiSkyColor2 = mixHex3("#9ec7eb", "#aac5de", fall * 0.5);
-      const hemiGroundColor2 = mixHex3("#5b6944", "#7d6c4d", clamp14(0.45 * fall + 0.55 * dry, 0, 1));
+      const hemiSkyColor2 = mixHex3("#b8dcfa", "#c2daf2", fall * 0.5);
+      const hemiGroundColor2 = mixHex3("#829e62", "#9e8e68", clamp14(0.45 * fall + 0.55 * dry, 0, 1));
       return {
         skyTop: skyTop2,
         skyMid: skyMid2,
@@ -67705,8 +67705,8 @@ void main() {
       const skyHorizon2 = mixHex3("#d4e3ed", "#e4d9c8", fall * 0.6);
       const fogColor2 = mixHex3("#ccdbe6", "#ddd4c5", fall * 0.55);
       const sunColor2 = mixHex3("#fff5df", "#ffddb0", fall * 0.8);
-      const hemiSkyColor2 = mixHex3("#a1c8eb", "#b0c6db", fall * 0.5);
-      const hemiGroundColor2 = mixHex3("#586b3e", "#827149", clamp14(0.5 * fall + 0.5 * dry, 0, 1));
+      const hemiSkyColor2 = mixHex3("#badcfa", "#c4daf0", fall * 0.5);
+      const hemiGroundColor2 = mixHex3("#7e9c5c", "#a39266", clamp14(0.5 * fall + 0.5 * dry, 0, 1));
       return {
         skyTop: skyTop2,
         skyMid: skyMid2,
@@ -67723,26 +67723,26 @@ void main() {
         horizonKind: "midwest-prairie"
       };
     }
-    const skyTop = mixHex3("#446d91", "#526e85", fall * 0.6);
-    const skyMid = mixHex3("#89abc4", "#95aab8", fall * 0.65);
-    const skyHorizon = mixHex3("#c8d9e3", "#cfd5d8", fall * 0.6);
-    const fogColor = mixHex3("#bfd0da", "#c8d0d4", fall * 0.55);
-    const sunColor = mixHex3("#f8f1e1", "#f2dfc2", fall * 0.7);
-    const hemiSkyColor = mixHex3("#a5c2d9", "#aec0ce", fall * 0.5);
-    const hemiGroundColor = mixHex3("#394d34", "#4d4c37", clamp14(0.6 * fall + 0.4 * dry, 0, 1));
+    const skyTop = mixHex3("#2e6dc2", "#3d74b8", fall * 0.5);
+    const skyMid = mixHex3("#6faee3", "#7db2de", fall * 0.55);
+    const skyHorizon = mixHex3("#ddecf7", "#f0dec2", 0.48 + fall * 0.25);
+    const fogColor = mixHex3("#c8e0ef", "#d8e3e8", fall * 0.4);
+    const sunColor = mixHex3("#fff8e6", "#ffe8be", fall * 0.55);
+    const hemiSkyColor = mixHex3("#bde0fa", "#c5e0f4", fall * 0.45);
+    const hemiGroundColor = mixHex3("#6d995c", "#7f945d", clamp14(0.55 * fall + 0.45 * dry, 0, 1));
     return {
       skyTop,
       skyMid,
       skyHorizon,
       fogColor,
-      fogNearFt: 420,
-      fogFarFt: 1550,
+      fogNearFt: 520,
+      fogFarFt: 1750,
       sunDir,
       sunColor,
-      sunIntensity: +(1.32 - 0.08 * fall).toFixed(2),
+      sunIntensity: +(1.48 - 0.06 * fall).toFixed(2),
       hemiSkyColor,
       hemiGroundColor,
-      hemiIntensity: 1,
+      hemiIntensity: 1.08,
       horizonKind: "pnw-cascades"
     };
   }
@@ -68852,7 +68852,7 @@ void main() {
     ];
   }
   function buildToonGradientTexture(trackTex) {
-    const steps = new Uint8Array([152, 196, 232, 255]);
+    const steps = new Uint8Array([168, 206, 238, 255]);
     const tex = new DataTexture(steps, 4, 1, RedFormat);
     tex.minFilter = NearestFilter;
     tex.magFilter = NearestFilter;
@@ -72581,8 +72581,8 @@ void main() {
       materials: [],
       textures: []
     };
-    const foliageRamp = createToonRampTexture([172, 208, 238, 255]);
-    const woodRamp = createToonRampTexture([138, 182, 224, 255]);
+    const foliageRamp = createToonRampTexture([184, 216, 240, 255]);
+    const woodRamp = createToonRampTexture([166, 204, 234, 255]);
     const barkTex = createBarkTexture();
     const leafTuftTex = createLeafTuftTexture();
     const coniferBoughTex = createConiferBoughTexture();
@@ -72883,6 +72883,7 @@ void main() {
   uniform float uCameraFar;
   uniform float uDitherStrength;
   uniform float uColorLevels;
+  uniform float uSmoothMode;
   varying vec2 vUv;
 
   float bayer4x4(vec2 px) {
@@ -72921,12 +72922,12 @@ void main() {
   }
 
   void main() {
-    // Snap UV to exact low-res texel center for rock-solid nearest-neighbor pixels
+    // Snap UV to exact low-res texel center in 3D HI-BIT mode; smooth UV in 3D SMOOTH mode
     vec2 lowPx = floor(vUv * uLowRes);
-    vec2 snappedUv = (lowPx + 0.5) / uLowRes;
+    vec2 snappedUv = mix((lowPx + 0.5) / uLowRes, vUv, uSmoothMode);
     vec4 texel = texture2D(tDiffuse, snappedUv);
 
-    // 1-virtual-pixel silhouette depth-edge outline (warm indigo-slate, fading beyond 500 ft)
+    // 1-virtual-pixel silhouette depth-edge outline (fading cleanly beyond 500 ft)
     vec2 halfTex = uTexelSize * 0.5;
     vec2 maxUv = vec2(1.0) - halfTex;
     float dC = linearizeDepth(texture2D(tDepth, snappedUv).x);
@@ -72937,31 +72938,35 @@ void main() {
     float maxNeighbor = max(max(dR, dL), max(dU, dD));
     float relDiff = (maxNeighbor - dC) / max(dC, 1.0);
     float distFade = 1.0 - smoothstep(420.0, 580.0, dC);
-    float edge = smoothstep(0.14, 0.38, relDiff) * distFade;
+    float edge = smoothstep(0.15, 0.40, relDiff) * distFade;
 
-    // Gentle highlight shoulder so bright sunlight stays golden rather than clipping flat
-    vec3 lin = texel.rgb / (1.0 + 0.08 * max(texel.rgb - 0.85, vec3(0.0)));
+    // Gentle sunlit filmic shoulder so golden highlights glow warmly without hard clipping
+    vec3 lin = texel.rgb / (1.0 + 0.18 * max(texel.rgb - 0.78, vec3(0.0)));
     vec3 col = clamp(linearToSrgb(lin), 0.0, 1.0);
 
-    // Gentle sunlit vibrance boost (+12%) + atmospheric blue-green shadows & warm sunlit highlights
+    // Sunlit Hi-Bit vibrance (+15%) + cool sky-blue shadows & warm sunlit golden highlights
     float luma = dot(col, vec3(0.299, 0.587, 0.114));
     float maxCh = max(col.r, max(col.g, col.b));
     float minCh = min(col.r, min(col.g, col.b));
-    float vibrance = 0.12 * (1.0 - 0.30 * (maxCh - minCh));
+    float vibrance = 0.15 * (1.0 - 0.30 * (maxCh - minCh));
     col = clamp(mix(vec3(luma), col, 1.0 + vibrance), 0.0, 1.0);
 
-    vec3 warmTint = vec3(1.036, 1.012, 0.962);
-    vec3 coolTint = vec3(0.955, 1.008, 1.036);
-    col = clamp(col * mix(coolTint, warmTint, smoothstep(0.16, 0.82, luma)), 0.0, 1.0);
-    col = clamp(col + vec3(0.008, 0.014, 0.018) * (1.0 - smoothstep(0.0, 0.36, luma)), 0.0, 1.0);
+    vec3 warmTint = vec3(1.045, 1.018, 0.955);
+    vec3 coolTint = vec3(0.950, 1.012, 1.045);
+    col = clamp(col * mix(coolTint, warmTint, smoothstep(0.16, 0.80, luma)), 0.0, 1.0);
+    // Subtle sky-lit shadow lift so shaded grass & foliage stay airy and never turn black
+    col = clamp(col + vec3(0.016, 0.026, 0.032) * (1.0 - smoothstep(0.0, 0.42, luma)), 0.0, 1.0);
 
-    // Crisp A Short Hike-style silhouette depth-edge outline
-    col = mix(col, col * vec3(0.62, 0.66, 0.74), edge * 0.65);
+    // Crisp A Short Hike-style silhouette depth-edge outline (softer in 3D SMOOTH mode)
+    float outlineStrength = mix(0.52, 0.30, uSmoothMode);
+    col = mix(col, col * vec3(0.68, 0.72, 0.80), edge * outlineStrength);
 
-    // Subtle 4x4 ordered Bayer dither + gentle color-band stepping
-    float b = (bayer4x4(lowPx) - 0.5) * uDitherStrength;
-    vec3 stepped = floor(clamp(col + b, 0.0, 1.0) * uColorLevels + 0.5) / uColorLevels;
-    col = mix(col, stepped, 0.72);
+    // Ordered 4x4 Bayer dither + gentle color-band stepping in 3D HI-BIT (disabled in 3D SMOOTH)
+    if (uSmoothMode < 0.5) {
+      float b = (bayer4x4(lowPx) - 0.5) * uDitherStrength;
+      vec3 stepped = floor(clamp(col + b, 0.0, 1.0) * uColorLevels + 0.5) / uColorLevels;
+      col = mix(col, stepped, 0.68);
+    }
 
     gl_FragColor = vec4(col, 1.0);
   }
@@ -73017,7 +73022,8 @@ void main() {
         uCameraNear: { value: Number.isFinite(opts.cameraNear) && opts.cameraNear > 0 ? opts.cameraNear : 0.8 },
         uCameraFar: { value: Number.isFinite(opts.cameraFar) && opts.cameraFar > 0 ? opts.cameraFar : 2600 },
         uDitherStrength: { value: opts.ditherStrength ?? 1 / 34 },
-        uColorLevels: { value: opts.colorLevels ?? 38 }
+        uColorLevels: { value: opts.colorLevels ?? 38 },
+        uSmoothMode: { value: 0 }
       },
       vertexShader: FULLSCREEN_VERT,
       fragmentShader: PIXEL_BLIT_FRAG,
@@ -73027,35 +73033,57 @@ void main() {
     const postQuad = new Mesh(postGeo, postMat);
     postQuad.frustumCulled = false;
     postScene.add(postQuad);
-    function resize2(cssWidth, cssHeight) {
+    let lastSmooth = false;
+    function resize2(cssWidth, cssHeight, smooth3 = false) {
       if (disposed) return { width: rtW, height: rtH };
       const safeW = Math.max(1, Math.round(Number(cssWidth) || 480));
       const safeH = Math.max(1, Math.round(Number(cssHeight) || 270));
-      const next = computeLowResSize(safeW, safeH, internalHeight);
-      if (next.width !== rtW || next.height !== rtH) {
+      const wantSmooth = Boolean(smooth3);
+      let next;
+      if (wantSmooth) {
+        const dpr = Math.min(1.5, typeof window !== "undefined" && window.devicePixelRatio || 1);
+        const h = clamp14(Math.round(safeH * dpr), 360, 860);
+        const w = clamp14(Math.round(h * (safeW / safeH)), 480, 1536);
+        next = { width: w, height: h };
+      } else {
+        next = computeLowResSize(safeW, safeH, internalHeight);
+      }
+      const filterChanged = wantSmooth !== lastSmooth;
+      if (next.width !== rtW || next.height !== rtH || filterChanged) {
         rtW = next.width;
         rtH = next.height;
+        lastSmooth = wantSmooth;
+        const filt = wantSmooth ? LinearFilter : NearestFilter;
+        renderTarget.texture.minFilter = filt;
+        renderTarget.texture.magFilter = filt;
+        renderTarget.texture.needsUpdate = true;
         renderTarget.depthTexture?.dispose?.();
         renderTarget.setSize(rtW, rtH);
         renderTarget.depthTexture = createDepthTexture(rtW, rtH);
         postMat.uniforms.tDepth.value = renderTarget.depthTexture;
         postMat.uniforms.uLowRes.value.set(rtW, rtH);
         postMat.uniforms.uTexelSize.value.set(1 / rtW, 1 / rtH);
-      }
-      if (renderer && (safeW !== lastCssW || safeH !== lastCssH)) {
-        lastCssW = safeW;
-        lastCssH = safeH;
+        postMat.uniforms.uSmoothMode.value = wantSmooth ? 1 : 0;
+        if (renderer && typeof renderer.setSize === "function") {
+          const outW = outputAtLowRes ? rtW : safeW;
+          const outH = outputAtLowRes ? rtH : safeH;
+          renderer.setSize(outW, outH, false);
+        }
+      } else if (renderer && (safeW !== lastCssW || safeH !== lastCssH)) {
         const outW = outputAtLowRes ? rtW : safeW;
         const outH = outputAtLowRes ? rtH : safeH;
         if (typeof renderer.setSize === "function") {
           renderer.setSize(outW, outH, false);
         }
       }
+      lastCssW = safeW;
+      lastCssH = safeH;
       return { width: rtW, height: rtH };
     }
-    function render(scene, camera, cssWidth, cssHeight) {
+    function render(scene, camera, cssWidth, cssHeight, renderOpts = {}) {
       if (disposed || !renderer) return;
-      if (cssWidth && cssHeight) resize2(cssWidth, cssHeight);
+      const smooth3 = Boolean(renderOpts?.smooth);
+      if (cssWidth && cssHeight) resize2(cssWidth, cssHeight, smooth3);
       if (camera) {
         if (Number.isFinite(camera.near) && camera.near > 0) {
           postMat.uniforms.uCameraNear.value = camera.near;
@@ -73153,6 +73181,11 @@ void main() {
     } else {
       col = mix(skyMid, skyTop, smoothstep(0.28, 0.86, h));
     }
+
+    // Handcrafted golden-afternoon horizon warmth (gives the sky soul over Mt. Rainier & parks)
+    float horBand = (1.0 - smoothstep(0.0, 0.20, abs(h - 0.015)));
+    vec3 goldenGlow = vec3(0.92, 0.62, 0.34); // warm golden-apricot glow in linear space
+    col = mix(col, goldenGlow, horBand * 0.34);
 
     // Crisp, bright puffy Hi-Bit sunlit cumulus clouds (#ffffff tops, #e9f2fa bellies)
     if (h > 0.05 && h < 0.66) {
@@ -73593,7 +73626,7 @@ void main() {
   function getSharedToonRamp() {
     if (!sharedToonRamp) {
       const tex = new DataTexture(
-        new Uint8Array([148, 192, 232, 255]),
+        new Uint8Array([174, 210, 238, 255]),
         4,
         1,
         RedFormat
@@ -75649,8 +75682,8 @@ void main() {
       cameraNear: camera.near,
       cameraFar: camera.far
     }) : null;
-    const hemiLight = new HemisphereLight("#a8d4f4", "#4c6b42", 1.06);
-    const sunLight = new DirectionalLight("#fff4d6", 1.44);
+    const hemiLight = new HemisphereLight("#bfe2ff", "#7aa664", 2.35);
+    const sunLight = new DirectionalLight("#fff6de", 3.15);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.width = PIXEL3D_DEFAULTS.shadowMapSize;
     sunLight.shadow.mapSize.height = PIXEL3D_DEFAULTS.shadowMapSize;
@@ -75713,13 +75746,13 @@ void main() {
         Number.isFinite(atmo.fogNearFt) ? atmo.fogNearFt : 320,
         Number.isFinite(atmo.fogFarFt) ? atmo.fogFarFt : 1300
       );
-      hemiLight.color.set(atmo.hemiSkyColor || "#a8d4f4");
-      hemiLight.groundColor.set(atmo.hemiGroundColor || "#4c6b42");
+      hemiLight.color.set(atmo.hemiSkyColor || "#bfe2ff");
+      hemiLight.groundColor.set(atmo.hemiGroundColor || "#7aa664");
       const baseHemi = Number.isFinite(atmo.hemiIntensity) ? atmo.hemiIntensity : 1;
-      hemiLight.intensity = Math.max(1.04, +(baseHemi * 1.08).toFixed(2));
-      sunLight.color.set(atmo.sunColor || "#fff4d6");
+      hemiLight.intensity = Math.max(2.15, +(baseHemi * 2.25).toFixed(2));
+      sunLight.color.set(atmo.sunColor || "#fff6de");
       const baseSun = Number.isFinite(atmo.sunIntensity) ? atmo.sunIntensity : 1.44;
-      sunLight.intensity = Math.max(1.38, +(baseSun * 1.04).toFixed(2));
+      sunLight.intensity = Math.max(2.95, +(baseSun * 2.15).toFixed(2));
       if (Array.isArray(atmo.sunDir) && atmo.sunDir.length === 3) {
         baseSunDirVec.set(atmo.sunDir[0], atmo.sunDir[1], atmo.sunDir[2]).normalize();
       }
@@ -75840,11 +75873,12 @@ void main() {
       const ph = pipeline ? pipeline.rtHeight : PIXEL3D_DEFAULTS.internalHeight;
       return projectWorldPoint(camera, pw, ph, wx, wy, wz);
     }
-    function drawScene3D2(canvas2d, round, nowMs = 0, sprite = void 0, _force = false) {
+    function drawScene3D2(canvas2d, round, nowMs = 0, sprite = void 0, _force = false, renderOpts = {}) {
       if (!isAvailable() || !canvas2d || !round?.hole) return false;
       try {
         const { ctx2d, w, h, cssW, cssH } = fitCanvas2D(canvas2d);
         if (!ctx2d) return false;
+        const smooth3 = Boolean(renderOpts?.smooth);
         const world = ensureHoleLoaded(round.hole, round);
         const inputs = sceneInputs(round, nowMs, sprite);
         syncCamera3D(camera, inputs, world, cssW, cssH);
@@ -75854,8 +75888,8 @@ void main() {
         cachedFlora?.update?.(nowMs, inputs.wind, chainShake, activeParkRotY);
         entities.sync(inputs, world, nowMs, camera.position);
         updateShadowFrustum(world);
-        pipeline.render(scene, camera, cssW, cssH);
-        ctx2d.imageSmoothingEnabled = false;
+        pipeline.render(scene, camera, cssW, cssH, { smooth: smooth3 });
+        ctx2d.imageSmoothingEnabled = smooth3;
         ctx2d.drawImage(glCanvas, 0, 0, w, h);
         const rtW = pipeline.rtWidth;
         const rtH = pipeline.rtHeight;
@@ -75898,15 +75932,16 @@ void main() {
     };
   }
   var sharedRenderer3D = null;
-  function drawScene3D(canvas2d, round, nowMs = 0, sprite = void 0, force = false) {
+  function drawScene3D(canvas2d, round, nowMs = 0, sprite = void 0, force = false, renderOpts = {}) {
     if (!sharedRenderer3D) sharedRenderer3D = createSceneRenderer3D();
     if (!sharedRenderer3D.isAvailable()) return false;
-    return sharedRenderer3D.drawScene3D(canvas2d, round, nowMs, sprite, force);
+    return sharedRenderer3D.drawScene3D(canvas2d, round, nowMs, sprite, force, renderOpts);
   }
 
   // src/game/view.mjs
   var RENDER_STYLES = Object.freeze([
     Object.freeze({ id: "pixel3d", label: "3D HI-BIT" }),
+    Object.freeze({ id: "smooth3d", label: "3D SMOOTH" }),
     Object.freeze({ id: "hibit", label: "2.5D HI-BIT" })
   ]);
   var renderEra = "pixel3d";
@@ -76179,15 +76214,15 @@ void main() {
     const slot = `${renderEra}|${round.hole?.id || ""}|${round.phase}|${Math.floor(nowMs / (moving ? 16 : 110))}|${round.previewKey}|${round.puttAimFt}|${round.lookDeg || 0}|${round.camView || "tee"}|${canvas.clientWidth}x${canvas.clientHeight}${repKey}`;
     if (!force && slot === lastSlot) return;
     lastSlot = slot;
-    if (renderEra === "pixel3d") {
-      const res3d = drawScene3D(canvas, round, nowMs, sprite, force);
+    if (renderEra === "pixel3d" || renderEra === "smooth3d") {
+      const res3d = drawScene3D(canvas, round, nowMs, sprite, force, { smooth: renderEra === "smooth3d" });
       if (res3d && res3d.ok) {
         const ctx3d = canvas.getContext("2d");
         if (ctx3d) drawReplayVectorOverlay(ctx3d, canvas.width, canvas.height, res3d, round);
         return;
       }
     }
-    const era2d = renderEra === "pixel3d" ? "hibit" : renderEra;
+    const era2d = renderEra === "pixel3d" || renderEra === "smooth3d" ? "hibit" : renderEra;
     const scene = roundScene(round, nowMs, sprite, sceneFrame({ width: canvas.clientWidth, height: canvas.clientHeight }));
     const { ctx, w, h } = fitCanvas(canvas);
     const surf = renderVisualEra(era2d, scene, GAME_ERA);
@@ -76210,7 +76245,7 @@ void main() {
     backdropSlot = slot;
     const scene = backdropScene(nowMs, sprite, courseId);
     const { ctx, w, h } = fitCanvas(canvas);
-    const surf = renderVisualEra(renderEra === "pixel3d" ? "hibit" : renderEra, scene, GAME_ERA);
+    const surf = renderVisualEra(renderEra === "pixel3d" || renderEra === "smooth3d" ? "hibit" : renderEra, scene, GAME_ERA);
     applyPlanes(surf, scene, nowMs, courseId);
     blitSurfaceToCanvas2D(ctx, surf, w, h, true);
   }
@@ -76227,7 +76262,7 @@ void main() {
     const ui = { era: GAME_ERA, cameraMode: "tee", viewMode: "fairway", grip: "backhand", xstep: { phase: "idle" }, sling: {}, putt: {}, archetypeSprite: sprite, rangeTraces: [] };
     const scene = buildCockpitScene({ hole: hole3, st: null, ui, preview: null, ghost: null, philRes: null, wind: { along: 0, across: biomeId === "pnw" ? 2 : 8, speedMph: 6 }, clockMs: nowMs });
     const { ctx, w, h } = fitCanvas(canvas);
-    blitSurfaceToCanvas2D(ctx, renderVisualEra(renderEra === "pixel3d" ? "hibit" : renderEra, scene, GAME_ERA), w, h, true);
+    blitSurfaceToCanvas2D(ctx, renderVisualEra(renderEra === "pixel3d" || renderEra === "smooth3d" ? "hibit" : renderEra, scene, GAME_ERA), w, h, true);
   }
   var PRO_DISC_COLORS = Object.freeze({
     varga: "#38bdf8",
@@ -79011,8 +79046,8 @@ void main() {
     } catch (_) {
     }
     if (game.round) {
-      const label = now === "pixel3d" ? "3D HI-BIT" : "2.5D HI-BIT";
-      game.round.banner = { text: `VISUAL STYLE: ${label}`, sub: "Press M anytime to switch.", good: true, untilMs: (game.lastNow || 0) + 1600 };
+      const label = RENDER_STYLES.find((s) => s.id === now)?.label || "3D HI-BIT";
+      game.round.banner = { text: `VISUAL STYLE: ${label}`, sub: "Press M anytime to cycle 3D HI-BIT \xB7 3D SMOOTH \xB7 2.5D HI-BIT.", good: true, untilMs: (game.lastNow || 0) + 1800 };
     }
   }
   function toggleParkMap() {
@@ -80355,7 +80390,7 @@ three/build/three.module.js:
    *)
 */
 </script>
-<script>window.__BUILD__={"lane":"main","commit":"690112f","subject":"Articulated 3D toon golfers, full PNW Worlds 3D forest/props, and zero pines at The REC","branch":"main","time":"2026-12-08T06:27:22.467Z","dirty":true};</script>
+<script>window.__BUILD__={"lane":"main","commit":"f577668","subject":"Calibrate Three.js r187 physical daylight (xPI), golden-hour sky, and 3D SMOOTH mode","branch":"main","time":"2026-12-08T07:04:16.661Z","dirty":true};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.
