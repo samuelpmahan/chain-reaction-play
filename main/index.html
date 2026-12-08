@@ -16627,7 +16627,7 @@ table.worlds-card tr.you-row td {
           }
         }
       }
-      const out = { kind, species, feature: pr.feature || null, heightFt: hFt, canopyBaseZFt: baseH, canopyRadiusFt: rFt, trunkRadiusFt: trkFt, wx, wy, wz, depth: trunkBase.depth, trunkBase, canopyBase, canopyMid, canopyTop, trunkW, rawTrunkW, canRx, canRy, occludesFlight };
+      const out = { kind, species, feature: pr.feature || null, heightFt: hFt, canopyBaseZFt: baseH, canopyRadiusFt: rFt, trunkRadiusFt: trkFt, wx, wy, wz, depth: trunkBase.depth, trunkBase, canopyBase, canopyMid, canopyTop, trunkW, rawTrunkW, canRx, canRy, occludesFlight, ...pr.parkSeed != null ? { parkSeed: pr.parkSeed } : {}, ...pr.photoLean ? { photoLean: pr.photoLean } : {} };
       if (species === "log" && pr.lenFt) {
         const lx = Math.cos(pr.angleRad || 0) * pr.lenFt * 0.45, ly = Math.sin(pr.angleRad || 0) * pr.lenFt * 0.45;
         out.logA = cam.project(wx - lx, wy - ly, wz + 0.6);
@@ -24725,6 +24725,148 @@ table.worlds-card tr.you-row td {
       brambles: world.terrain.bramblePolys
     };
     return parkMapDataCache;
+  }
+  var rec25DCache = /* @__PURE__ */ new Map();
+  function getRecPark25DContext(hole3) {
+    if (!isParkHole(hole3)) return null;
+    const holeNum = Math.max(1, Math.min(9, Number(hole3?.number) || 1));
+    const cacheKey = `${hole3.id || holeNum}|${hole3.trees?.length || 0}`;
+    if (rec25DCache.has(cacheKey)) return rec25DCache.get(cacheKey);
+    const park = getRecParkWorld();
+    const xf = parkToHoleTransform(park, holeNum);
+    const gAt = typeof hole3?.heightAt === "function" ? hole3.heightAt : (hx, hy) => {
+      const [cx, cy] = xf.holeToPark2D(hx, hy);
+      return park.terrain.heightAt(cx, cy) - xf.hole.tee.z;
+    };
+    const trees = [];
+    const activeRaw = Array.isArray(hole3.trees) ? hole3.trees : [];
+    for (let i = 0; i < activeRaw.length; i += 1) {
+      const t = activeRaw[i];
+      if (!t || !Number.isFinite(t.x) || !Number.isFinite(t.y)) continue;
+      const rawSp = String(t.species || "txoak").toLowerCase();
+      if (rawSp === "fern") continue;
+      let sp = rawSp;
+      if (sp === "cedar" || sp === "fir" || sp === "pine") {
+        sp = t.heightFt < 24 || Number.isFinite(t.canopyBaseZFt) && t.canopyBaseZFt <= 2.5 ? "txscrub" : "txoak";
+      }
+      const [cx, cy] = xf.holeToPark2D(t.x, t.y);
+      const parkSeed = hashInt(Math.round(cx * 10) * 19 + Math.round(cy * 10) * 37);
+      trees.push({
+        ...t,
+        species: sp,
+        z: Number.isFinite(t.z) ? t.z : gAt(t.x, t.y),
+        parkSeed
+      });
+    }
+    for (let i = 0; i < park.instances.length; i += 1) {
+      const inst = park.instances[i];
+      const [hx, hy] = xf.parkToHole2D(inst.x, inst.y);
+      if (trees.some((t) => Math.hypot(t.x - hx, t.y - hy) <= 2.8)) continue;
+      trees.push({
+        id: `park-${inst.id}`,
+        species: inst.prefab,
+        x: +hx.toFixed(2),
+        y: +hy.toFixed(2),
+        z: +gAt(hx, hy).toFixed(2),
+        heightFt: inst.heightFt,
+        canopyRadiusFt: inst.radiusFt,
+        trunkRadiusFt: inst.trunkRadiusFt,
+        canopyBaseZFt: inst.canopyBaseZFt,
+        parkSeed: hashInt(Math.round(inst.x * 10) * 19 + Math.round(inst.y * 10) * 37),
+        feature: inst.feature || null
+      });
+    }
+    const mapPt3D = (cx, cy, zOff = 0.03) => {
+      const [hx, hy] = xf.parkToHole2D(cx, cy);
+      return [+hx.toFixed(2), +hy.toFixed(2), +(gAt(hx, hy) + zOff).toFixed(2)];
+    };
+    const emitRibbonQuads = (rawPts, halfWidth, maxSegFt, shade, hibitKind, zOff = 0.03) => {
+      const pts = subdividePolyline(rawPts, maxSegFt);
+      if (pts.length < 2) return;
+      const n = pts.length;
+      const left = [];
+      const right = [];
+      for (let i = 0; i < n; i += 1) {
+        const a = pts[Math.max(0, i - 1)];
+        const b = pts[Math.min(n - 1, i + 1)];
+        const dx = b[0] - a[0], dy = b[1] - a[1];
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len, ny = dx / len;
+        left.push([pts[i][0] + nx * halfWidth, pts[i][1] + ny * halfWidth]);
+        right.push([pts[i][0] - nx * halfWidth, pts[i][1] - ny * halfWidth]);
+      }
+      for (let i = 0; i < n - 1; i += 1) {
+        const q = [
+          mapPt3D(right[i][0], right[i][1], zOff),
+          mapPt3D(right[i + 1][0], right[i + 1][1], zOff),
+          mapPt3D(left[i + 1][0], left[i + 1][1], zOff),
+          mapPt3D(left[i][0], left[i][1], zOff)
+        ];
+        floorGround.push({ poly: q, shade, hibitKind, raised: true });
+      }
+    };
+    const floorGround = [];
+    emitRibbonQuads(US75_WEST_ROAD2, 16, 36, 22, "tx-asphalt", 0.02);
+    emitRibbonQuads(PARK_SIDEWALK_MAIN2, 3.8, 22, 23, "tx-concrete", 0.04);
+    emitRibbonQuads(PARK_SIDEWALK_NORTH_SPUR2, 3.5, 22, 23, "tx-concrete", 0.04);
+    emitRibbonQuads(PARK_SIDEWALK_EAST_SPUR2, 3.2, 22, 23, "tx-concrete", 0.04);
+    for (const ph of park.parkHoles || []) {
+      const pad = buildTeePadPoly(ph.tee.x, ph.tee.y, ph.fx, ph.fy);
+      floorGround.push({
+        poly: pad.map(([cx, cy]) => mapPt3D(cx, cy, 0.05)),
+        shade: 23,
+        hibitKind: "tx-teepad",
+        raised: true
+      });
+    }
+    const landmarkWalls = (park.walls || []).map((w) => {
+      const [ax, ay] = xf.parkToHole2D(w.a[0], w.a[1]);
+      const [bx, by] = xf.parkToHole2D(w.b[0], w.b[1]);
+      return {
+        a: [+ax.toFixed(2), +ay.toFixed(2)],
+        b: [+bx.toFixed(2), +by.toFixed(2)],
+        height: w.heightFt || 11.5,
+        color: "#cfc2a8",
+        capColor: "#e4dac4",
+        baseColor: "#8d826e"
+      };
+    });
+    const extraBaskets = [];
+    for (const b of park.baskets || []) {
+      if (b.holeNumber === holeNum) continue;
+      const [hx, hy] = xf.parkToHole2D(b.x, b.y);
+      extraBaskets.push({
+        holeNumber: b.holeNumber,
+        x: +hx.toFixed(2),
+        y: +hy.toFixed(2),
+        z: +gAt(hx, hy).toFixed(2)
+      });
+    }
+    const teeProps = [];
+    const signClear = !trees.some((t) => Math.hypot(t.x - -7.8, t.y - 6.8) < 3.5);
+    if (signClear) {
+      teeProps.push({
+        kind: "tee-sign",
+        holeNum,
+        par: hole3.par ?? 3,
+        lengthFt: Math.round(xf.hole.lengthFt),
+        name: `The REC #${holeNum}`,
+        x: -7.8,
+        y: 6.8,
+        z: +gAt(-7.8, 6.8).toFixed(2),
+        pergola: false,
+        rustic: true
+      });
+    }
+    teeProps.push({
+      kind: "disc-bag",
+      x: -4.2,
+      y: -2.4,
+      z: +gAt(-4.2, -2.4).toFixed(2)
+    });
+    const result = { trees, floorGround, landmarkWalls, extraBaskets, teeProps };
+    rec25DCache.set(cacheKey, result);
+    return result;
   }
 
   // src/game/putting.mjs
@@ -33409,6 +33551,12 @@ table.worlds-card tr.you-row td {
       } else if (d > 580) {
         al *= clamp22((718 - d) / 138, 0, 1);
       }
+    } else if (scene?.texasPark) {
+      if (isLow) {
+        if (d > 220) al *= clamp22((300 - d) / 80, 0, 1);
+      } else if (d > 520) {
+        al *= clamp22((680 - d) / 160, 0, 1);
+      }
     } else if (scene?.biome === "pnw" && d > 330) {
       al *= clamp22((412 - d) / 82, 0, 1);
     }
@@ -33553,8 +33701,8 @@ table.worlds-card tr.you-row td {
       return;
     }
     const mood = scene.holeMood || "";
-    const sky = mood === "bluff-gold" ? ["#295599", "#5a84be", "#d89d68", "#ffd89c"] : mood === "slough-mist" ? ["#2f70ba", "#6aa6de", "#b7daf4", "#e6f3fc"] : mood === "cedar-cave" ? ["#1e5592", "#3d80ba", "#89bce0", "#cfe4f2"] : theme.sky;
-    const sunCol = mood === "bluff-gold" ? ["#fff8dc", "#ffe08a", "#f7b368"] : theme.sun;
+    const sky = scene.texasPark ? ["#2469c4", "#589ce2", "#a8d3f2", "#f1e3c8"] : mood === "bluff-gold" ? ["#295599", "#5a84be", "#d89d68", "#ffd89c"] : mood === "slough-mist" ? ["#2f70ba", "#6aa6de", "#b7daf4", "#e6f3fc"] : mood === "cedar-cave" ? ["#1e5592", "#3d80ba", "#89bce0", "#cfe4f2"] : theme.sky;
+    const sunCol = mood === "bluff-gold" ? ["#fff8dc", "#ffe08a", "#f7b368"] : scene.texasPark ? ["#fffef4", "#fff2ba", "#ffd98a"] : theme.sun;
     const y1 = Math.round(hy * 0.34), y2 = Math.round(hy * 0.72);
     surf.gradientV(0, y1, sky[0], sky[1]);
     surf.gradientV(y1, y2, sky[1], sky[2]);
@@ -33610,8 +33758,14 @@ table.worlds-card tr.you-row td {
           if (hiCol) surf.ellipse(cx - 1, top - 1, Math.max(1.5, rx * 0.6), Math.max(1, ry * 0.55), hiCol, 0.72);
         }
       };
-      drawOakLine(0.6, 5, 2, 0.022, "#9fb2a8", "#becdc0");
-      drawOakLine(1.3, 3.5, 1.5, 0.045, "#59744d", "#76915b");
+      drawOakLine(0.6, 5.5, 2.2, 0.022, "#99afa3", "#bccbbd");
+      drawOakLine(1.3, 4, 1.8, 0.045, "#597449", "#8a9250");
+      for (let u = Math.floor((pan * 1.3 - 10) / 19) * 19; u < pan * 1.3 + w + 10; u += 19) {
+        const h0 = hash5(Math.round(u * 23) + 91);
+        if ((h0 & 3) !== 0) continue;
+        const cx = Math.round(u - pan * 1.3);
+        surf.ellipse(cx, hy - 4 - h0 % 3, 3.5 + (h0 & 3), 2, h0 & 4 ? "#9e7c44" : "#8a5d3b", 0.72);
+      }
       const span2 = w + 140;
       const tx = ((278 - pan * 1.1) % span2 + span2) % span2 - 70;
       surf.line(tx + 1, hy - 14, tx - 1, hy, "#8d9ca8", 1);
@@ -34006,6 +34160,21 @@ table.worlds-card tr.you-row td {
     for (let i = 0; i < poly2.length; i += 1) ySum += poly2[i][1];
     const estDepth = cam.eyeZ * cam.focal / Math.max(2, ySum / poly2.length - hy + 0.5);
     const fog = makeFogger(estDepth * 0.85, theme);
+    if (ring3.hibitKind === "tx-concrete") {
+      surf.poly(poly2, fog("#ded9cd"), 0.98);
+      surf.strokePoly(poly2, fog("#a69f8f"), 1, 0.45);
+      return;
+    }
+    if (ring3.hibitKind === "tx-teepad") {
+      surf.poly(poly2, fog("#dcd7cb"), 1);
+      surf.strokePoly(poly2, fog("#8c8578"), 1, 0.75);
+      return;
+    }
+    if (ring3.hibitKind === "tx-asphalt") {
+      surf.poly(poly2, fog("#4b515b"), 0.98);
+      surf.strokePoly(poly2, fog("#9e9788"), 1, 0.55);
+      return;
+    }
     if (ring3.hibitKind === "needle-apron") {
       surf.poly(poly2, fog("#784a28"), 0.34);
       return;
@@ -34060,12 +34229,12 @@ table.worlds-card tr.you-row td {
     if (pnw && !isDust && !isChips) {
       const goldenValley = scene.worldsHoleNum === 18 || scene.holeMood === "bluff-gold";
       const txPark = Boolean(scene.texasPark);
-      const cFairDeep = parseHex(txPark ? "#5c8137" : goldenValley ? "#497c35" : "#427834");
-      const cFairMid = parseHex(txPark ? "#6f9341" : goldenValley ? "#5e963d" : "#518d3b");
-      const cFairLit = parseHex(txPark ? "#85a44d" : goldenValley ? "#78aa48" : "#63a044");
-      const cFairSun = parseHex(txPark ? "#a1b25d" : goldenValley ? "#9dbb54" : "#74b04e");
-      const cEdgeMoss = parseHex(txPark ? "#5c7238" : "#315f33"), cRoughDark = parseHex(txPark ? "#475c2d" : "#1f4028");
-      const cRoughMid = parseHex(txPark ? "#67743d" : "#2a5332"), cDuff = parseHex(txPark ? "#827c4d" : "#294127");
+      const cFairDeep = parseHex(txPark ? "#608239" : goldenValley ? "#497c35" : "#427834");
+      const cFairMid = parseHex(txPark ? "#749444" : goldenValley ? "#5e963d" : "#518d3b");
+      const cFairLit = parseHex(txPark ? "#8ca651" : goldenValley ? "#78aa48" : "#63a044");
+      const cFairSun = parseHex(txPark ? "#aba85c" : goldenValley ? "#9dbb54" : "#74b04e");
+      const cEdgeMoss = parseHex(txPark ? "#657a3a" : "#315f33"), cRoughDark = parseHex(txPark ? "#4d6130" : "#1f4028");
+      const cRoughMid = parseHex(txPark ? "#6c7c3f" : "#2a5332"), cDuff = parseHex(txPark ? "#8f824e" : "#294127");
       const fFD = [0, 0, 0], fFM = [0, 0, 0], fFL = [0, 0, 0], fFS = [0, 0, 0];
       const fEM = [0, 0, 0], fRD = [0, 0, 0], fRM = [0, 0, 0], fDF = [0, 0, 0];
       for (let y = hy; y < h; y += 1) {
@@ -34096,7 +34265,15 @@ table.worlds-card tr.you-row td {
           const med = 0.55 * fastSin(wx * 0.145 - wy * 0.118 + 0.7) + 0.45 * fastCos(wx * 0.112 + wy * 0.168 + 2.1);
           const distFromEdge = (latFt < 0 ? -latFt : latFt) - (halfCorr + med * 5.2 + macro * 2.8);
           let col;
-          if (distFromEdge < -5.5) {
+          if (txPark) {
+            const micro = microOn ? microK * (fastSin(wx * 0.43 + wy * 0.31) + fastCos(wx * 0.79 - wy * 0.63 + 1.2)) : 0;
+            const v = macro * 0.68 + med * 0.32 + micro + b;
+            if (v > 0.56) col = fFS;
+            else if (v > 0.08) col = fFL;
+            else if (v > -0.34) col = fFM;
+            else if (macro < -0.42 && med > 0.12) col = fDF;
+            else col = fFD;
+          } else if (distFromEdge < -5.5) {
             const micro = microOn ? microK * (fastSin(wx * 0.43 + wy * 0.31) + fastCos(wx * 0.79 - wy * 0.63 + 1.2)) : 0;
             const v = macro * 0.74 + med * 0.26 + micro + b;
             if (v > 0.52) col = fFS;
@@ -34227,7 +34404,11 @@ table.worlds-card tr.you-row td {
       if (ring3.organic) {
         col = organicTerrainColor(ring3.organic, ring3.lit, ring3.mix, ring3.far ?? null, theme);
       } else if (pnw && (ring3.shade === 11 || ring3.shade === 12)) {
-        const base = ring3.shade === 12 ? "#5d9b42" : "#53903b";
+        const base = scene.texasPark ? ring3.shade === 12 ? "#7b9947" : "#6e8f40" : ring3.shade === 12 ? "#5d9b42" : "#53903b";
+        const f = ring3.far != null ? fogAmount(ring3.far, theme) * 0.85 : 0;
+        col = f > 0.02 ? mixHex2(base, theme.fog, f) : base;
+      } else if (scene.texasPark && (ring3.shade === 16 || ring3.shade === 17 || ring3.shade === 18)) {
+        const base = ring3.shade === 18 ? "#769544" : ring3.shade === 17 ? "#6c8c3e" : "#64843a";
         const f = ring3.far != null ? fogAmount(ring3.far, theme) * 0.85 : 0;
         col = f > 0.02 ? mixHex2(base, theme.fog, f) : base;
       } else {
@@ -34258,7 +34439,11 @@ table.worlds-card tr.you-row td {
       }
     }
     if (scene.lieKind === "tee" && !scene.seatacStudy) {
-      if (!scene.worldsLook) {
+      if (scene.texasPark) {
+        const fL = cam.project(-2.7, 5.1, scene.groundAt ? scene.groundAt(-2.7, 5.1) + 0.08 : 0.08);
+        const fR = cam.project(2.7, 5.1, scene.groundAt ? scene.groundAt(2.7, 5.1) + 0.08 : 0.08);
+        if (fL && fR) surf.line(fL.sx, fL.sy, fR.sx, fR.sy, "#f7f5ed", 1.2, 0.92);
+      } else if (!scene.worldsLook) {
         const t = [cam.project(-3.6, -4, 0), cam.project(3.6, -4, 0), cam.project(3.2, 5.2, 0), cam.project(-3.2, 5.2, 0)];
         if (t.every(Boolean)) {
           surf.poly(t.map((p) => [p.sx, p.sy + 1]), "#5a6878", 1);
@@ -34598,62 +34783,405 @@ table.worlds-card tr.you-row td {
       surf.ellipse(mx - rx * 0.04, my - ry * 0.58, rx * 0.18, ry * 0.12, pal[3], 0.88 * al);
     }
   }
+  var TX_OAK_PALETTES = Object.freeze([
+    Object.freeze({ cols: Object.freeze(["#1e3a1f", "#355f2a", "#598637", "#87b24c"]), airy: false }),
+    // Warm North Texas oak olive-emerald
+    Object.freeze({ cols: Object.freeze(["#3a441d", "#64722a", "#979e37", "#cbc554"]), airy: false }),
+    // Sunlit golden-olive pecan / cedar elm
+    Object.freeze({ cols: Object.freeze(["#4c331b", "#7f5629", "#b5803c", "#e0ac5b"]), airy: false }),
+    // Warm autumn ochre-amber post oak
+    Object.freeze({ cols: Object.freeze(["#43281b", "#70432a", "#9f663e", "#c98e5c"]), airy: true })
+    // Airy late-fall marcescent copper oak
+  ]);
+  function drawTaperedBoughHibit(surf, x0, y0, x1, y1, r0, r110, colDark, colMid, colLit, al) {
+    const dx = x1 - x0, dy = y1 - y0;
+    const len = Math.hypot(dx, dy);
+    if (len < 0.8) return;
+    if (r0 <= 0.85 && r110 <= 0.85) {
+      surf.line(x0, y0, x1, y1, colMid, 1, al);
+      return;
+    }
+    let nx = -dy / len, ny = dx / len;
+    if (nx * -0.6 + ny * -0.8 < 0) {
+      nx = -nx;
+      ny = -ny;
+    }
+    vBuf[0] = x0 + nx * r0;
+    vBuf[1] = y0 + ny * r0;
+    vBuf[2] = x1 + nx * r110;
+    vBuf[3] = y1 + ny * r110;
+    vBuf[4] = x1 - nx * r110;
+    vBuf[5] = y1 - ny * r110;
+    vBuf[6] = x0 - nx * r0;
+    vBuf[7] = y0 - ny * r0;
+    surf.polyXY(vBuf, 4, colDark, al);
+    vBuf[0] = x0 + nx * r0;
+    vBuf[1] = y0 + ny * r0;
+    vBuf[2] = x1 + nx * r110;
+    vBuf[3] = y1 + ny * r110;
+    vBuf[4] = x1 - nx * r110 * 0.15;
+    vBuf[5] = y1 - ny * r110 * 0.15;
+    vBuf[6] = x0 - nx * r0 * 0.15;
+    vBuf[7] = y0 - ny * r0 * 0.15;
+    surf.polyXY(vBuf, 4, colMid, al);
+    if (r0 >= 1.4) {
+      surf.line(x0 + nx * r0 * 0.72, y0 + ny * r0 * 0.72, x1 + nx * r110 * 0.72, y1 + ny * r110 * 0.72, colLit, 1, 0.88 * al);
+    }
+  }
+  function drawTexasOakTrunkHibit(surf, bx, y0, y1, tw, leanPx, seed, haze, ghost, fadeAl = 1) {
+    const al = (ghost ? 0.34 : 1) * fadeAl;
+    if (al <= 0.02) return;
+    const hh = Math.max(2, y1 - y0);
+    const cDeep = haze("#2a2521");
+    const cDark = haze("#433c35");
+    const cMid = haze("#62594f");
+    const cLit = haze("#847a6d");
+    const cHi = haze("#a59b8c");
+    if (tw >= 2.2 && !ghost) {
+      const lr = clamp22(tw * 1.45, 3, 20);
+      surf.ellipse(bx, y1 + 0.5, lr, Math.max(1.1, lr * 0.28), haze("#6e4e2e"), 0.34 * al);
+      surf.ellipse(bx - lr * 0.25, y1 + 0.4, lr * 0.55, Math.max(1, lr * 0.2), haze("#946b3e"), 0.26 * al);
+    }
+    if (tw < 2.2) {
+      surf.line(bx, y1, bx + leanPx, y0, cMid, Math.max(1, tw), al);
+      return;
+    }
+    const yRoot = y1 - Math.min(hh * 0.22, Math.max(2, tw * 1.25));
+    const yMid = y1 - hh * 0.56;
+    const bow = ((seed >>> 7 & 7) / 7 - 0.5) * Math.min(tw * 0.42, 2);
+    const xs = [bx, bx + leanPx * 0.16 + bow * 0.3, bx + leanPx * 0.54 + bow, bx + leanPx];
+    const ys = [y1 + 0.4, yRoot, yMid, y0 - 0.8];
+    const rw = [tw * 0.8, tw * 0.52, tw * 0.46, tw * 0.42];
+    const drawStrip = (fL, fR, col, a) => {
+      for (let s = 0; s < 3; s += 1) {
+        vBuf[0] = xs[s] + rw[s] * fL;
+        vBuf[1] = ys[s];
+        vBuf[2] = xs[s + 1] + rw[s + 1] * fL;
+        vBuf[3] = ys[s + 1];
+        vBuf[4] = xs[s + 1] + rw[s + 1] * fR;
+        vBuf[5] = ys[s + 1];
+        vBuf[6] = xs[s] + rw[s] * fR;
+        vBuf[7] = ys[s];
+        surf.polyXY(vBuf, 4, col, a);
+      }
+    };
+    drawStrip(-1, 1, cMid, al);
+    drawStrip(0.18, 1, cDark, al);
+    drawStrip(0.62, 1, cDeep, 0.92 * al);
+    drawStrip(-1, -0.34, cLit, al);
+    if (!ghost) {
+      for (let s = 0; s < 3; s += 1) {
+        surf.line(xs[s] - rw[s] * 0.92, ys[s], xs[s + 1] - rw[s + 1] * 0.92, ys[s + 1], cHi, 1, 0.78 * al);
+      }
+      if (tw >= 4.5) {
+        surf.line(bx - rw[0] * 0.42, y1, xs[1] - rw[1] * 0.3, yRoot - 1, cDeep, 1, 0.65 * al);
+        surf.line(bx + rw[0] * 0.36, y1, xs[1] + rw[1] * 0.22, yRoot - 1, cDeep, 1, 0.72 * al);
+      }
+      const furrows = clamp22(Math.floor(tw / 2.6), 1, 5);
+      for (let f = 0; f < furrows; f += 1) {
+        const frac = -0.58 + (f + 0.5) * (1.24 / furrows);
+        let u = hash5(seed + f * 31) % 10 / 50;
+        for (let m = 0; u < 0.94 && m < 10; m += 1) {
+          const h1 = hash5(seed + f * 83 + m * 41);
+          const seg = 0.1 + (h1 & 7) / 7 * 0.16;
+          const u1 = Math.min(0.97, u + seg);
+          const xA = bx + leanPx * u + bow * Math.sin(u * Math.PI) + tw * 0.5 * frac;
+          const xB = bx + leanPx * u1 + bow * Math.sin(u1 * Math.PI) + tw * 0.48 * frac;
+          const yA = y1 - hh * u, yB = y1 - hh * u1;
+          surf.line(xA, yA, xB, yB, frac > 0.1 ? cDeep : cDark, 1, (frac > 0.1 ? 0.72 : 0.55) * al);
+          u = u1 + 0.05 + (h1 >>> 4 & 7) / 7 * 0.09;
+        }
+      }
+    }
+  }
+  function stampRaggedLeafTuft(surf, cx, cy, rx, ry, col, seed, al) {
+    if (rx < 1.1 || ry < 0.9) return;
+    if (rx < 3.4) {
+      surf.ellipse(cx, cy, rx, ry, col, al);
+      return;
+    }
+    const verts = 10;
+    for (let i = 0; i < verts; i += 1) {
+      const a = i / verts * Math.PI * 2;
+      const h = hash5(seed + i * 59);
+      const notch = i & 1 ? 0.78 + (h & 15) / 15 * 0.22 : 0.96 + (h & 15) / 15 * 0.26;
+      const flatBottom = Math.sin(a) > 0.35 ? 0.84 : 1;
+      vBuf[i * 2] = cx + Math.cos(a) * rx * notch;
+      vBuf[i * 2 + 1] = cy + Math.sin(a) * ry * notch * flatBottom;
+    }
+    surf.polyXY(vBuf, verts, col, al);
+  }
+  function renderUnifiedPixelFoliage(surf, tufts, cx, cy, rx, ry, pal, seed, al, detailed) {
+    const n = tufts.length;
+    if (!n) return;
+    for (let i = 0; i < n; i += 1) {
+      const t = tufts[i];
+      stampRaggedLeafTuft(surf, t.x + t.rx * 0.08, t.y + t.ry * 0.22, t.rx * 1.04, t.ry * 0.94, pal[0], t.s, al);
+    }
+    for (let i = 0; i < n; i += 1) {
+      const t = tufts[i];
+      const shadeDrop = t.light < -0.35 ? 0.72 : 0.92;
+      stampRaggedLeafTuft(surf, t.x - t.rx * 0.06, t.y - t.ry * 0.08, t.rx * shadeDrop, t.ry * (shadeDrop * 0.88), pal[1], t.s + 17, al);
+    }
+    for (let i = 0; i < n; i += 1) {
+      const t = tufts[i];
+      if (t.light < -0.08) continue;
+      const f = clamp22((t.light + 0.15) * 0.82, 0.42, 0.86);
+      stampRaggedLeafTuft(surf, t.x - t.rx * 0.14, t.y - t.ry * 0.2, t.rx * f, t.ry * (f * 0.78), pal[2], t.s + 43, al);
+    }
+    if (detailed) {
+      for (let i = 0; i < n; i += 1) {
+        const t = tufts[i];
+        if (t.light > 0.26 && t.rx >= 2.6) {
+          stampRaggedLeafTuft(surf, t.x - t.rx * 0.18, t.y - t.ry * 0.3, t.rx * 0.46, t.ry * 0.34, pal[3], t.s + 89, 0.94 * al);
+        }
+        if (t.rx >= 4 && (t.s & 3) !== 0) {
+          const px = Math.round(t.x + ((t.s & 7) / 7 - 0.5) * t.rx * 0.8);
+          const py = Math.round(t.y + t.ry * 0.38);
+          surf.rect(px, py, Math.min(4, Math.max(2, Math.round(t.rx * 0.35))), 1, pal[0], 0.78 * al);
+        }
+        const sprigs = clamp22(Math.round(t.rx * 0.65), 2, 7);
+        for (let k = 0; k < sprigs; k += 1) {
+          const h0 = hash5(t.s + k * 97 + seed);
+          const ang = (h0 & 63) / 63 * Math.PI * 2;
+          const rad2 = 0.82 + (h0 >>> 6 & 15) / 15 * 0.42;
+          const sx = Math.round(t.x + Math.cos(ang) * t.rx * rad2);
+          const sy = Math.round(t.y + Math.sin(ang) * t.ry * rad2);
+          const pw = h0 & 128 && t.rx >= 5 ? 2 : 1;
+          const sunSide = t.light > 0.18 && Math.cos(ang) < 0.2 && Math.sin(ang) < 0.2;
+          const col = sunSide ? h0 & 256 ? pal[3] : pal[2] : t.light > -0.1 ? h0 & 256 ? pal[2] : pal[1] : h0 & 256 ? pal[1] : pal[0];
+          surf.rect(sx, sy, pw, 1, col, 0.92 * al);
+        }
+      }
+    } else {
+      for (let i = 0; i < n; i += 1) {
+        const t = tufts[i];
+        if (t.light > 0.34 && t.rx >= 2.2) {
+          surf.ellipse(t.x - t.rx * 0.16, t.y - t.ry * 0.28, t.rx * 0.44, t.ry * 0.3, pal[3], 0.88 * al);
+        }
+      }
+    }
+  }
   function drawTexasOakHibit(surf, pr, scene, theme, fadeAl = 1) {
     if (fadeAl <= 0.02) return;
     const bx = pr.trunkBase.sx, by = pr.trunkBase.sy;
     const top = pr.canopyTop.sy;
-    const cby = Math.min(by - 2, pr.canopyBase?.sy ?? by - (by - top) * 0.42);
+    const rawCby = Math.min(by - 2, pr.canopyBase?.sy ?? by - (by - top) * 0.42);
     const rx = Math.max(3, pr.canRx);
+    const ry = clamp22(Math.max(pr.canRy || 0, rx * 0.62), rx * 0.58, Math.max(rx * 0.92, (by - top) * 0.48));
+    const cby = Math.min(rawCby, by - Math.max(3, (by - top) * 0.26));
     const sw = getPropSwayOffset(pr, scene.wind, scene.clockMs);
     const ghost = pr.occludesFlight;
-    const tw = Math.max(1.5, Math.round(pr.trunkW));
-    const seed = hash5(Math.round(pr.wx * 10) * 19 + Math.round(pr.wy * 10) * 37);
+    const tw = Math.max(1.3, pr.trunkW * 0.84);
+    const seed = pr.parkSeed != null ? pr.parkSeed : hash5(Math.round(pr.wx * 10) * 19 + Math.round(pr.wy * 10) * 37);
     const u = (k) => (hash5(seed + k * 113) & 1023) / 1023;
     const haze = makeFogger(pr.depth, theme);
-    const al = (ghost ? 0.3 : 1) * fadeAl;
+    const al = (ghost ? 0.26 : 1) * fadeAl;
     const trunkSubAl = pr.rawTrunkW != null && pr.rawTrunkW < 1.25 ? clamp22(pr.rawTrunkW / 1.25, 0.28, 1) : 1;
-    drawBarkTrunkHibit(surf, bx, Math.round(cby), Math.round(by), tw, seed, haze, ghost, fadeAl * trunkSubAl);
-    const barkDark = haze("#332820");
-    const barkMid = haze("#524236");
-    const barkTwig = haze("#6b594b");
-    const hasRusset = (seed & 3) === 0;
-    const russetDark = haze("#6e3f22"), russetLit = haze("#965b33");
+    const roll = seed % 100;
+    const spec = roll < 45 ? TX_OAK_PALETTES[0] : roll < 70 ? TX_OAK_PALETTES[1] : roll < 90 ? TX_OAK_PALETTES[2] : TX_OAK_PALETTES[3];
+    const pal = [haze(spec.cols[0]), haze(spec.cols[1]), haze(spec.cols[2]), haze(spec.cols[3])];
+    const barkDeep = haze("#2c2722");
+    const barkMid = haze("#595047");
+    const barkLit = haze("#817669");
+    const trunkSpan = Math.max(2, by - cby);
+    const leanFrac = pr.photoLean != null ? clamp22(pr.photoLean, -0.35, 0.35) : (u(2) - 0.5) * 0.16;
+    const leanPx = clamp22(leanFrac * trunkSpan, -rx * 0.32, rx * 0.32);
+    const crownCx = bx + leanPx * 0.9 + sw.dx * 0.5;
+    const crownCy = Math.min(pr.canopyMid.sy, cby - ry * 0.58) + sw.dy * 0.35;
+    if (!ghost && (pr.depth > 310 || rx < 5)) {
+      drawTexasOakTrunkHibit(surf, bx, Math.round(cby), Math.round(by), tw, leanPx, seed, haze, false, fadeAl * trunkSubAl);
+      const sc = spec.airy ? 0.78 : 1;
+      const w = rx * sc, h = ry * sc;
+      stampRaggedLeafTuft(surf, crownCx, crownCy + h * 0.14, w * 0.94, h * 0.72, pal[0], seed + 3, al);
+      stampRaggedLeafTuft(surf, crownCx - w * 0.36, crownCy + h * 0.04, w * 0.58, h * 0.52, pal[1], seed + 7, al);
+      stampRaggedLeafTuft(surf, crownCx + w * 0.34, crownCy + h * 0.06, w * 0.54, h * 0.48, pal[1], seed + 11, al);
+      stampRaggedLeafTuft(surf, crownCx - w * 0.04, crownCy - h * 0.24, w * 0.68, h * 0.5, pal[1], seed + 19, al);
+      stampRaggedLeafTuft(surf, crownCx - w * 0.24, crownCy - h * 0.28, w * 0.54, h * 0.38, pal[2], seed + 29, al);
+      if (rx >= 3.2) surf.ellipse(crownCx - w * 0.26, crownCy - h * 0.4, w * 0.28, h * 0.2, pal[3], 0.85 * al);
+      return;
+    }
     const cam = scene?.cam;
     const wz = pr.wz ?? 0;
-    const branches = cam?.project ? treeBranches3D({
+    const effHeightFt = Math.max(pr.heightFt || 32, (pr.canopyBaseZFt || 10) + (pr.canopyRadiusFt || 10) * 1.18);
+    const rawBranches = cam?.project ? treeBranches3D({
       x: pr.wx,
       y: pr.wy,
-      heightFt: pr.heightFt,
+      heightFt: effHeightFt,
       canopyBaseZFt: pr.canopyBaseZFt,
       canopyRadiusFt: pr.canopyRadiusFt,
       trunkRadiusFt: pr.trunkRadiusFt,
       species: "txoak"
     }) : [];
-    for (let i = 0; i < branches.length; i += 1) {
-      const br = branches[i];
+    const limbs = [];
+    for (let i = 0; i < rawBranches.length; i += 1) {
+      const br = rawBranches[i];
       const pA = cam.project(br.ax, br.ay, wz + br.az);
       const pM = cam.project(br.mx, br.my, wz + br.mz);
       const pB = cam.project(br.bx, br.by, wz + br.bz);
       if (!pA || !pM || !pB) continue;
-      const wA = Math.max(1, Math.min(3.5, br.r * 2 * (pA.scale || 1)));
-      const wM = Math.max(1, wA * 0.65);
-      const mx = pM.sx + sw.dx * 0.35, my = pM.sy;
-      const ex = pB.sx + sw.dx * 0.75, ey = pB.sy;
-      surf.line(pA.sx, pA.sy, mx, my, barkDark, wA, al);
-      surf.line(mx, my, ex, ey, barkMid, wM, al);
-      if (pr.depth < 300 && rx >= 4) {
-        const dx = ex - mx, dy = ey - my;
-        const t1x = mx + dx * 0.6 + (u(i * 11 + 3) - 0.5) * rx * 0.32;
-        const t1y = my + dy * 0.6 - Math.max(2, rx * (0.18 + 0.14 * u(i * 11 + 4)));
-        surf.line(mx, my, t1x, t1y, barkTwig, 1, 0.85 * al);
-        const t2x = ex + (u(i * 13 + 5) - 0.5) * rx * 0.25;
-        const t2y = ey - Math.max(1.5, rx * (0.12 + 0.1 * u(i * 13 + 6)));
-        surf.line(ex, ey, t2x, t2y, barkTwig, 1, 0.75 * al);
-        if (hasRusset && !ghost && (i === 1 || i === 3 || i === 5)) {
-          const lr = Math.max(1.4, rx * 0.13), lh = Math.max(1.2, rx * 0.1);
-          surf.ellipse(t1x, t1y, lr, lh, russetDark, 0.58 * al);
-          surf.ellipse(t1x - lr * 0.2, t1y - lh * 0.2, lr * 0.65, lh * 0.6, russetLit, 0.5 * al);
+      const rA = clamp22(br.r * (pA.scale || 1) * 0.92, 0.7, Math.max(1.6, tw * 0.3));
+      const rM = Math.max(0.5, rA * 0.64);
+      const rB = Math.max(0.4, rA * 0.34);
+      const ax = pA.sx + leanPx, ay = Math.min(cby + 2, pA.sy);
+      const mx = pM.sx + leanPx * 0.92 + sw.dx * 0.35;
+      const my = Math.min(ay - 1.5, pM.sy + sw.dy * 0.22);
+      const ex = clamp22(pB.sx + leanPx * 0.88 + sw.dx * 0.72, crownCx - rx * 1.08, crownCx + rx * 1.08);
+      const ey = clamp22(pB.sy + sw.dy * 0.45, crownCy - ry * 0.92, cby - ry * 0.05);
+      const fDir = ex >= crownCx ? 1 : -1;
+      const fx = clamp22(mx + (ex - mx) * 0.54 + fDir * rx * (0.1 + 0.12 * u(i * 11 + 3)), crownCx - rx * 0.95, crownCx + rx * 0.95);
+      const fy = clamp22(my + (ey - my) * 0.45 - Math.max(2, ry * (0.18 + 0.16 * u(i * 11 + 4))), crownCy - ry * 0.96, crownCy + ry * 0.22);
+      limbs.push({ ax, ay, mx, my, ex, ey, fx, fy, rA, rM, rB, idx: i });
+    }
+    if (!limbs.length) {
+      for (const [dx, dy, k] of [[-0.68, 0.08, 0], [0.64, 0.1, 1], [-0.45, -0.34, 2], [0.42, -0.32, 3], [0.02, -0.54, 4]]) {
+        const ex = crownCx + dx * rx, ey = crownCy + dy * ry;
+        const mx = (bx + leanPx + ex) * 0.5, my = (cby + ey) * 0.5;
+        limbs.push({ ax: bx + leanPx, ay: cby + 1, mx, my, ex, ey, fx: ex, fy: ey - ry * 0.18, rA: Math.max(0.85, tw * 0.24), rM: Math.max(0.6, tw * 0.16), rB: 0.42, idx: k });
+      }
+    }
+    const backTufts = [];
+    const frontTufts = [];
+    const padScale = spec.airy ? 0.64 : 1;
+    const addTuft = (arr, tx, ty, trX, trY, sKey) => {
+      const nx = (tx - crownCx) / Math.max(1, rx);
+      const ny = (ty - crownCy) / Math.max(1, ry);
+      const jitter = ((hash5(sKey) & 31) / 31 - 0.5) * 0.28;
+      const light = -0.48 * nx - 0.74 * ny + jitter;
+      arr.push({ x: tx, y: ty, rx: trX, ry: trY, light, s: sKey });
+    };
+    for (let i = 0; i < limbs.length; i += 1) {
+      const lb = limbs[i];
+      if (spec.airy && hash5(seed + i * 29) % 3 === 0) continue;
+      const baseRx = rx * (0.24 + 0.09 * u(i * 7 + 1)) * padScale;
+      const baseRy = ry * (0.22 + 0.08 * u(i * 7 + 2)) * padScale;
+      addTuft(backTufts, lb.ex * 0.72 + lb.mx * 0.28, lb.ey * 0.72 + lb.my * 0.28 + baseRy * 0.14, baseRx * 1.12, baseRy * 0.96, seed + i * 47 + 3);
+      addTuft(backTufts, lb.fx, lb.fy + baseRy * 0.12, baseRx * 0.98, baseRy * 0.88, seed + i * 53 + 7);
+      const j1x = (u(i * 13 + 1) - 0.5) * baseRx * 0.7, j1y = (u(i * 13 + 2) - 0.5) * baseRy * 0.5;
+      addTuft(frontTufts, lb.ex + j1x, lb.ey - baseRy * 0.1 + j1y, baseRx * 0.96, baseRy * 0.86, seed + i * 97 + 11);
+      if (!spec.airy || (i & 1) === 0) {
+        addTuft(frontTufts, lb.fx - baseRx * 0.14, lb.fy - baseRy * 0.12, baseRx * 0.84, baseRy * 0.76, seed + i * 131 + 19);
+        if (rx >= 10) {
+          const outDir = lb.ex >= crownCx ? 1 : -1;
+          addTuft(frontTufts, lb.ex + outDir * baseRx * 0.42, lb.ey + baseRy * 0.1, baseRx * 0.68, baseRy * 0.62, seed + i * 163 + 23);
         }
+      }
+    }
+    if (!spec.airy) {
+      const domeSpec = [
+        [-0.56, -0.24, 0.3, 0.26],
+        [0.54, -0.2, 0.28, 0.25],
+        [-0.28, -0.52, 0.34, 0.28],
+        [0.24, -0.48, 0.32, 0.27],
+        [-0.02, -0.66, 0.3, 0.24],
+        [-0.4, 0.06, 0.28, 0.23],
+        [0.42, 0.08, 0.26, 0.22]
+      ];
+      for (let d = 0; d < domeSpec.length; d += 1) {
+        const [ox, oy, sx, sy] = domeSpec[d];
+        const jx = (u(d * 19 + 41) - 0.5) * 0.18;
+        const jy = (u(d * 19 + 43) - 0.5) * 0.14;
+        const tx = crownCx + (ox + jx) * rx;
+        const ty = crownCy + (oy + jy) * ry;
+        if (d < 5) addTuft(backTufts, tx, ty + ry * 0.06, rx * sx * 1.05, ry * sy * 1.02, seed + d * 71 + 301);
+        addTuft(frontTufts, tx, ty, rx * sx * 0.9, ry * sy * 0.84, seed + d * 83 + 409);
+      }
+    }
+    const detailed = !ghost && pr.depth < 245 && rx >= 6.5;
+    for (let i = 0; i < backTufts.length; i += 1) {
+      const t = backTufts[i];
+      stampRaggedLeafTuft(surf, t.x, t.y + t.ry * 0.14, t.rx, t.ry, pal[0], t.s, 0.95 * al);
+      if (t.light > -0.15) {
+        stampRaggedLeafTuft(surf, t.x - t.rx * 0.06, t.y - t.ry * 0.06, t.rx * 0.78, t.ry * 0.72, pal[1], t.s + 13, 0.88 * al);
+      }
+    }
+    let forkTopY = Math.round(cby);
+    if (limbs.length) {
+      let minAy = Infinity, maxAy = -Infinity;
+      for (let i = 0; i < limbs.length; i += 1) {
+        if (limbs[i].ay < minAy) minAy = limbs[i].ay;
+        if (limbs[i].ay > maxAy) maxAy = limbs[i].ay;
+      }
+      const crotchY = Math.round(minAy * 0.45 + maxAy * 0.55);
+      if (crotchY < forkTopY) forkTopY = Math.max(Math.round(crownCy), crotchY);
+    }
+    drawTexasOakTrunkHibit(surf, bx, forkTopY, Math.round(by), tw, leanPx, seed, haze, ghost, fadeAl * trunkSubAl);
+    for (let i = 0; i < limbs.length; i += 1) {
+      const lb = limbs[i];
+      const startY = Math.min(lb.ay, forkTopY + 2);
+      drawTaperedBoughHibit(surf, lb.ax, startY, lb.mx, lb.my, lb.rA, lb.rM, barkDeep, barkMid, barkLit, al);
+      drawTaperedBoughHibit(surf, lb.mx, lb.my, lb.ex, lb.ey, lb.rM, lb.rB, barkDeep, barkMid, barkLit, 0.96 * al);
+      if (rx >= 5.5) {
+        drawTaperedBoughHibit(surf, lb.mx, lb.my, lb.fx, lb.fy, Math.max(0.48, lb.rM * 0.65), 0.4, barkDeep, barkMid, barkLit, 0.9 * al);
+      }
+    }
+    renderUnifiedPixelFoliage(surf, frontTufts, crownCx, crownCy, rx, ry, pal, seed, al, detailed);
+  }
+  function drawTexasScrubHibit(surf, pr, scene, theme, fadeAl = 1) {
+    if (fadeAl <= 0.02) return;
+    const bx = pr.trunkBase.sx, by = pr.trunkBase.sy;
+    const top = pr.canopyTop.sy;
+    const rx = Math.max(3.2, pr.canRx * 1.04);
+    const h = clamp22(by - top, rx * 0.72, rx * 1.55);
+    const sw = getPropSwayOffset(pr, scene.wind, scene.clockMs);
+    const ghost = pr.occludesFlight;
+    const seed = pr.parkSeed != null ? pr.parkSeed : hash5(Math.round(pr.wx * 10) * 23 + Math.round(pr.wy * 10) * 41);
+    const haze = makeFogger(pr.depth, theme);
+    const al = (ghost ? 0.28 : 1) * fadeAl;
+    const pal = (seed & 3) === 0 ? [haze("#1c301c"), haze("#315129"), haze("#4d7335"), haze("#769848")] : [haze("#172b1d"), haze("#29492a"), haze("#426835"), haze("#688d46")];
+    const dryTwig = haze("#7c6443");
+    const barkDark = haze("#36302a"), barkLit = haze("#5c5349");
+    const mx = bx + sw.dx * 0.3;
+    const cy = by - h * 0.48;
+    if (!ghost && (pr.depth > 280 || rx < 4.5)) {
+      stampRaggedLeafTuft(surf, mx, by - h * 0.38, rx * 0.96, h * 0.42, pal[0], seed + 3, al);
+      stampRaggedLeafTuft(surf, mx - rx * 0.22, by - h * 0.5, rx * 0.64, h * 0.34, pal[1], seed + 7, al);
+      stampRaggedLeafTuft(surf, mx + rx * 0.24, by - h * 0.44, rx * 0.56, h * 0.3, pal[1], seed + 11, al);
+      stampRaggedLeafTuft(surf, mx - rx * 0.2, by - h * 0.62, rx * 0.44, h * 0.22, pal[2], seed + 19, al);
+      return;
+    }
+    if (rx >= 4.5) {
+      surf.line(bx - rx * 0.16, by, mx - rx * 0.28, by - h * 0.4, barkDark, Math.max(1, rx * 0.11), al);
+      surf.line(bx + rx * 0.12, by, mx + rx * 0.22, by - h * 0.36, barkLit, Math.max(1, rx * 0.09), al);
+      surf.line(bx, by, mx, by - h * 0.44, barkDark, Math.max(1, rx * 0.1), al);
+    }
+    const specTufts = [
+      [-0.72, 0.24, 0.34, 0.26],
+      [0.7, 0.26, 0.32, 0.24],
+      [-0.44, 0.28, 0.36, 0.28],
+      [0.02, 0.26, 0.38, 0.28],
+      [0.42, 0.28, 0.34, 0.26],
+      [-0.62, 0.48, 0.32, 0.26],
+      [-0.26, 0.5, 0.36, 0.28],
+      [0.18, 0.48, 0.34, 0.28],
+      [0.56, 0.46, 0.3, 0.25],
+      [-0.42, 0.68, 0.3, 0.24],
+      [-0.08, 0.72, 0.34, 0.26],
+      [0.28, 0.68, 0.3, 0.24],
+      [-0.22, 0.84, 0.26, 0.2],
+      [0.12, 0.82, 0.24, 0.19]
+    ];
+    const tufts = [];
+    for (let i = 0; i < specTufts.length; i += 1) {
+      const [ox, oy, sx, sy] = specTufts[i];
+      const h1 = hash5(seed + i * 31), h2 = hash5(seed + i * 67);
+      const jx = ((h1 & 15) / 15 - 0.5) * 0.2;
+      const jy = ((h2 & 15) / 15 - 0.5) * 0.12;
+      const tx = mx + (ox + jx) * rx;
+      const ty = by - (oy + jy) * h;
+      const nx = (tx - mx) / Math.max(1, rx);
+      const ny = (ty - cy) / Math.max(1, h * 0.5);
+      const light = -0.45 * nx - 0.72 * ny + ((h1 >>> 4 & 15) / 15 - 0.5) * 0.25;
+      tufts.push({ x: tx, y: ty, rx: rx * sx, ry: h * sy, light, s: seed + i * 89 + 17 });
+    }
+    const detailed = !ghost && pr.depth < 220 && rx >= 5.5;
+    renderUnifiedPixelFoliage(surf, tufts, mx, cy, rx, h * 0.5, pal, seed, al, detailed);
+    if (detailed && rx >= 6) {
+      for (let k = 0; k < 5; k += 1) {
+        const h0 = hash5(seed + k * 131);
+        const px = Math.round(mx + ((h0 & 31) / 31 - 0.5) * rx * 1.45);
+        const py = Math.round(by - (0.2 + (h0 >>> 5 & 31) / 31 * 0.62) * h);
+        surf.rect(px, py, 2, 1, dryTwig, 0.8 * al);
       }
     }
   }
@@ -34762,6 +35290,18 @@ table.worlds-card tr.you-row td {
       surf.ring(bx, top, rx * 0.6, ry * 0.6, haze("#967145"), 1, 0.9 * fadeAl);
       return;
     }
+    if (sp === "txscrub" || scene.texasPark && (sp === "cedar" || sp === "fir" || sp === "pine")) {
+      drawTexasScrubHibit(surf, pr, scene, theme, fadeAl);
+      return;
+    }
+    if (scene.texasPark && (sp === "alder" || sp === "maple")) {
+      if ((pr.canopyBaseZFt ?? 0) <= 3 || (pr.heightFt ?? 24) <= 24) {
+        drawTexasScrubHibit(surf, pr, scene, theme, fadeAl);
+        return;
+      }
+      drawTexasOakHibit(surf, pr, scene, theme, fadeAl);
+      return;
+    }
     if (sp === "fir" || sp === "cedar" || sp === "pine") {
       drawConiferHibit(surf, pr, scene, theme, fadeAl);
       return;
@@ -34780,8 +35320,9 @@ table.worlds-card tr.you-row td {
     }
     drawBroadleafHibit(surf, pr, scene, theme, "oak", fadeAl);
   }
-  function drawTargetHibit(surf, target, scene, theme) {
+  function drawTargetHibit(surf, target, scene, theme, opts = {}) {
     if (!target?.base || !target?.band) return;
+    const showFlag = opts.showFlag !== false;
     const bx = target.base.sx, by = target.base.sy, tx = target.band.sx, ty = target.band.sy;
     const r = Math.max(2.2, target.radiusPx), haze = makeFogger(target.depth, theme);
     surf.ellipse(bx + r * 0.6, by + 0.8, r * 1.15, Math.max(1.2, r * 0.36), haze("#19331f"), 0.42);
@@ -34801,7 +35342,7 @@ table.worlds-card tr.you-row td {
     if (target.kind === "pole" || !target.cage) {
       surf.rect(tx - Math.max(2, r * 0.5), ty - 1, Math.max(4, r), Math.max(4, r * 0.85), haze("#f5c238"), 1);
       surf.frame(tx - Math.max(2, r * 0.5), ty - 1, Math.max(4, r), Math.max(4, r * 0.85), haze("#946610"), 1);
-      drawPinFlag(fPoly, fLine, tx, ty - 1, Math.max(1.2, r * 0.48), scene.wind, scene.clockMs, fCols);
+      if (showFlag) drawPinFlag(fPoly, fLine, tx, ty - 1, Math.max(1.2, r * 0.48), scene.wind, scene.clockMs, fCols);
       return;
     }
     const cy = target.cage.sy, cr = r * 1.1, chH = Math.max(2.2, r * 0.56), bh = Math.max(2.2, r * 0.46);
@@ -34814,7 +35355,7 @@ table.worlds-card tr.you-row td {
     surf.rect(tx - cr, ty - bh * 0.55, cr * 2, bh, haze("#f5bf29"), 1);
     surf.rect(tx - cr, ty - bh * 0.55, cr * 1.2, Math.max(1, bh * 0.42), haze("#ffea85"), 1);
     surf.rect(tx - cr, ty + bh * 0.45 - 1, cr * 2, 1, haze("#996810"), 1);
-    drawPinFlag(fPoly, fLine, tx, ty - bh * 0.55, Math.max(1.2, r * 0.48), scene.wind, scene.clockMs, fCols);
+    if (showFlag) drawPinFlag(fPoly, fLine, tx, ty - bh * 0.55, Math.max(1.2, r * 0.48), scene.wind, scene.clockMs, fCols);
   }
   function drawWorldsObject(surf, it, scene, theme, cheerBoost) {
     const { sx: x, sy: y, scale: sc, depth } = it.proj;
@@ -35219,12 +35760,20 @@ table.worlds-card tr.you-row td {
           const pts = points.map(([u, v]) => project2(u, v));
           if (pts.every(Boolean)) surf.poly(pts.map((p) => [p.sx, p.sy]), haze(col), 1);
         };
+        const bodyCol = wall2.color || "#9aa6b4";
+        const capCol = wall2.capColor || "#c4d0dc";
+        const baseCol = wall2.baseColor || "#647282";
+        const seamCol = wall2.color ? "#b2a58c" : null;
         queue.push({
           depth,
           draw: () => {
-            poly2([[0, 0], [1, 0], [1, 1], [0, 1]], "#9aa6b4");
-            poly2([[0, 0.9], [1, 0.89], [1, 1], [0, 1]], "#c4d0dc");
-            poly2([[0, 0], [1, 0], [1, 0.1], [0, 0.12]], "#647282");
+            poly2([[0, 0], [1, 0], [1, 1], [0, 1]], bodyCol);
+            if (seamCol) {
+              poly2([[0, 0.34], [1, 0.34], [1, 0.39], [0, 0.39]], seamCol);
+              poly2([[0, 0.65], [1, 0.65], [1, 0.7], [0, 0.7]], seamCol);
+            }
+            poly2([[0, 0.9], [1, 0.89], [1, 1], [0, 1]], capCol);
+            poly2([[0, 0], [1, 0], [1, 0.1], [0, 0.12]], baseCol);
           }
         });
       }
@@ -35233,7 +35782,11 @@ table.worlds-card tr.you-row td {
   function hibitRenderEra(scene) {
     const surf = createSurface(scene.width, scene.height);
     const crispFt = scene.target?.depth && scene.target.depth < 800 ? clamp22(scene.target.depth + 16, 220, 380) : 240;
-    const theme = { ...biomeTheme(scene.biome), crispFt };
+    const theme = {
+      ...biomeTheme(scene.biome),
+      ...scene.texasPark ? { fog: "#dfe7dc", fogMax: 0.44 } : {},
+      crispFt
+    };
     drawSkyAndHorizon(surf, scene, theme);
     drawGroundHibit(surf, scene, theme);
     const shadeCap = scene.sky ? 32 : 48;
@@ -35276,6 +35829,10 @@ table.worlds-card tr.you-row td {
       for (const it of wo.items || []) {
         queue.push({ depth: it.depth, draw: () => drawWorldsObject(surf, it, scene, theme, wo.cheerBoost || 0) });
       }
+    }
+    for (const eb of scene.extraBaskets || []) {
+      if (!eb?.base || !eb?.band) continue;
+      queue.push({ depth: eb.depth, draw: () => drawTargetHibit(surf, eb, scene, theme, { showFlag: false }) });
     }
     if (scene.target?.base) {
       queue.push({ depth: scene.target.depth, draw: () => drawTargetHibit(surf, scene.target, scene, theme) });
@@ -35543,7 +36100,7 @@ table.worlds-card tr.you-row td {
   var geEllipsePoly = (cx, cy, rx, ry, n = 18) => Array.from({ length: n }, (_, i) => [cx + Math.cos(i / n * Math.PI * 2) * rx, cy + Math.sin(i / n * Math.PI * 2) * ry, 0]);
   function geSpecies(raw) {
     const s = String(raw || "").toLowerCase();
-    return s.includes("pine") ? "pine" : s.includes("birch") || s.includes("willow") ? "birch" : s === "fir" || s === "cedar" || s === "stump" || s === "alder" || s === "maple" || s === "txoak" || s === "fern" ? s : "oak";
+    return s.includes("pine") ? "pine" : s.includes("birch") || s.includes("willow") ? "birch" : s === "fir" || s === "cedar" || s === "stump" || s === "alder" || s === "maple" || s === "txoak" || s === "txscrub" || s === "fern" ? s : "oak";
   }
   function buildCockpitScene({
     hole: hole3,
@@ -75940,14 +76497,14 @@ void main() {
 
   // src/game/view.mjs
   var RENDER_STYLES = Object.freeze([
+    Object.freeze({ id: "hibit", label: "2.5D HI-BIT" }),
     Object.freeze({ id: "pixel3d", label: "3D HI-BIT" }),
-    Object.freeze({ id: "smooth3d", label: "3D SMOOTH" }),
-    Object.freeze({ id: "hibit", label: "2.5D HI-BIT" })
+    Object.freeze({ id: "smooth3d", label: "3D SMOOTH" })
   ]);
-  var renderEra = "pixel3d";
+  var renderEra = "hibit";
   function setRenderStyle(id) {
     const found = RENDER_STYLES.find((s) => s.id === id);
-    renderEra = found ? found.id : "pixel3d";
+    renderEra = found ? found.id : "hibit";
     return renderEra;
   }
   var renderStyleId = () => renderEra;
@@ -76150,8 +76707,21 @@ void main() {
     let hole3 = inputs.hole;
     if (hole3.paint) hole3 = { ...hole3, skipZones: [...hole3.skipZones || [], ...hole3.paint] };
     const woods = isClubWoods(hole3);
+    const park25d = isParkHole(hole3) ? getRecPark25DContext(hole3) : null;
     let worldsExtra = null;
-    if (woods) {
+    if (park25d) {
+      const pts = inputs.ui.liveFlight?.tracker?.points, disc = pts?.length ? pts[pts.length - 1] : inputs.ui.followCam?.disc || null;
+      const viewAnchor = inputs.ui.followCam ? { x: inputs.ui.followCam.eyeX, y: inputs.ui.followCam.eyeY } : inputs.ui.cameraAnchorLie;
+      const ax = viewAnchor?.x ?? 0, ay = viewAnchor?.y ?? 0;
+      const dx = disc?.x ?? ax, dy = disc?.y ?? ay;
+      const parkTrees = park25d.trees.filter((t) => Math.hypot(t.x - ax, t.y - ay) <= 680 || Math.hypot(t.x - dx, t.y - dy) <= 520);
+      hole3 = renderHole({
+        ...hole3,
+        fields: [],
+        floorGround: park25d.floorGround,
+        landmarkWalls: [...hole3.landmarkWalls || [], ...park25d.landmarkWalls]
+      }, parkTrees);
+    } else if (woods) {
       const pts = inputs.ui.liveFlight?.tracker?.points, disc = pts?.length ? pts[pts.length - 1] : inputs.ui.followCam?.disc || null;
       const viewAnchor = inputs.ui.followCam ? { x: inputs.ui.followCam.eyeX, y: inputs.ui.followCam.eyeY } : inputs.ui.cameraAnchorLie;
       hole3 = renderHole(hole3, treesInView(hole3, viewAnchor, disc));
@@ -76182,7 +76752,43 @@ void main() {
       }
     }
     const finalScene = woods ? trimForest(dressWorldsScene(dressScene(scene, hole3), worldsExtra)) : scene;
-    if (worldsExtra) finalScene.worldsObjects = worldsObjectsInView(hole3, ui, finalScene);
+    if (worldsExtra) {
+      finalScene.worldsObjects = worldsObjectsInView(hole3, ui, finalScene);
+    } else if (park25d && finalScene.cam?.project) {
+      const cam = finalScene.cam;
+      const extraBaskets = [];
+      for (const b of park25d.extraBaskets || []) {
+        const base = cam.project(b.x, b.y, b.z);
+        if (!base || base.depth < 12 || base.depth > 680) continue;
+        if (base.sx < -24 || base.sx > finalScene.width + 24) continue;
+        const cage = cam.project(b.x, b.y, b.z + 2.6);
+        const band = cam.project(b.x, b.y, b.z + 4.4);
+        if (!band || !cage) continue;
+        const radiusPx = Math.max(1.8, 1.15 * base.scale);
+        const chains = [];
+        for (let i = 0; i < 5; i += 1) {
+          const u = (i - 2) / 2;
+          chains.push({
+            x0: band.sx + u * radiusPx * 0.84,
+            y0: band.sy,
+            xMid: band.sx + u * radiusPx * 0.5,
+            yMid: band.sy + (cage.sy - band.sy) * 0.56,
+            x1: cage.sx + u * radiusPx * 0.28,
+            y1: cage.sy
+          });
+        }
+        extraBaskets.push({ kind: "basket", holeNumber: b.holeNumber, wx: b.x, wy: b.y, wz: b.z, depth: base.depth, base, band, cage, radiusPx, chains });
+      }
+      if (extraBaskets.length) finalScene.extraBaskets = extraBaskets;
+      const items = [];
+      for (const tp of park25d.teeProps || []) {
+        const proj = cam.project(tp.x, tp.y, tp.z);
+        if (!proj || proj.depth < 4 || proj.depth > 180) continue;
+        if (proj.sx < -36 || proj.sx > finalScene.width + 36) continue;
+        items.push({ ...tp, proj, depth: proj.depth });
+      }
+      if (items.length) finalScene.worldsObjects = { items, ropes: [], cheerBoost: 0 };
+    }
     if (inputs.preview?.points?.length >= 2) {
       PREVIEW_OVERLAY.set(finalScene, { points: inputs.preview.points, clipped: Boolean(inputs.preview.clipsTree || inputs.preview.hitTree) });
     }
@@ -79028,7 +79634,7 @@ void main() {
       save();
     }
   }
-  var RENDER_STYLE_KEY = "chain-reaction.render-style";
+  var RENDER_STYLE_KEY = "chain-reaction.render-style.v2";
   {
     let id = typeof location !== "undefined" && location.search.match(/[?&]era=([a-z0-9-]+)/)?.[1] || null;
     if (!id) {
@@ -79046,8 +79652,8 @@ void main() {
     } catch (_) {
     }
     if (game.round) {
-      const label = RENDER_STYLES.find((s) => s.id === now)?.label || "3D HI-BIT";
-      game.round.banner = { text: `VISUAL STYLE: ${label}`, sub: "Press M anytime to cycle 3D HI-BIT \xB7 3D SMOOTH \xB7 2.5D HI-BIT.", good: true, untilMs: (game.lastNow || 0) + 1800 };
+      const label = RENDER_STYLES.find((s) => s.id === now)?.label || "2.5D HI-BIT";
+      game.round.banner = { text: `VISUAL STYLE: ${label}`, sub: "Press M anytime to cycle 2.5D HI-BIT \xB7 3D HI-BIT \xB7 3D SMOOTH.", good: true, untilMs: (game.lastNow || 0) + 1800 };
     }
   }
   function toggleParkMap() {
@@ -80390,7 +80996,7 @@ three/build/three.module.js:
    *)
 */
 </script>
-<script>window.__BUILD__={"lane":"main","commit":"f577668","subject":"Calibrate Three.js r187 physical daylight (xPI), golden-hour sky, and 3D SMOOTH mode","branch":"main","time":"2026-12-08T07:04:16.661Z","dirty":true};</script>
+<script>window.__BUILD__={"lane":"main","commit":"2f1736c","subject":"Handcrafted 2.5D Hi-Bit North Texas oaks, scrub brush, and continuous McKinney Park","branch":"main","time":"2026-12-08T09:08:53.333Z","dirty":true};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.
