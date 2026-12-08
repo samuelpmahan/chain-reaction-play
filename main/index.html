@@ -24030,6 +24030,17 @@ table.worlds-card tr.you-row td {
       crownRatio: 0.5,
       rootFlare: 1.2
     },
+    // ---- Scrub & brush thickets ----
+    txscrub: {
+      id: "txscrub",
+      habit: "scrub",
+      evergreen: true,
+      marcescent: false,
+      bark: { dark: "#3e332b", mid: "#5c4e41", lit: "#786858" },
+      foliage: { dark: "#1e3c1f", mid: "#32592c", lit: "#4f7a3c" },
+      crownRatio: 0.9,
+      rootFlare: 1.15
+    },
     // ---- Understory flora ----
     bramble: {
       id: "bramble",
@@ -24323,15 +24334,19 @@ table.worlds-card tr.you-row td {
     yawRad,
     feature = null
   }) {
-    const sp = speciesOf(species);
-    const prefab = sp.id;
-    const isUnderstory = sp.habit === "understory";
-    const isProp = sp.habit === "prop";
+    const rawSp = speciesOf(species);
+    if (rawSp.id === "fern") return null;
+    const isUnderstory = rawSp.habit === "understory";
+    const isProp = rawSp.habit === "prop";
     const hFt = Number.isFinite(heightFt) ? heightFt : isUnderstory ? 3.5 : isProp ? 10 : 40;
     const rFt = Number.isFinite(radiusFt) ? radiusFt : isUnderstory ? 3 : isProp ? 2.2 : 9;
     const trFt = Number.isFinite(trunkRadiusFt) ? trunkRadiusFt : isUnderstory ? 0.12 : isProp ? rFt : 1.1;
-    const defaultBaseZ = isUnderstory || isProp ? 0 : +(hFt * (1 - (sp.crownRatio ?? 0.45))).toFixed(2);
+    const defaultBaseZ = isUnderstory || isProp ? 0 : +(hFt * (1 - (rawSp.crownRatio ?? 0.45))).toFixed(2);
     const baseZFt = Number.isFinite(canopyBaseZFt) ? canopyBaseZFt : Number.isFinite(crown) ? +(hFt * crown).toFixed(2) : defaultBaseZ;
+    let prefab = rawSp.id;
+    if (prefab === "cedar" || prefab === "fir" || prefab === "pine") {
+      prefab = hFt < 24 || Number.isFinite(baseZFt) && baseZFt <= 2.5 ? "txscrub" : "txoak";
+    }
     const px = +x.toFixed(2);
     const py = +y.toFixed(2);
     const pz = +heightAt3(px, py).toFixed(2);
@@ -24449,6 +24464,7 @@ table.worlds-card tr.you-row td {
       for (let i = 0; i < rawTrees.length; i += 1) {
         const t = rawTrees[i];
         if (!t || !Number.isFinite(t.x) || !Number.isFinite(t.y)) continue;
+        if (speciesOf(t.species).id === "fern") continue;
         const [cx, cy] = frame2.toCourse([t.x, t.y]);
         const hFt = Number.isFinite(t.heightFt) ? t.heightFt : 40;
         let leanX = 0;
@@ -24511,6 +24527,7 @@ table.worlds-card tr.you-row td {
         yawRad: cand.yawRad,
         feature: cand.feature
       });
+      if (!inst) continue;
       inst._hasPhotoLean = cand.hasPhotoLean;
       merged.push(inst);
     }
@@ -24537,19 +24554,18 @@ table.worlds-card tr.you-row td {
       }
       if (nearPadOrPin) continue;
       if (merged.some((m) => Math.hypot(m.x - s.x, m.y - s.y) <= 4)) continue;
-      merged.push(
-        makeInstance({
-          id: `forest-${i}`,
-          species: s.species,
-          x: s.x,
-          y: s.y,
-          heightAt: heightAt3,
-          heightFt: s.heightFt,
-          radiusFt: s.canopyRadiusFt,
-          trunkRadiusFt: s.trunkRadiusFt,
-          crown: s.crown
-        })
-      );
+      const inst = makeInstance({
+        id: `forest-${i}`,
+        species: s.species,
+        x: s.x,
+        y: s.y,
+        heightAt: heightAt3,
+        heightFt: s.heightFt,
+        radiusFt: s.canopyRadiusFt,
+        trunkRadiusFt: s.trunkRadiusFt,
+        crown: s.crown
+      });
+      if (inst) merged.push(inst);
     }
     const instances = merged.map(({ _hasPhotoLean, ...rest }) => rest);
     const concretePolys = [
@@ -36003,6 +36019,7 @@ table.worlds-card tr.you-row td {
 
   // src/game/worlds/scenery/props.mjs
   var SHRUB = { trunkRadiusFt: 0.3, canopyRadiusFt: 3, canopyBaseZFt: 0, heightFt: 3.2 };
+  var propKind = (prop) => prop.dress || prop.species;
   var fernRecord = (id, x, y, size, tall = 1) => ({ id, dress: "fern", species: "oak", x, y, trunkRadiusFt: 0.2, canopyRadiusFt: r16(3.1 * size), canopyBaseZFt: 0, heightFt: r16(2.3 * size * tall) });
   var brambleRecord = (id, x, y, size) => ({ id, dress: "bramble", species: "oak", x, y, ...SHRUB, canopyRadiusFt: r16(SHRUB.canopyRadiusFt * size), heightFt: r16(SHRUB.heightFt * size) });
   var treeRecord = (id, species, x, y, shape, baseScale = 1) => ({ id, species, x, y, trunkRadiusFt: r16(shape.trunkR), canopyRadiusFt: r16(shape.canopyR), canopyBaseZFt: r16(shape.base * baseScale), heightFt: r16(shape.height) });
@@ -49224,529 +49241,6 @@ table.worlds-card tr.you-row td {
       this.dispatchEvent({ type: "dispose" });
     }
   };
-  var InterleavedBuffer = class {
-    /**
-     * Constructs a new interleaved buffer.
-     *
-     * @param {TypedArray} array - A typed array with a shared buffer storing attribute data.
-     * @param {number} stride - The number of typed-array elements per vertex.
-     */
-    constructor(array, stride) {
-      this.isInterleavedBuffer = true;
-      this.array = array;
-      this.stride = stride;
-      this.count = array !== void 0 ? array.length / stride : 0;
-      this.usage = StaticDrawUsage;
-      this.updateRanges = [];
-      this.version = 0;
-      this.uuid = generateUUID();
-    }
-    /**
-     * A callback function that is executed after the renderer has transferred the attribute array
-     * data to the GPU.
-     */
-    onUploadCallback() {
-    }
-    /**
-     * Flag to indicate that this attribute has changed and should be re-sent to
-     * the GPU. Set this to `true` when you modify the value of the array.
-     *
-     * @type {number}
-     * @default false
-     * @param {boolean} value
-     */
-    set needsUpdate(value) {
-      if (value === true) this.version++;
-    }
-    /**
-     * Sets the usage of this interleaved buffer.
-     *
-     * @param {(StaticDrawUsage|DynamicDrawUsage|StreamDrawUsage|StaticReadUsage|DynamicReadUsage|StreamReadUsage|StaticCopyUsage|DynamicCopyUsage|StreamCopyUsage)} value - The usage to set.
-     * @return {InterleavedBuffer} A reference to this interleaved buffer.
-     */
-    setUsage(value) {
-      this.usage = value;
-      return this;
-    }
-    /**
-     * Adds a range of data in the data array to be updated on the GPU.
-     *
-     * @param {number} start - Position at which to start update.
-     * @param {number} count - The number of components to update.
-     */
-    addUpdateRange(start, count) {
-      this.updateRanges.push({ start, count });
-    }
-    /**
-     * Clears the update ranges.
-     */
-    clearUpdateRanges() {
-      this.updateRanges.length = 0;
-    }
-    /**
-     * Copies the values of the given interleaved buffer to this instance.
-     *
-     * @param {InterleavedBuffer} source - The interleaved buffer to copy.
-     * @return {InterleavedBuffer} A reference to this instance.
-     */
-    copy(source) {
-      this.array = new source.array.constructor(source.array);
-      this.count = source.count;
-      this.stride = source.stride;
-      this.usage = source.usage;
-      return this;
-    }
-    /**
-     * Copies a vector from the given interleaved buffer to this one. The start
-     * and destination position in the attribute buffers are represented by the
-     * given indices.
-     *
-     * @param {number} index1 - The destination index into this interleaved buffer.
-     * @param {InterleavedBuffer} interleavedBuffer - The interleaved buffer to copy from.
-     * @param {number} index2 - The source index into the given interleaved buffer.
-     * @return {InterleavedBuffer} A reference to this instance.
-     */
-    copyAt(index1, interleavedBuffer, index2) {
-      index1 *= this.stride;
-      index2 *= interleavedBuffer.stride;
-      for (let i = 0, l = this.stride; i < l; i++) {
-        this.array[index1 + i] = interleavedBuffer.array[index2 + i];
-      }
-      return this;
-    }
-    /**
-     * Sets the given array data in the interleaved buffer.
-     *
-     * @param {(TypedArray|Array)} value - The array data to set.
-     * @param {number} [offset=0] - The offset in this interleaved buffer's array.
-     * @return {InterleavedBuffer} A reference to this instance.
-     */
-    set(value, offset = 0) {
-      this.array.set(value, offset);
-      return this;
-    }
-    /**
-     * Returns a new interleaved buffer with copied values from this instance.
-     *
-     * @param {Object} [data] - An object with shared array buffers that allows to retain shared structures.
-     * @return {InterleavedBuffer} A clone of this instance.
-     */
-    clone(data) {
-      if (data.arrayBuffers === void 0) {
-        data.arrayBuffers = {};
-      }
-      const key = getArrayKey(this.array);
-      if (data.arrayBuffers[key] === void 0) {
-        data.arrayBuffers[key] = this.array.slice(0).buffer;
-      }
-      const array = new this.array.constructor(data.arrayBuffers[key]);
-      const ib = new this.constructor(array, this.stride);
-      ib.setUsage(this.usage);
-      return ib;
-    }
-    /**
-     * Sets the given callback function that is executed after the Renderer has transferred
-     * the array data to the GPU. Can be used to perform clean-up operations after
-     * the upload when data are not needed anymore on the CPU side.
-     *
-     * @param {Function} callback - The `onUpload()` callback.
-     * @return {InterleavedBuffer} A reference to this instance.
-     */
-    onUpload(callback) {
-      this.onUploadCallback = callback;
-      return this;
-    }
-    /**
-     * Serializes the interleaved buffer into JSON.
-     *
-     * @param {Object} [data] - An optional value holding meta information about the serialization.
-     * @return {Object} A JSON object representing the serialized interleaved buffer.
-     */
-    toJSON(data) {
-      if (data.arrayBuffers === void 0) {
-        data.arrayBuffers = {};
-      }
-      const key = getArrayKey(this.array);
-      if (data.arrayBuffers[key] === void 0) {
-        data.arrayBuffers[key] = Array.from(new Uint32Array(this.array.slice(0).buffer));
-      }
-      const json = {
-        uuid: this.uuid,
-        buffer: key,
-        type: this.array.constructor.name,
-        stride: this.stride
-      };
-      json.usage = this.usage;
-      return json;
-    }
-  };
-  function getArrayKey(array) {
-    if (array.buffer._uuid === void 0) {
-      array.buffer._uuid = generateUUID();
-    }
-    if (array.byteOffset === 0 && array.byteLength === array.buffer.byteLength) return array.buffer._uuid;
-    return array.buffer._uuid + ":" + array.byteOffset + ":" + array.byteLength;
-  }
-  var _vector$8 = /* @__PURE__ */ new Vector3();
-  var InterleavedBufferAttribute = class _InterleavedBufferAttribute {
-    /**
-     * Constructs a new interleaved buffer attribute.
-     *
-     * @param {InterleavedBuffer} interleavedBuffer - The buffer holding the interleaved data.
-     * @param {number} itemSize - The item size.
-     * @param {number} offset - The attribute offset into the buffer.
-     * @param {boolean} [normalized=false] - Whether the data are normalized or not.
-     */
-    constructor(interleavedBuffer, itemSize, offset, normalized = false) {
-      this.isInterleavedBufferAttribute = true;
-      this.name = "";
-      this.data = interleavedBuffer;
-      this.itemSize = itemSize;
-      this.offset = offset;
-      this.normalized = normalized;
-      this._normalizationScale = interleavedBuffer !== void 0 ? getNormalizationScale(interleavedBuffer.array) : void 0;
-    }
-    /**
-     * The item count of this buffer attribute.
-     *
-     * @type {number}
-     * @readonly
-     */
-    get count() {
-      return this.data.count;
-    }
-    /**
-     * The array holding the interleaved buffer attribute data.
-     *
-     * @type {TypedArray}
-     */
-    get array() {
-      return this.data.array;
-    }
-    /**
-     * Flag to indicate that this attribute has changed and should be re-sent to
-     * the GPU. Set this to `true` when you modify the value of the array.
-     *
-     * @type {number}
-     * @default false
-     * @param {boolean} value
-     */
-    set needsUpdate(value) {
-      this.data.needsUpdate = value;
-    }
-    /**
-     * Applies the given 4x4 matrix to the given attribute. Only works with
-     * item size `3`.
-     *
-     * @param {Matrix4} m - The matrix to apply.
-     * @return {InterleavedBufferAttribute} A reference to this instance.
-     */
-    applyMatrix4(m) {
-      for (let i = 0, l = this.data.count; i < l; i++) {
-        _vector$8.fromBufferAttribute(this, i);
-        _vector$8.applyMatrix4(m);
-        this.setXYZ(i, _vector$8.x, _vector$8.y, _vector$8.z);
-      }
-      return this;
-    }
-    /**
-     * Applies the given 3x3 normal matrix to the given attribute. Only works with
-     * item size `3`.
-     *
-     * @param {Matrix3} m - The normal matrix to apply.
-     * @return {InterleavedBufferAttribute} A reference to this instance.
-     */
-    applyNormalMatrix(m) {
-      for (let i = 0, l = this.count; i < l; i++) {
-        _vector$8.fromBufferAttribute(this, i);
-        _vector$8.applyNormalMatrix(m);
-        this.setXYZ(i, _vector$8.x, _vector$8.y, _vector$8.z);
-      }
-      return this;
-    }
-    /**
-     * Applies the given 4x4 matrix to the given attribute. Only works with
-     * item size `3` and with direction vectors.
-     *
-     * @param {Matrix4} m - The matrix to apply.
-     * @return {InterleavedBufferAttribute} A reference to this instance.
-     */
-    transformDirection(m) {
-      for (let i = 0, l = this.count; i < l; i++) {
-        _vector$8.fromBufferAttribute(this, i);
-        _vector$8.transformDirection(m);
-        this.setXYZ(i, _vector$8.x, _vector$8.y, _vector$8.z);
-      }
-      return this;
-    }
-    /**
-     * Returns the given component of the vector at the given index.
-     *
-     * @param {number} index - The index into the buffer attribute.
-     * @param {number} component - The component index.
-     * @return {number} The returned value.
-     */
-    getComponent(index, component) {
-      let value = this.array[index * this.data.stride + this.offset + component];
-      if (this.normalized) value = this._denormalize(value);
-      return value;
-    }
-    /**
-     * Sets the given value to the given component of the vector at the given index.
-     *
-     * @param {number} index - The index into the buffer attribute.
-     * @param {number} component - The component index.
-     * @param {number} value - The value to set.
-     * @return {InterleavedBufferAttribute} A reference to this instance.
-     */
-    setComponent(index, component, value) {
-      if (this.normalized) value = this._normalize(value);
-      this.data.array[index * this.data.stride + this.offset + component] = value;
-      return this;
-    }
-    /**
-     * Sets the x component of the vector at the given index.
-     *
-     * @param {number} index - The index into the buffer attribute.
-     * @param {number} x - The value to set.
-     * @return {InterleavedBufferAttribute} A reference to this instance.
-     */
-    setX(index, x) {
-      if (this.normalized) x = this._normalize(x);
-      this.data.array[index * this.data.stride + this.offset] = x;
-      return this;
-    }
-    /**
-     * Sets the y component of the vector at the given index.
-     *
-     * @param {number} index - The index into the buffer attribute.
-     * @param {number} y - The value to set.
-     * @return {InterleavedBufferAttribute} A reference to this instance.
-     */
-    setY(index, y) {
-      if (this.normalized) y = this._normalize(y);
-      this.data.array[index * this.data.stride + this.offset + 1] = y;
-      return this;
-    }
-    /**
-     * Sets the z component of the vector at the given index.
-     *
-     * @param {number} index - The index into the buffer attribute.
-     * @param {number} z - The value to set.
-     * @return {InterleavedBufferAttribute} A reference to this instance.
-     */
-    setZ(index, z) {
-      if (this.normalized) z = this._normalize(z);
-      this.data.array[index * this.data.stride + this.offset + 2] = z;
-      return this;
-    }
-    /**
-     * Sets the w component of the vector at the given index.
-     *
-     * @param {number} index - The index into the buffer attribute.
-     * @param {number} w - The value to set.
-     * @return {InterleavedBufferAttribute} A reference to this instance.
-     */
-    setW(index, w) {
-      if (this.normalized) w = this._normalize(w);
-      this.data.array[index * this.data.stride + this.offset + 3] = w;
-      return this;
-    }
-    /**
-     * Returns the x component of the vector at the given index.
-     *
-     * @param {number} index - The index into the buffer attribute.
-     * @return {number} The x component.
-     */
-    getX(index) {
-      let x = this.data.array[index * this.data.stride + this.offset];
-      if (this.normalized) x = this._denormalize(x);
-      return x;
-    }
-    /**
-     * Returns the y component of the vector at the given index.
-     *
-     * @param {number} index - The index into the buffer attribute.
-     * @return {number} The y component.
-     */
-    getY(index) {
-      let y = this.data.array[index * this.data.stride + this.offset + 1];
-      if (this.normalized) y = this._denormalize(y);
-      return y;
-    }
-    /**
-     * Returns the z component of the vector at the given index.
-     *
-     * @param {number} index - The index into the buffer attribute.
-     * @return {number} The z component.
-     */
-    getZ(index) {
-      let z = this.data.array[index * this.data.stride + this.offset + 2];
-      if (this.normalized) z = this._denormalize(z);
-      return z;
-    }
-    /**
-     * Returns the w component of the vector at the given index.
-     *
-     * @param {number} index - The index into the buffer attribute.
-     * @return {number} The w component.
-     */
-    getW(index) {
-      let w = this.data.array[index * this.data.stride + this.offset + 3];
-      if (this.normalized) w = this._denormalize(w);
-      return w;
-    }
-    /**
-     * Sets the x and y component of the vector at the given index.
-     *
-     * @param {number} index - The index into the buffer attribute.
-     * @param {number} x - The value for the x component to set.
-     * @param {number} y - The value for the y component to set.
-     * @return {InterleavedBufferAttribute} A reference to this instance.
-     */
-    setXY(index, x, y) {
-      index = index * this.data.stride + this.offset;
-      if (this.normalized) {
-        x = this._normalize(x);
-        y = this._normalize(y);
-      }
-      this.data.array[index + 0] = x;
-      this.data.array[index + 1] = y;
-      return this;
-    }
-    /**
-     * Sets the x, y and z component of the vector at the given index.
-     *
-     * @param {number} index - The index into the buffer attribute.
-     * @param {number} x - The value for the x component to set.
-     * @param {number} y - The value for the y component to set.
-     * @param {number} z - The value for the z component to set.
-     * @return {InterleavedBufferAttribute} A reference to this instance.
-     */
-    setXYZ(index, x, y, z) {
-      index = index * this.data.stride + this.offset;
-      if (this.normalized) {
-        x = this._normalize(x);
-        y = this._normalize(y);
-        z = this._normalize(z);
-      }
-      this.data.array[index + 0] = x;
-      this.data.array[index + 1] = y;
-      this.data.array[index + 2] = z;
-      return this;
-    }
-    /**
-     * Sets the x, y, z and w component of the vector at the given index.
-     *
-     * @param {number} index - The index into the buffer attribute.
-     * @param {number} x - The value for the x component to set.
-     * @param {number} y - The value for the y component to set.
-     * @param {number} z - The value for the z component to set.
-     * @param {number} w - The value for the w component to set.
-     * @return {InterleavedBufferAttribute} A reference to this instance.
-     */
-    setXYZW(index, x, y, z, w) {
-      index = index * this.data.stride + this.offset;
-      if (this.normalized) {
-        x = this._normalize(x);
-        y = this._normalize(y);
-        z = this._normalize(z);
-        w = this._normalize(w);
-      }
-      this.data.array[index + 0] = x;
-      this.data.array[index + 1] = y;
-      this.data.array[index + 2] = z;
-      this.data.array[index + 3] = w;
-      return this;
-    }
-    /**
-     * Returns a new buffer attribute with copied values from this instance.
-     *
-     * If no parameter is provided, cloning an interleaved buffer attribute will de-interleave buffer data.
-     *
-     * @param {Object} [data] - An object with interleaved buffers that allows to retain the interleaved property.
-     * @return {BufferAttribute|InterleavedBufferAttribute} A clone of this instance.
-     */
-    clone(data) {
-      if (data === void 0) {
-        log("InterleavedBufferAttribute.clone(): Cloning an interleaved buffer attribute will de-interleave buffer data.");
-        const array = [];
-        for (let i = 0; i < this.count; i++) {
-          const index = i * this.data.stride + this.offset;
-          for (let j = 0; j < this.itemSize; j++) {
-            array.push(this.data.array[index + j]);
-          }
-        }
-        return new BufferAttribute(new this.array.constructor(array), this.itemSize, this.normalized);
-      } else {
-        if (data.interleavedBuffers === void 0) {
-          data.interleavedBuffers = {};
-        }
-        if (data.interleavedBuffers[this.data.uuid] === void 0) {
-          data.interleavedBuffers[this.data.uuid] = this.data.clone(data);
-        }
-        return new _InterleavedBufferAttribute(data.interleavedBuffers[this.data.uuid], this.itemSize, this.offset, this.normalized);
-      }
-    }
-    /**
-     * Serializes the buffer attribute into JSON.
-     *
-     * If no parameter is provided, cloning an interleaved buffer attribute will de-interleave buffer data.
-     *
-     * @param {Object} [data] - An optional value holding meta information about the serialization.
-     * @return {Object} A JSON object representing the serialized buffer attribute.
-     */
-    toJSON(data) {
-      if (data === void 0) {
-        log("InterleavedBufferAttribute.toJSON(): Serializing an interleaved buffer attribute will de-interleave buffer data.");
-        const array = [];
-        for (let i = 0; i < this.count; i++) {
-          const index = i * this.data.stride + this.offset;
-          for (let j = 0; j < this.itemSize; j++) {
-            array.push(this.data.array[index + j]);
-          }
-        }
-        return {
-          itemSize: this.itemSize,
-          type: this.array.constructor.name,
-          array,
-          normalized: this.normalized
-        };
-      } else {
-        if (data.interleavedBuffers === void 0) {
-          data.interleavedBuffers = {};
-        }
-        if (data.interleavedBuffers[this.data.uuid] === void 0) {
-          data.interleavedBuffers[this.data.uuid] = this.data.toJSON(data);
-        }
-        return {
-          isInterleavedBufferAttribute: true,
-          itemSize: this.itemSize,
-          data: this.data.uuid,
-          offset: this.offset,
-          normalized: this.normalized
-        };
-      }
-    }
-    /**
-     * Denormalizes the value using cached normalization factor.
-     *
-     * @private
-     */
-    _denormalize(value) {
-      const scale = this._normalizationScale;
-      return scale !== void 0 ? Math.max(value / scale, -1) : denormalize(value, this.data.array);
-    }
-    /**
-     * Normalizes the value using cached normalization factor.
-     *
-     * @private
-     */
-    _normalize(value) {
-      const scale = this._normalizationScale;
-      return scale !== void 0 ? Math.round(value * scale) : normalize(value, this.data.array);
-    }
-  };
   var _vector1 = /* @__PURE__ */ new Vector3();
   var _vector2 = /* @__PURE__ */ new Vector3();
   var _normalMatrix = /* @__PURE__ */ new Matrix3();
@@ -50599,180 +50093,6 @@ table.worlds-card tr.you-row td {
       if (value === true) this.version++;
     }
   };
-  var SpriteMaterial = class extends Material {
-    /**
-     * Constructs a new sprite material.
-     *
-     * @param {Object} [parameters] - An object with one or more properties
-     * defining the material's appearance. Any property of the material
-     * (including any property from inherited materials) can be passed
-     * in here. Color values can be passed any type of value accepted
-     * by {@link Color#set}.
-     */
-    constructor(parameters) {
-      super();
-      this.isSpriteMaterial = true;
-      this.type = "SpriteMaterial";
-      this.color = new Color(16777215);
-      this.map = null;
-      this.alphaMap = null;
-      this.rotation = 0;
-      this.sizeAttenuation = true;
-      this.transparent = true;
-      this.fog = true;
-      this.setValues(parameters);
-    }
-    copy(source) {
-      super.copy(source);
-      this.color.copy(source.color);
-      this.map = source.map;
-      this.alphaMap = source.alphaMap;
-      this.rotation = source.rotation;
-      this.sizeAttenuation = source.sizeAttenuation;
-      this.fog = source.fog;
-      return this;
-    }
-  };
-  var _geometry;
-  var _intersectPoint = /* @__PURE__ */ new Vector3();
-  var _worldScale = /* @__PURE__ */ new Vector3();
-  var _mvPosition = /* @__PURE__ */ new Vector3();
-  var _alignedPosition = /* @__PURE__ */ new Vector2();
-  var _rotatedPosition = /* @__PURE__ */ new Vector2();
-  var _viewWorldMatrix = /* @__PURE__ */ new Matrix4();
-  var _vA$1 = /* @__PURE__ */ new Vector3();
-  var _vB$1 = /* @__PURE__ */ new Vector3();
-  var _vC$1 = /* @__PURE__ */ new Vector3();
-  var _uvA = /* @__PURE__ */ new Vector2();
-  var _uvB = /* @__PURE__ */ new Vector2();
-  var _uvC = /* @__PURE__ */ new Vector2();
-  var Sprite = class extends Object3D {
-    /**
-     * Constructs a new sprite.
-     *
-     * @param {(SpriteMaterial|SpriteNodeMaterial)} [material] - The sprite material.
-     */
-    constructor(material = new SpriteMaterial()) {
-      super();
-      this.isSprite = true;
-      this.type = "Sprite";
-      if (_geometry === void 0) {
-        _geometry = new BufferGeometry();
-        const float32Array = new Float32Array([
-          -0.5,
-          -0.5,
-          0,
-          0,
-          0,
-          0.5,
-          -0.5,
-          0,
-          1,
-          0,
-          0.5,
-          0.5,
-          0,
-          1,
-          1,
-          -0.5,
-          0.5,
-          0,
-          0,
-          1
-        ]);
-        const interleavedBuffer = new InterleavedBuffer(float32Array, 5);
-        _geometry.setIndex([0, 1, 2, 0, 2, 3]);
-        _geometry.setAttribute("position", new InterleavedBufferAttribute(interleavedBuffer, 3, 0, false));
-        _geometry.setAttribute("uv", new InterleavedBufferAttribute(interleavedBuffer, 2, 3, false));
-      }
-      this.geometry = _geometry;
-      this.material = material;
-      this.center = new Vector2(0.5, 0.5);
-      this.count = 1;
-    }
-    /**
-     * Returns `true` if this sprite intersects the given frustum.
-     *
-     * @param {Frustum|FrustumArray} frustum - The frustum to test.
-     * @return {boolean} Whether this sprite intersects the given frustum or not.
-     */
-    intersectsFrustum(frustum) {
-      return frustum.intersectsSprite(this);
-    }
-    /**
-     * Computes intersection points between a casted ray and this sprite.
-     *
-     * @param {Raycaster} raycaster - The raycaster.
-     * @param {Array<Object>} intersects - The target array that holds the intersection points.
-     */
-    raycast(raycaster, intersects2) {
-      if (raycaster.camera === null) {
-        error('Sprite: "Raycaster.camera" needs to be set in order to raycast against sprites.');
-      }
-      _worldScale.setFromMatrixScale(this.matrixWorld);
-      _viewWorldMatrix.copy(raycaster.camera.matrixWorld);
-      this.modelViewMatrix.multiplyMatrices(raycaster.camera.matrixWorldInverse, this.matrixWorld);
-      _mvPosition.setFromMatrixPosition(this.modelViewMatrix);
-      if (raycaster.camera.isPerspectiveCamera && this.material.sizeAttenuation === false) {
-        _worldScale.multiplyScalar(-_mvPosition.z);
-      }
-      const rotation = this.material.rotation;
-      let sin, cos;
-      if (rotation !== 0) {
-        cos = Math.cos(rotation);
-        sin = Math.sin(rotation);
-      }
-      const center = this.center;
-      transformVertex(_vA$1.set(-0.5, -0.5, 0), _mvPosition, center, _worldScale, sin, cos);
-      transformVertex(_vB$1.set(0.5, -0.5, 0), _mvPosition, center, _worldScale, sin, cos);
-      transformVertex(_vC$1.set(0.5, 0.5, 0), _mvPosition, center, _worldScale, sin, cos);
-      _uvA.set(0, 0);
-      _uvB.set(1, 0);
-      _uvC.set(1, 1);
-      let intersect = raycaster.ray.intersectTriangle(_vA$1, _vB$1, _vC$1, false, _intersectPoint);
-      if (intersect === null) {
-        transformVertex(_vB$1.set(-0.5, 0.5, 0), _mvPosition, center, _worldScale, sin, cos);
-        _uvB.set(0, 1);
-        intersect = raycaster.ray.intersectTriangle(_vA$1, _vC$1, _vB$1, false, _intersectPoint);
-        if (intersect === null) {
-          return;
-        }
-      }
-      const distance = raycaster.ray.origin.distanceTo(_intersectPoint);
-      if (distance < raycaster.near || distance > raycaster.far) return;
-      intersects2.push({
-        distance,
-        point: _intersectPoint.clone(),
-        uv: Triangle.getInterpolation(_intersectPoint, _vA$1, _vB$1, _vC$1, _uvA, _uvB, _uvC, new Vector2()),
-        face: null,
-        object: this
-      });
-    }
-    copy(source, recursive) {
-      super.copy(source, recursive);
-      if (source.center !== void 0) this.center.copy(source.center);
-      this.material = source.material;
-      return this;
-    }
-    toJSON(meta) {
-      const data = super.toJSON(meta);
-      data.object.center = this.center.toArray();
-      return data;
-    }
-  };
-  function transformVertex(vertexPosition, mvPosition, center, scale, sin, cos) {
-    _alignedPosition.subVectors(vertexPosition, center).addScalar(0.5).multiply(scale);
-    if (sin !== void 0) {
-      _rotatedPosition.x = cos * _alignedPosition.x - sin * _alignedPosition.y;
-      _rotatedPosition.y = sin * _alignedPosition.x + cos * _alignedPosition.y;
-    } else {
-      _rotatedPosition.copy(_alignedPosition);
-    }
-    vertexPosition.copy(mvPosition);
-    vertexPosition.x += _rotatedPosition.x;
-    vertexPosition.y += _rotatedPosition.y;
-    vertexPosition.applyMatrix4(_viewWorldMatrix);
-  }
   var _vector$7 = /* @__PURE__ */ new Vector3();
   var _segCenter = /* @__PURE__ */ new Vector3();
   var _segDir = /* @__PURE__ */ new Vector3();
@@ -52171,26 +51491,6 @@ table.worlds-card tr.you-row td {
       this.image = value;
     }
   };
-  var CanvasTexture = class extends Texture {
-    /**
-     * Constructs a new texture.
-     *
-     * @param {HTMLCanvasElement} [canvas] - The HTML canvas element.
-     * @param {number} [mapping=Texture.DEFAULT_MAPPING] - The texture mapping.
-     * @param {number} [wrapS=ClampToEdgeWrapping] - The wrapS value.
-     * @param {number} [wrapT=ClampToEdgeWrapping] - The wrapT value.
-     * @param {number} [magFilter=LinearFilter] - The mag filter value.
-     * @param {number} [minFilter=LinearMipmapLinearFilter] - The min filter value.
-     * @param {number} [format=RGBAFormat] - The texture format.
-     * @param {number} [type=UnsignedByteType] - The texture type.
-     * @param {number} [anisotropy=Texture.DEFAULT_ANISOTROPY] - The anisotropy value.
-     */
-    constructor(canvas, mapping, wrapS, wrapT, magFilter, minFilter, format, type, anisotropy) {
-      super(canvas, mapping, wrapS, wrapT, magFilter, minFilter, format, type, anisotropy);
-      this.isCanvasTexture = true;
-      this.needsUpdate = true;
-    }
-  };
   var DepthTexture = class extends Texture {
     /**
      * Constructs a new depth texture.
@@ -52381,6 +51681,126 @@ table.worlds-card tr.you-row td {
      */
     static fromJSON(data) {
       return new _BoxGeometry(data.width, data.height, data.depth, data.widthSegments, data.heightSegments, data.depthSegments);
+    }
+  };
+  var CapsuleGeometry = class _CapsuleGeometry extends BufferGeometry {
+    /**
+     * Constructs a new capsule geometry.
+     *
+     * @param {number} [radius=1] - Radius of the capsule.
+     * @param {number} [height=1] - Height of the middle section.
+     * @param {number} [capSegments=4] - Number of curve segments used to build each cap.
+     * @param {number} [radialSegments=8] - Number of segmented faces around the circumference of the capsule. Must be an integer >= 3.
+     * @param {number} [heightSegments=1] - Number of rows of faces along the height of the middle section. Must be an integer >= 1.
+     */
+    constructor(radius = 1, height = 1, capSegments = 4, radialSegments = 8, heightSegments = 1) {
+      super();
+      this.type = "CapsuleGeometry";
+      this.parameters = {
+        radius,
+        height,
+        capSegments,
+        radialSegments,
+        heightSegments
+      };
+      height = Math.max(0, height);
+      capSegments = Math.max(1, Math.floor(capSegments));
+      radialSegments = Math.max(3, Math.floor(radialSegments));
+      heightSegments = Math.max(1, Math.floor(heightSegments));
+      const indices = [];
+      const vertices = [];
+      const normals = [];
+      const uvs = [];
+      const halfHeight = height / 2;
+      const capArcLength = Math.PI / 2 * radius;
+      const cylinderPartLength = height;
+      const totalArcLength = 2 * capArcLength + cylinderPartLength;
+      const numVerticalSegments = capSegments * 2 + heightSegments;
+      const verticesPerRow = radialSegments + 1;
+      const normal = new Vector3();
+      const vertex2 = new Vector3();
+      for (let iy = 0; iy <= numVerticalSegments; iy++) {
+        let currentArcLength = 0;
+        let profileY = 0;
+        let profileRadius = 0;
+        let normalYComponent = 0;
+        if (iy <= capSegments) {
+          const segmentProgress = iy / capSegments;
+          const angle = segmentProgress * Math.PI / 2;
+          profileY = -halfHeight - radius * Math.cos(angle);
+          profileRadius = radius * Math.sin(angle);
+          normalYComponent = -radius * Math.cos(angle);
+          currentArcLength = segmentProgress * capArcLength;
+        } else if (iy <= capSegments + heightSegments) {
+          const segmentProgress = (iy - capSegments) / heightSegments;
+          profileY = -halfHeight + segmentProgress * height;
+          profileRadius = radius;
+          normalYComponent = 0;
+          currentArcLength = capArcLength + segmentProgress * cylinderPartLength;
+        } else {
+          const segmentProgress = (iy - capSegments - heightSegments) / capSegments;
+          const angle = segmentProgress * Math.PI / 2;
+          profileY = halfHeight + radius * Math.sin(angle);
+          profileRadius = radius * Math.cos(angle);
+          normalYComponent = radius * Math.sin(angle);
+          currentArcLength = capArcLength + cylinderPartLength + segmentProgress * capArcLength;
+        }
+        const v = Math.max(0, Math.min(1, currentArcLength / totalArcLength));
+        let uOffset = 0;
+        if (iy === 0) {
+          uOffset = 0.5 / radialSegments;
+        } else if (iy === numVerticalSegments) {
+          uOffset = -0.5 / radialSegments;
+        }
+        for (let ix = 0; ix <= radialSegments; ix++) {
+          const u = ix / radialSegments;
+          const theta = u * Math.PI * 2;
+          const sinTheta = Math.sin(theta);
+          const cosTheta = Math.cos(theta);
+          vertex2.x = -profileRadius * cosTheta;
+          vertex2.y = profileY;
+          vertex2.z = profileRadius * sinTheta;
+          vertices.push(vertex2.x, vertex2.y, vertex2.z);
+          normal.set(
+            -profileRadius * cosTheta,
+            normalYComponent,
+            profileRadius * sinTheta
+          );
+          normal.normalize();
+          normals.push(normal.x, normal.y, normal.z);
+          uvs.push(u + uOffset, v);
+        }
+        if (iy > 0) {
+          const prevIndexRow = (iy - 1) * verticesPerRow;
+          for (let ix = 0; ix < radialSegments; ix++) {
+            const i1 = prevIndexRow + ix;
+            const i2 = prevIndexRow + ix + 1;
+            const i3 = iy * verticesPerRow + ix;
+            const i4 = iy * verticesPerRow + ix + 1;
+            indices.push(i1, i2, i3);
+            indices.push(i2, i4, i3);
+          }
+        }
+      }
+      this.setIndex(indices);
+      this.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+      this.setAttribute("normal", new Float32BufferAttribute(normals, 3));
+      this.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+    }
+    copy(source) {
+      super.copy(source);
+      this.parameters = Object.assign({}, source.parameters);
+      return this;
+    }
+    /**
+     * Factory method for creating an instance of this class from the given
+     * JSON object.
+     *
+     * @param {Object} data - A JSON object representing the serialized geometry.
+     * @return {CapsuleGeometry} A new instance.
+     */
+    static fromJSON(data) {
+      return new _CapsuleGeometry(data.radius, data.height, data.capSegments, data.radialSegments, data.heightSegments);
     }
   };
   var CircleGeometry = class _CircleGeometry extends BufferGeometry {
@@ -53484,6 +52904,86 @@ table.worlds-card tr.you-row td {
      */
     static fromJSON(data) {
       return new _SphereGeometry(data.radius, data.widthSegments, data.heightSegments, data.phiStart, data.phiLength, data.thetaStart, data.thetaLength);
+    }
+  };
+  var TorusGeometry = class _TorusGeometry extends BufferGeometry {
+    /**
+     * Constructs a new torus geometry.
+     *
+     * @param {number} [radius=1] - Radius of the torus, from the center of the torus to the center of the tube.
+     * @param {number} [tube=0.4] - Radius of the tube. Must be smaller than `radius`.
+     * @param {number} [radialSegments=12] - The number of radial segments.
+     * @param {number} [tubularSegments=48] - The number of tubular segments.
+     * @param {number} [arc=Math.PI*2] - Central angle in radians.
+     * @param {number} [thetaStart=0] - Start of the tubular sweep in radians.
+     * @param {number} [thetaLength=Math.PI*2] - Length of the tubular sweep in radians.
+     */
+    constructor(radius = 1, tube = 0.4, radialSegments = 12, tubularSegments = 48, arc = Math.PI * 2, thetaStart = 0, thetaLength = Math.PI * 2) {
+      super();
+      this.type = "TorusGeometry";
+      this.parameters = {
+        radius,
+        tube,
+        radialSegments,
+        tubularSegments,
+        arc,
+        thetaStart,
+        thetaLength
+      };
+      radialSegments = Math.floor(radialSegments);
+      tubularSegments = Math.floor(tubularSegments);
+      const indices = [];
+      const vertices = [];
+      const normals = [];
+      const uvs = [];
+      const center = new Vector3();
+      const vertex2 = new Vector3();
+      const normal = new Vector3();
+      for (let j = 0; j <= radialSegments; j++) {
+        const v = thetaStart + j / radialSegments * thetaLength;
+        for (let i = 0; i <= tubularSegments; i++) {
+          const u = i / tubularSegments * arc;
+          vertex2.x = (radius + tube * Math.cos(v)) * Math.cos(u);
+          vertex2.y = (radius + tube * Math.cos(v)) * Math.sin(u);
+          vertex2.z = tube * Math.sin(v);
+          vertices.push(vertex2.x, vertex2.y, vertex2.z);
+          center.x = radius * Math.cos(u);
+          center.y = radius * Math.sin(u);
+          normal.subVectors(vertex2, center).normalize();
+          normals.push(normal.x, normal.y, normal.z);
+          uvs.push(i / tubularSegments);
+          uvs.push(j / radialSegments);
+        }
+      }
+      for (let j = 1; j <= radialSegments; j++) {
+        for (let i = 1; i <= tubularSegments; i++) {
+          const a = (tubularSegments + 1) * j + i - 1;
+          const b = (tubularSegments + 1) * (j - 1) + i - 1;
+          const c = (tubularSegments + 1) * (j - 1) + i;
+          const d = (tubularSegments + 1) * j + i;
+          indices.push(a, b, d);
+          indices.push(b, c, d);
+        }
+      }
+      this.setIndex(indices);
+      this.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+      this.setAttribute("normal", new Float32BufferAttribute(normals, 3));
+      this.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+    }
+    copy(source) {
+      super.copy(source);
+      this.parameters = Object.assign({}, source.parameters);
+      return this;
+    }
+    /**
+     * Factory method for creating an instance of this class from the given
+     * JSON object.
+     *
+     * @param {Object} data - A JSON object representing the serialized geometry.
+     * @return {TorusGeometry} A new instance.
+     */
+    static fromJSON(data) {
+      return new _TorusGeometry(data.radius, data.tube, data.radialSegments, data.tubularSegments, data.arc, data.thetaStart, data.thetaLength);
     }
   };
   function cloneUniforms(src) {
@@ -68304,7 +67804,8 @@ void main() {
       const t = rawTrees[i];
       if (!t || !Number.isFinite(t.x) || !Number.isFinite(t.y)) continue;
       const sp = speciesOf(t.species);
-      const prefab = sp.id;
+      let prefab = sp.id;
+      if (regionId === "north-texas" && prefab === "fern") continue;
       const instId = String(t.id || `tree-${i}`);
       const x = t.x;
       const y = t.y;
@@ -68316,6 +67817,9 @@ void main() {
       const trunkRadiusFt = Number.isFinite(t.trunkRadiusFt) ? t.trunkRadiusFt : isUnderstory ? 0.12 : isProp ? radiusFt : 1.1;
       const defaultBaseZ = isUnderstory || isProp ? 0 : +(heightFt * (1 - (sp.crownRatio ?? 0.45))).toFixed(2);
       const canopyBaseZFt = Number.isFinite(t.canopyBaseZFt) ? t.canopyBaseZFt : defaultBaseZ;
+      if (regionId === "north-texas" && (prefab === "cedar" || prefab === "fir" || prefab === "pine")) {
+        prefab = heightFt < 24 || canopyBaseZFt <= 2.5 ? "txscrub" : "txoak";
+      }
       const seed = hashString2(`${id}:${instId}:${Math.round(x * 10)},${Math.round(y * 10)}`);
       const yawRad = Number.isFinite(t.angleRad) ? t.angleRad : Number.isFinite(t.yawRad) ? t.yawRad : (hashInt(seed ^ 2654435769) & 65535) / 65535 * Math.PI * 2;
       let leanX = 0;
@@ -68337,7 +67841,7 @@ void main() {
               const uy = (near2.y - y) / near2.dist;
               const prox = clamp14(1 - Math.abs(edgeDist2 - 14) / 16, 0.25, 1);
               const u = (hashInt(seed ^ 1367130551) & 65535) / 65535;
-              const isConifer = sp.habit === "conifer";
+              const isConifer = speciesOf(prefab).habit === "conifer";
               const lo = isConifer ? 0.5 : 0.85;
               const hi = isConifer ? 1.35 : 2.2;
               const mag = clamp14(lerp2(lo, hi, 0.55 * prox + 0.45 * u), 0.5, 2.2);
@@ -68479,6 +67983,675 @@ void main() {
       corridors,
       atmosphere: buildAtmosphere(regionId, doy, phenology)
     };
+  }
+
+  // src/world/worlds-world.mjs
+  var TEE_PAD_WIDTH_FT3 = 5;
+  var TEE_PAD_LENGTH_FT3 = 10;
+  var TEE_PAD_BEHIND_FT3 = 4.5;
+  var MIN_SURFACE_POLY_AREA_FT22 = 2;
+  var TREE_CELL_FT = 6;
+  var TREE_DEDUP_FT = 4.5;
+  var FG_TRUNK_DEDUP_FT = 4;
+  var UNDERSTORY_DEDUP_FT = 2.2;
+  var MAX_SCENERY_TREES = 700;
+  var MAX_UNDERSTORY_ITEMS = 240;
+  var SUPPORTED_UNDERSTORY = /* @__PURE__ */ new Set(["fern", "bramble", "log", "stump", "alder", "cedar"]);
+  var worldMemo = /* @__PURE__ */ new Map();
+  function normalizeDayOfYear2(dayOfYear) {
+    return Number.isFinite(dayOfYear) ? ((dayOfYear - 1) % 365 + 365) % 365 + 1 : DEFAULT_DAY_OF_YEAR;
+  }
+  function hashString3(str) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < str.length; i += 1) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return hashInt(h);
+  }
+  function toPt2D3(p) {
+    if (!p) return null;
+    if (Array.isArray(p) && p.length >= 2 && Number.isFinite(p[0]) && Number.isFinite(p[1])) {
+      return [p[0], p[1]];
+    }
+    if (typeof p === "object" && Number.isFinite(p.x) && Number.isFinite(p.y)) {
+      return [p.x, p.y];
+    }
+    return null;
+  }
+  function normalizePoly2D2(poly2) {
+    if (!Array.isArray(poly2) || poly2.length < 3) return null;
+    const out = [];
+    for (let i = 0; i < poly2.length; i += 1) {
+      const pt = toPt2D3(poly2[i]);
+      if (pt) out.push(pt);
+    }
+    return out.length >= 3 ? out : null;
+  }
+  function polyArea2D2(poly2) {
+    if (!poly2 || poly2.length < 3) return 0;
+    let sum = 0;
+    for (let i = 0, j = poly2.length - 1; i < poly2.length; j = i, i += 1) {
+      sum += poly2[j][0] * poly2[i][1] - poly2[i][0] * poly2[j][1];
+    }
+    return Math.abs(sum) * 0.5;
+  }
+  function polyCentroid2D(poly2) {
+    let sx = 0;
+    let sy = 0;
+    for (let i = 0; i < poly2.length; i += 1) {
+      sx += poly2[i][0];
+      sy += poly2[i][1];
+    }
+    return [sx / poly2.length, sy / poly2.length];
+  }
+  function isPolyCoveredBy(candidate, existingPolys) {
+    if (!candidate || candidate.length < 3) return true;
+    const [cx, cy] = polyCentroid2D(candidate);
+    for (let i = 0; i < existingPolys.length; i += 1) {
+      const ep = existingPolys[i];
+      if (!ep || ep.length < 3) continue;
+      const [ex, ey] = polyCentroid2D(ep);
+      if (ep.length === candidate.length && Math.hypot(cx - ex, cy - ey) < 1.5) return true;
+      let covered = 0;
+      let checked = 0;
+      const step = candidate.length > 24 ? 2 : 1;
+      for (let k = 0; k < candidate.length; k += step) {
+        const [vx, vy] = candidate[k];
+        checked += 1;
+        if (pointInPoly2D(vx, vy, ep) || distToPolyEdge2D(vx, vy, ep) <= 2.5) covered += 1;
+      }
+      if (checked > 0 && covered / checked >= 0.85) return true;
+    }
+    return false;
+  }
+  function buildTeePadPoly3(teeX, teeY, yawRad) {
+    const fwdX = Math.sin(yawRad);
+    const fwdY = Math.cos(yawRad);
+    const rightX = fwdY;
+    const rightY = -fwdX;
+    const hw = TEE_PAD_WIDTH_FT3 * 0.5;
+    const back = -TEE_PAD_BEHIND_FT3;
+    const front = TEE_PAD_LENGTH_FT3 - TEE_PAD_BEHIND_FT3;
+    const pt = (lat, along2) => [
+      +(teeX + rightX * lat + fwdX * along2).toFixed(2),
+      +(teeY + rightY * lat + fwdY * along2).toFixed(2)
+    ];
+    return [pt(-hw, back), pt(hw, back), pt(hw, front), pt(-hw, front)];
+  }
+  function distToPolyline2D(x, y, pts) {
+    if (!pts || pts.length === 0) return Infinity;
+    if (pts.length === 1) return Math.hypot(x - pts[0][0], y - pts[0][1]);
+    let best2 = Infinity;
+    for (let i = 1; i < pts.length; i += 1) {
+      const ax = pts[i - 1][0];
+      const ay = pts[i - 1][1];
+      const bx = pts[i][0];
+      const by = pts[i][1];
+      const dx = bx - ax;
+      const dy = by - ay;
+      const l2 = dx * dx + dy * dy;
+      const t = l2 > 1e-9 ? clamp14(((x - ax) * dx + (y - ay) * dy) / l2, 0, 1) : 0;
+      const px = ax + dx * t - x;
+      const py = ay + dy * t - y;
+      const d2 = px * px + py * py;
+      if (d2 < best2) best2 = d2;
+    }
+    return Math.sqrt(best2);
+  }
+  function createSpatialHash(cellFt = TREE_CELL_FT) {
+    const inv = 1 / cellFt;
+    const cells = /* @__PURE__ */ new Map();
+    const keyOf = (cx, cy) => `${cx}|${cy}`;
+    const add2 = (x, y) => {
+      const cx = Math.floor(x * inv);
+      const cy = Math.floor(y * inv);
+      const k = keyOf(cx, cy);
+      let bucket = cells.get(k);
+      if (!bucket) {
+        bucket = [];
+        cells.set(k, bucket);
+      }
+      bucket.push(x, y);
+    };
+    const hasNear = (x, y, radiusFt) => {
+      const cx = Math.floor(x * inv);
+      const cy = Math.floor(y * inv);
+      const span2 = Math.ceil(radiusFt * inv);
+      const r26 = radiusFt * radiusFt;
+      for (let dy = -span2; dy <= span2; dy += 1) {
+        for (let dx = -span2; dx <= span2; dx += 1) {
+          const bucket = cells.get(keyOf(cx + dx, cy + dy));
+          if (!bucket) continue;
+          for (let i = 0; i < bucket.length; i += 2) {
+            const ddx = bucket[i] - x;
+            const ddy = bucket[i + 1] - y;
+            if (ddx * ddx + ddy * ddy < r26) return true;
+          }
+        }
+      }
+      return false;
+    };
+    return { add: add2, hasNear };
+  }
+  function makeBotanicalInstance(raw, idPrefix, heightAt3) {
+    const rawPrefab = propKind(raw);
+    const sp = speciesOf(rawPrefab);
+    const prefab = sp.id;
+    const x = +raw.x.toFixed(2);
+    const y = +raw.y.toFixed(2);
+    const z = +heightAt3(x, y).toFixed(2);
+    const isUnderstory = sp.habit === "understory";
+    const isProp = sp.habit === "prop";
+    const instId = String(raw.id || `${idPrefix}-${Math.round(x * 10)}-${Math.round(y * 10)}`);
+    const heightFt = Number.isFinite(raw.heightFt) ? raw.heightFt : isUnderstory ? 3.5 : isProp ? 10 : 40;
+    let radiusFt;
+    if (prefab === "log") {
+      radiusFt = Number.isFinite(raw.lenFt) ? +(raw.lenFt * 0.5).toFixed(2) : Number.isFinite(raw.radiusFt) ? raw.radiusFt : 4.5;
+    } else {
+      radiusFt = Number.isFinite(raw.canopyRadiusFt) ? raw.canopyRadiusFt : Number.isFinite(raw.radiusFt) ? raw.radiusFt : isUnderstory ? 3 : isProp ? 2.2 : 9;
+    }
+    let trunkRadiusFt;
+    if (prefab === "log") {
+      trunkRadiusFt = Number.isFinite(raw.radiusFt) ? raw.radiusFt : 0.85;
+    } else {
+      trunkRadiusFt = Number.isFinite(raw.trunkRadiusFt) ? raw.trunkRadiusFt : isUnderstory ? 0.12 : isProp ? radiusFt : 1.1;
+    }
+    const defaultBaseZ = isUnderstory || isProp ? 0 : +(heightFt * (1 - (sp.crownRatio ?? 0.45))).toFixed(2);
+    const canopyBaseZFt = Number.isFinite(raw.canopyBaseZFt) ? raw.canopyBaseZFt : defaultBaseZ;
+    const seed = Number.isFinite(raw.seed) ? raw.seed : hashString3(`pnw-worlds:${instId}:${Math.round(x * 10)},${Math.round(y * 10)}`);
+    const yawRad = Number.isFinite(raw.angleRad) ? raw.angleRad : Number.isFinite(raw.yawRad) ? raw.yawRad : (hashInt(seed ^ 2654435769) & 65535) / 65535 * Math.PI * 2;
+    return {
+      id: instId,
+      prefab,
+      x,
+      y,
+      z,
+      heightFt,
+      radiusFt,
+      trunkRadiusFt,
+      canopyBaseZFt,
+      leanX: 0,
+      leanY: 0,
+      yawRad,
+      seed,
+      feature: raw.feature ?? null
+    };
+  }
+  function convertCourseObject(item, index, hole3, base, heightAt3) {
+    if (!item || !Number.isFinite(item.x) || !Number.isFinite(item.y)) return null;
+    const x = +item.x.toFixed(2);
+    const y = +item.y.toFixed(2);
+    const z = +heightAt3(x, y).toFixed(2);
+    const teeX = base.tee.x;
+    const teeY = base.tee.y;
+    const targetX = base.target.x;
+    const targetY = base.target.y;
+    const fwdX = Math.sin(base.tee.yawRad);
+    const fwdY = Math.cos(base.tee.yawRad);
+    const seed = Number.isFinite(item.seed) ? item.seed : hashString3(`pnw-worlds:obj:${hole3?.number || 1}:${item.kind}:${index}:${Math.round(x * 10)},${Math.round(y * 10)}`);
+    const id = String(item.id || `wobj-${hole3?.number || 1}-${item.kind}-${index}`);
+    switch (item.kind) {
+      case "tee-sign":
+        return {
+          id,
+          prefab: "tee_sign",
+          x,
+          y,
+          z,
+          heightFt: item.pergola ? 8.2 : 5.4,
+          radiusFt: 2.4,
+          trunkRadiusFt: 0.45,
+          canopyBaseZFt: 0,
+          leanX: 0,
+          leanY: 0,
+          yawRad: Math.atan2(teeX - x, teeY - y),
+          seed,
+          feature: "course-prop",
+          pergola: Boolean(item.pergola),
+          holeNum: item.holeNum,
+          par: item.par,
+          lengthFt: item.lengthFt,
+          name: item.name
+        };
+      case "disc-bag":
+        return {
+          id,
+          prefab: "disc_bag",
+          x,
+          y,
+          z,
+          heightFt: 2.3,
+          radiusFt: 1,
+          trunkRadiusFt: 0.9,
+          canopyBaseZFt: 0,
+          leanX: 0,
+          leanY: 0,
+          yawRad: base.tee.yawRad + 0.35,
+          seed,
+          feature: "course-prop"
+        };
+      case "bench":
+        return {
+          id,
+          prefab: "bench",
+          x,
+          y,
+          z,
+          heightFt: 2,
+          radiusFt: 2.8,
+          trunkRadiusFt: 1.2,
+          canopyBaseZFt: 0,
+          leanX: 0,
+          leanY: 0,
+          yawRad: Math.atan2(fwdY, fwdX),
+          seed,
+          feature: "course-prop"
+        };
+      case "boulder": {
+        const r = item.radiusFt || 2.2;
+        return {
+          id,
+          prefab: "boulder",
+          x,
+          y,
+          z,
+          heightFt: +(r * 1.15).toFixed(2),
+          radiusFt: r,
+          trunkRadiusFt: r,
+          canopyBaseZFt: 0,
+          leanX: 0,
+          leanY: 0,
+          yawRad: (hashInt(seed ^ 2654435769) & 65535) / 65535 * Math.PI * 2,
+          seed,
+          feature: "landmark",
+          mossy: item.mossy !== false
+        };
+      }
+      case "nurse-log": {
+        const len = item.lenFt || 9.5;
+        const sideSign2 = (hashInt(seed) & 1) === 0 ? 1 : -1;
+        return {
+          id,
+          prefab: "log",
+          x,
+          y,
+          z,
+          heightFt: 2.2,
+          radiusFt: +(len * 0.5).toFixed(2),
+          trunkRadiusFt: 0.85,
+          canopyBaseZFt: 0,
+          leanX: 0,
+          leanY: 0,
+          yawRad: Math.atan2(fwdY, fwdX) + sideSign2 * 0.38,
+          seed,
+          feature: "landmark"
+        };
+      }
+      case "alder-cluster": {
+        const leanVal = Number.isFinite(item.lean) ? item.lean : 0;
+        const rightX = fwdY;
+        const rightY = -fwdX;
+        return {
+          id,
+          prefab: "alder",
+          x,
+          y,
+          z,
+          heightFt: item.heightFt || 35,
+          radiusFt: 10.5,
+          trunkRadiusFt: 0.9,
+          canopyBaseZFt: 9.5,
+          leanX: +(rightX * leanVal * 8).toFixed(2),
+          leanY: +(rightY * leanVal * 8).toFixed(2),
+          yawRad: (hashInt(seed ^ 2654435769) & 65535) / 65535 * Math.PI * 2,
+          seed,
+          feature: "landmark",
+          golden: Boolean(item.golden)
+        };
+      }
+      case "tent":
+        return {
+          id,
+          prefab: "tent",
+          x,
+          y,
+          z,
+          heightFt: 11.5,
+          radiusFt: 7.5,
+          trunkRadiusFt: 6.5,
+          canopyBaseZFt: 0,
+          leanX: 0,
+          leanY: 0,
+          yawRad: Math.atan2(targetX - x, targetY - y),
+          seed,
+          feature: "championship-prop",
+          variant: item.variant,
+          label: item.label
+        };
+      case "bleacher":
+        return {
+          id,
+          prefab: "bleacher",
+          x,
+          y,
+          z,
+          heightFt: 8.5,
+          radiusFt: 9,
+          trunkRadiusFt: 7.5,
+          canopyBaseZFt: 0,
+          leanX: 0,
+          leanY: 0,
+          yawRad: Math.atan2(targetX - x, targetY - y),
+          seed,
+          feature: "championship-prop",
+          widthFt: item.widthFt
+        };
+      case "scoreboard":
+        return {
+          id,
+          prefab: "scoreboard",
+          x,
+          y,
+          z,
+          heightFt: 7.5,
+          radiusFt: 3,
+          trunkRadiusFt: 1.5,
+          canopyBaseZFt: 0,
+          leanX: 0,
+          leanY: 0,
+          yawRad: Math.atan2(targetX - x, targetY - y),
+          seed,
+          feature: "championship-prop",
+          holeNum: item.holeNum
+        };
+      default:
+        return null;
+    }
+  }
+  function isWorldsParkHole(hole3) {
+    return String(hole3?.id || "").startsWith("pnw-worlds-");
+  }
+  function buildWorldsHoleWorld(hole3, { dayOfYear = DEFAULT_DAY_OF_YEAR } = {}) {
+    const doy = normalizeDayOfYear2(dayOfYear);
+    const n = Number(hole3?.number) || 1;
+    const memoKey = `${n}|${doy}`;
+    const cached = worldMemo.get(memoKey);
+    if (cached) return cached;
+    const base = holeToWorld(hole3, { dayOfYear: doy });
+    const course = worldsCourse();
+    const sc = worldsScenery();
+    const isDemo = typeof __DEMO_ONLY__ !== "undefined" && __DEMO_ONLY__;
+    const allObjs = buildWorldsCourseObjects(course, { demo: isDemo });
+    const siteHole = course.holes.find((h) => h.n === n) || null;
+    const rawHeightAt = typeof hole3?.heightAt === "function" ? hole3.heightAt : course.site.heightAt;
+    const heightAt3 = typeof rawHeightAt === "function" ? (x, y) => {
+      const z = rawHeightAt(x, y);
+      return Number.isFinite(z) ? z : 0;
+    } : () => 0;
+    const waterPolys = [];
+    for (const w of course.site.water || []) {
+      const poly2 = normalizePoly2D2(w?.poly);
+      if (poly2 && polyArea2D2(poly2) >= MIN_SURFACE_POLY_AREA_FT22) waterPolys.push(poly2);
+    }
+    for (const bp of base.terrain.waterPolys || []) {
+      const poly2 = normalizePoly2D2(bp);
+      if (poly2 && polyArea2D2(poly2) >= MIN_SURFACE_POLY_AREA_FT22 && !isPolyCoveredBy(poly2, waterPolys)) {
+        waterPolys.push(poly2);
+      }
+    }
+    const fairwayPolys = [];
+    if (base.terrain.fairwayOutline && base.terrain.fairwayOutline.length >= 3) {
+      fairwayPolys.push(base.terrain.fairwayOutline);
+    }
+    for (const h of course.holes) {
+      const poly2 = normalizePoly2D2(h?.outline);
+      if (poly2 && polyArea2D2(poly2) >= MIN_SURFACE_POLY_AREA_FT22 && !isPolyCoveredBy(poly2, fairwayPolys)) {
+        fairwayPolys.push(poly2);
+      }
+    }
+    for (const isl of course.site.islands || []) {
+      const poly2 = normalizePoly2D2(isl?.poly);
+      if (poly2 && polyArea2D2(poly2) >= MIN_SURFACE_POLY_AREA_FT22) {
+        fairwayPolys.push(poly2);
+      }
+    }
+    const dirtPolys = [...base.terrain.dirtPolys || []];
+    for (const piece of sc.pathPolys || []) {
+      const poly2 = normalizePoly2D2(piece?.poly);
+      if (poly2 && polyArea2D2(poly2) >= MIN_SURFACE_POLY_AREA_FT22) {
+        dirtPolys.push(poly2);
+      }
+    }
+    const concretePolys = [...base.terrain.concretePolys || []];
+    for (const h of course.holes) {
+      const pt0 = h.points?.[0];
+      if (!pt0) continue;
+      const [htx, hty] = pt0;
+      const covered = concretePolys.some((p) => pointInPoly2D(htx, hty, p) || distToPolyEdge2D(htx, hty, p) <= 2);
+      if (covered) continue;
+      const aim = h.route?.[0] || h.points[h.points.length - 1];
+      const yaw = aim ? Math.atan2(aim[0] - htx, aim[1] - hty) : 0;
+      concretePolys.push(buildTeePadPoly3(htx, hty, yaw));
+    }
+    const baskets = course.holes.map((h) => {
+      const pin = h.points[h.points.length - 1];
+      return {
+        holeNumber: h.n,
+        x: pin[0],
+        y: pin[1],
+        z: +heightAt3(pin[0], pin[1]).toFixed(2),
+        kind: "basket"
+      };
+    });
+    const pts = siteHole ? siteHole.points : [[base.tee.x, base.tee.y], [base.target.x, base.target.y]];
+    let rawMinX = Math.min(base.tee.x, base.target.x);
+    let rawMaxX = Math.max(base.tee.x, base.target.x);
+    let rawMinY = Math.min(base.tee.y, base.target.y);
+    let rawMaxY = Math.max(base.tee.y, base.target.y);
+    for (const [px, py] of pts) {
+      if (px < rawMinX) rawMinX = px;
+      if (px > rawMaxX) rawMaxX = px;
+      if (py < rawMinY) rawMinY = py;
+      if (py > rawMaxY) rawMaxY = py;
+    }
+    for (const [ox, oy] of base.terrain.fairwayOutline || []) {
+      if (ox < rawMinX) rawMinX = ox;
+      if (ox > rawMaxX) rawMaxX = ox;
+      if (oy < rawMinY) rawMinY = oy;
+      if (oy > rawMaxY) rawMaxY = oy;
+    }
+    const treeBox = {
+      minX: rawMinX - 240,
+      maxX: rawMaxX + 240,
+      minY: rawMinY - 220,
+      maxY: rawMaxY + 340
+    };
+    const bounds = {
+      minX: clamp14(Math.floor(rawMinX - 240), -120, 1350),
+      maxX: clamp14(Math.ceil(rawMaxX + 240), -120, 1350),
+      minY: clamp14(Math.floor(rawMinY - 180), -120, 2350),
+      maxY: clamp14(Math.ceil(rawMaxY + 320), -120, 2350)
+    };
+    const fwdX = Math.sin(base.tee.yawRad);
+    const fwdY = Math.cos(base.tee.yawRad);
+    const rightX = fwdY;
+    const rightY = -fwdX;
+    const teeX = base.tee.x;
+    const teeY = base.tee.y;
+    const eyeX = teeX - fwdX * 24;
+    const eyeY = teeY - fwdY * 24;
+    const treeHash = createSpatialHash(TREE_CELL_FT);
+    const understoryHash = createSpatialHash(TREE_CELL_FT);
+    const instances = [...base.instances];
+    for (let i = 0; i < base.instances.length; i += 1) {
+      const inst = base.instances[i];
+      if (inst.prefab === "fern" || inst.prefab === "bramble") {
+        understoryHash.add(inst.x, inst.y);
+      } else {
+        treeHash.add(inst.x, inst.y);
+      }
+    }
+    const inWater2 = (x, y) => typeof course.site.inWater === "function" ? course.site.inWater(x, y) : false;
+    const mowedClearings = course.holes.filter((h) => h.def?.mowRight || h.def?.mowLeft).map((h) => h.outline);
+    const inMow = (x, y) => mowedClearings.some((poly2) => pointInPoly2D(x, y, poly2)) || siteHole?.lane && pointInPoly2D(x, y, siteHole.lane);
+    const nearTeeOrPin = (x, y) => {
+      for (let i = 0; i < course.holes.length; i += 1) {
+        const h = course.holes[i];
+        const t0 = h.points[0];
+        const p0 = h.points[h.points.length - 1];
+        if (Math.hypot(x - t0[0], y - t0[1]) < 8) return true;
+        if (Math.hypot(x - p0[0], y - p0[1]) < 6.5) return true;
+      }
+      return false;
+    };
+    const holeObjs = allObjs.get(n)?.items || [];
+    for (let i = 0; i < holeObjs.length; i += 1) {
+      const converted = convertCourseObject(holeObjs[i], i, hole3, base, heightAt3);
+      if (!converted) continue;
+      instances.push(converted);
+      if (converted.prefab === "alder" || converted.prefab === "tent" || converted.prefab === "bleacher" || converted.prefab === "scoreboard" || converted.prefab === "tee_sign") {
+        treeHash.add(converted.x, converted.y);
+      }
+    }
+    const localToWorld = (lat, along2) => ({
+      x: teeX + rightX * lat + fwdX * along2,
+      y: teeY + rightY * lat + fwdY * along2
+    });
+    const fg = teeForeground({ localToWorld }, n, course.site);
+    for (let i = 0; i < (fg?.props?.length || 0); i += 1) {
+      const p = fg.props[i];
+      if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) continue;
+      const dx = p.x - teeX;
+      const dy = p.y - teeY;
+      const along2 = dx * fwdX + dy * fwdY;
+      const lat = dx * rightX + dy * rightY;
+      if (Math.abs(lat) < 4.2 && along2 > -6.5 && along2 < 7.5) continue;
+      if (Math.hypot(p.x - eyeX, p.y - eyeY) < 10.5) continue;
+      const kind = propKind(p);
+      if (kind === "fern" || kind === "bramble") {
+        if (treeHash.hasNear(p.x, p.y, 2.5) || understoryHash.hasNear(p.x, p.y, 2)) continue;
+        understoryHash.add(p.x, p.y);
+      } else {
+        if (treeHash.hasNear(p.x, p.y, FG_TRUNK_DEDUP_FT)) continue;
+        treeHash.add(p.x, p.y);
+      }
+      instances.push(makeBotanicalInstance(p, `fg-${n}`, heightAt3));
+    }
+    const treeCandidates = [];
+    const evalTreeCandidate = (t) => {
+      if (!t || !Number.isFinite(t.x) || !Number.isFinite(t.y)) return;
+      if (t.x < treeBox.minX || t.x > treeBox.maxX || t.y < treeBox.minY || t.y > treeBox.maxY) return;
+      if (inWater2(t.x, t.y) || inMow(t.x, t.y) || nearTeeOrPin(t.x, t.y)) return;
+      const dPts = distToPolyline2D(t.x, t.y, pts);
+      const dx = t.x - teeX;
+      const dy = t.y - teeY;
+      const ahead = dx * fwdX + dy * fwdY;
+      const lat = Math.abs(dx * rightX + dy * rightY);
+      const inVista = ahead >= 0 && ahead <= 460 && lat <= 80 + ahead * 0.72;
+      if (dPts <= 360 || inVista) {
+        treeCandidates.push({ t, dPts });
+      }
+    };
+    for (const t of sc.stand || []) evalTreeCandidate(t);
+    for (const t of sc.filler || []) evalTreeCandidate(t);
+    if (treeBox.maxX > course.site.w - 5) {
+      const startX = Math.max(course.site.w - 4, Math.floor(treeBox.minX / 26) * 26);
+      const startY = Math.max(40, Math.floor(treeBox.minY / 26) * 26);
+      const endY = Math.min(course.site.h - 40, treeBox.maxY);
+      for (let gy = startY; gy <= endY; gy += 26) {
+        for (let gx = startX; gx <= treeBox.maxX - 10; gx += 26) {
+          const h0 = hashInt(gx * 73856093 ^ gy * 19349663 ^ 1367130551);
+          const jx = ((h0 & 1023) / 1023 - 0.5) * 20;
+          const jy = ((h0 >>> 10 & 1023) / 1023 - 0.5) * 20;
+          const x = +(gx + jx).toFixed(1);
+          const y = +(gy + jy).toFixed(1);
+          if (x < course.site.w - 8 || x > treeBox.maxX || y < treeBox.minY || y > treeBox.maxY) continue;
+          if (inWater2(x, y)) continue;
+          const nearRiver = (course.site.water || []).some((w) => distToPolyEdge2D(x, y, w.poly) < 14);
+          if (nearRiver) continue;
+          const dPts = distToPolyline2D(x, y, pts);
+          const dx = x - teeX;
+          const dy = y - teeY;
+          const ahead = dx * fwdX + dy * fwdY;
+          const lat = Math.abs(dx * rightX + dy * rightY);
+          const inVista = ahead >= 0 && ahead <= 460 && lat <= 80 + ahead * 0.72;
+          if (dPts > 360 && !inVista) continue;
+          const pick = (h0 >>> 20 & 255) / 255;
+          const species = pick < 0.68 ? "fir" : pick < 0.88 ? "cedar" : "alder";
+          const heightFt = +(44 + (h0 >>> 8 & 255) / 255 * 38).toFixed(1);
+          const radiusFt = +(heightFt * (species === "alder" ? 0.2 : 0.16)).toFixed(1);
+          const trunkRadiusFt = +(heightFt * 0.017).toFixed(2);
+          const canopyBaseZFt = +(heightFt * (species === "alder" ? 0.25 : 0.32)).toFixed(1);
+          treeCandidates.push({
+            t: {
+              id: `eb-${gx}-${gy}`,
+              species,
+              x,
+              y,
+              heightFt,
+              canopyRadiusFt: radiusFt,
+              trunkRadiusFt,
+              canopyBaseZFt
+            },
+            dPts: dPts + 60
+          });
+        }
+      }
+    }
+    treeCandidates.sort((a, b) => a.dPts - b.dPts);
+    let addedTrees = 0;
+    for (let i = 0; i < treeCandidates.length && addedTrees < MAX_SCENERY_TREES; i += 1) {
+      const { t } = treeCandidates[i];
+      if (treeHash.hasNear(t.x, t.y, TREE_DEDUP_FT)) continue;
+      treeHash.add(t.x, t.y);
+      instances.push(makeBotanicalInstance(t, `sc-${n}`, heightAt3));
+      addedTrees += 1;
+    }
+    const understoryCandidates = [];
+    for (const item of sc.items || []) {
+      if (!item || !Number.isFinite(item.x) || !Number.isFinite(item.y)) continue;
+      const kind = propKind(item);
+      if (!SUPPORTED_UNDERSTORY.has(kind)) continue;
+      if (inWater2(item.x, item.y) || inMow(item.x, item.y) || nearTeeOrPin(item.x, item.y)) continue;
+      const dPts = distToPolyline2D(item.x, item.y, pts);
+      const dTee = Math.hypot(item.x - teeX, item.y - teeY);
+      const nearOutline = n === 4 && base.terrain.fairwayOutline.length >= 3 && distToPolyEdge2D(item.x, item.y, base.terrain.fairwayOutline) <= 55;
+      if (dPts <= 160 || dTee <= 160 || nearOutline) {
+        understoryCandidates.push({ item, kind, score: Math.min(dPts, dTee * 0.85) });
+      }
+    }
+    understoryCandidates.sort((a, b) => a.score - b.score);
+    let addedUnderstory = 0;
+    for (let i = 0; i < understoryCandidates.length && addedUnderstory < MAX_UNDERSTORY_ITEMS; i += 1) {
+      const { item, kind } = understoryCandidates[i];
+      if (kind === "alder" || kind === "cedar" || kind === "stump") {
+        if (treeHash.hasNear(item.x, item.y, TREE_DEDUP_FT)) continue;
+        treeHash.add(item.x, item.y);
+      } else {
+        if (treeHash.hasNear(item.x, item.y, 2.5) || understoryHash.hasNear(item.x, item.y, UNDERSTORY_DEDUP_FT)) continue;
+        understoryHash.add(item.x, item.y);
+      }
+      instances.push(makeBotanicalInstance(item, `us-${n}`, heightAt3));
+      addedUnderstory += 1;
+    }
+    const world = {
+      ...base,
+      bounds,
+      activeHoleNumber: n,
+      baskets,
+      terrain: {
+        ...base.terrain,
+        heightAt: heightAt3,
+        fairwayPolys,
+        waterPolys,
+        dirtPolys,
+        concretePolys
+      },
+      instances
+    };
+    worldMemo.set(memoKey, world);
+    return world;
   }
 
   // node_modules/simplex-noise/dist/esm/simplex-noise.js
@@ -68807,7 +68980,7 @@ void main() {
     }
     return area2 * 0.5;
   }
-  function normalizePoly2D2(rawPoly) {
+  function normalizePoly2D3(rawPoly) {
     if (!Array.isArray(rawPoly) || rawPoly.length < 3) return null;
     const pts = [];
     for (let i = 0; i < rawPoly.length; i += 1) {
@@ -68835,7 +69008,7 @@ void main() {
     return signedArea2D2(pts) < 0 ? pts.slice().reverse() : pts;
   }
   function preparePoly(rawPoly) {
-    const pts = normalizePoly2D2(rawPoly);
+    const pts = normalizePoly2D3(rawPoly);
     if (!pts) return null;
     let minX = Infinity;
     let maxX = -Infinity;
@@ -69018,7 +69191,7 @@ void main() {
       maxPasses = 2,
       maxTris = 600
     } = opts;
-    const clean4 = normalizePoly2D2(rawPoly);
+    const clean4 = normalizePoly2D3(rawPoly);
     if (!clean4) return null;
     const ccw = ensureCCW2(clean4);
     const boundary0 = subdivideBoundaryCCW(ccw, boundaryStepFt);
@@ -70603,6 +70776,15 @@ void main() {
       summer: mk3("#1e4228", "#33663a", "#528f4e"),
       fall: mk3("#1e4228", "#33663a", "#528f4e"),
       russet: mk3("#1e4228", "#33663a", "#528f4e")
+    },
+    txscrub: {
+      arch: "scrub",
+      evergreen: true,
+      marcescent: false,
+      flareMul: 1.15,
+      bark: mk3("#3e332b", "#5c4e41", "#786858"),
+      summer: mk3("#1e3c1f", "#32592c", "#4f7a3c"),
+      fall: mk3("#1e3c1f", "#32592c", "#4f7a3c")
     }
   });
   function resolveSpecies(prefab, world) {
@@ -70611,7 +70793,7 @@ void main() {
     const fb = SPECIES_FALLBACK[key];
     const ext = typeof world?.speciesOf === "function" ? world.speciesOf(rawKey) : typeof speciesOf === "function" ? speciesOf(rawKey) : null;
     if (!ext || typeof ext !== "object") return fb;
-    const arch = rawKey === "magnolia" ? "magnolia" : ext.habit === "conifer" ? "conifer" : fb.arch;
+    const arch = rawKey === "magnolia" ? "magnolia" : rawKey === "txscrub" || ext.habit === "scrub" ? "scrub" : ext.habit === "conifer" ? "conifer" : fb.arch;
     const fol = ext.foliage;
     const hasSeasonal = fol && typeof fol === "object" && (fol.summer || fol.fall || fol.marcescent);
     const summer = hasSeasonal ? parsePalette3(fol.summer, fb.summer) : parsePalette3(fol ?? ext.summer ?? ext.foliagePalette, fb.summer);
@@ -71028,7 +71210,9 @@ void main() {
     const heightFt = Math.max(10, inst.heightFt || 56);
     const rCrown = Math.max(3.5, inst.radiusFt || heightFt * 0.15);
     const trunkR = Math.max(0.28, inst.trunkRadiusFt || heightFt * 0.015);
-    const canopyBase = clamp14(inst.canopyBaseZFt ?? heightFt * 0.22, 2, heightFt * 0.72);
+    const rawCanopyBase = clamp14(inst.canopyBaseZFt ?? heightFt * 0.22, 2, heightFt * 0.72);
+    const baseAgeScale = lerp2(0.62, 0.9, clamp14((heightFt - 18) / 56, 0, 1));
+    const canopyBase = clamp14(rawCanopyBase * baseAgeScale, 2, heightFt * 0.64);
     const leanX = inst.leanX || 0;
     const leanY = inst.leanY || 0;
     const seed = inst.seed ?? hashInt(Math.round(inst.x * 13) * 31 + Math.round(inst.y * 13) * 131);
@@ -71045,17 +71229,13 @@ void main() {
       { p: ptAtH(heightFt * 0.94), r: Math.max(0.08, trunkR * 0.12), lobe: 0 }
     ];
     woodBatch.addSegmentedTube(trunkRings, 6, spec.bark, { capBottom: false, capTop: true, seed });
-    const [minT, maxT] = spec.tiers || [5, 7];
-    const nTiers = clamp14(
-      Math.round(lerp2(minT, maxT, clamp14((heightFt - 28) / 65, 0, 1)) + (rand01(seed, 5) - 0.5)),
-      5,
-      7
-    );
     const isCedar = inst.prefab === "cedar";
     const isPine = inst.prefab === "pine";
+    const nTiers = clamp14(Math.round(lerp2(7, 9, clamp14((heightFt - 32) / 65, 0, 1))), 7, 9);
     const [fShadow, fMid, fLit] = spec.summer.map((c) => warmBrightenRgb(c, 1.12, 0.04));
     const fTip = warmBrightenRgb(spec.tip || fLit, 1.12, 0.05);
-    const sides = isCedar ? 7 : 6;
+    const sides = 8;
+    const fullR = Math.max(rCrown * (isCedar ? 1.52 : 1.44), heightFt * (isCedar ? 0.19 : 0.165));
     const spanZ = Math.max(6, heightFt - canopyBase);
     const stepZ = spanZ / nTiers;
     const tierUpNorm = (pt, center, upBias = 0.65) => {
@@ -71069,31 +71249,18 @@ void main() {
       const nLen = Math.hypot(ux, uy, uz) || 1;
       return [ux / nLen, uy / nLen, uz / nLen];
     };
-    for (let ti = 0; ti < nTiers; ti += 1) {
-      const frac = ti / Math.max(1, nTiers - 1);
-      const tierBaseH = canopyBase + ti * stepZ * 0.92;
-      const tierHeight = stepZ * (isCedar ? 1.55 : isPine ? 1.38 : 1.48);
-      const tierApexH = Math.min(heightFt + (ti === nTiers - 1 ? 1.2 : 0.4), tierBaseH + tierHeight);
-      let prof;
-      if (isCedar) {
-        prof = 1.12 * Math.pow(1 - frac * 0.8, 0.92);
-      } else if (isPine) {
-        prof = 0.86 + 0.22 * Math.sin(frac * Math.PI * 0.82) - frac * 0.56;
-      } else {
-        prof = (1.04 - frac * 0.82) * (ti === 0 ? 0.96 : 1);
-      }
-      const tierR = Math.max(1.25, rCrown * prof * (0.92 + 0.16 * rand01(seed, ti * 11 + 19)));
-      const droopFt = Math.min(2.4, tierR * (isCedar ? 0.26 : 0.16));
+    const emitTier = (tierIdx, tierBaseH, tierHeight, tierApexH, tierR, frac, baseCol, brightCol, shadeMul) => {
+      const droopFt = Math.min(3.2, tierR * (isCedar ? 0.28 : 0.18));
       const apex = ptAtH(tierApexH);
       const tierCenter = ptAtH(tierBaseH + tierHeight * 0.26);
       const skirtCenter = ptAtH(tierBaseH + droopFt * 0.35);
-      const twist = rand01(seed, ti * 7 + 31) * Math.PI * 2;
+      const twist = rand01(seed, tierIdx * 7 + 31) * Math.PI * 2;
       const rimPts = [];
       for (let s = 0; s < sides; s += 1) {
         const ang = twist + s * Math.PI * 2 / sides;
-        const jag = 0.85 + 0.3 * rand01(seed, ti * 31 + s * 13 + 7);
+        const jag = 0.87 + 0.26 * rand01(seed, tierIdx * 31 + s * 13 + 7);
         const r = tierR * jag;
-        const localDroop = droopFt * (0.75 + 0.45 * rand01(seed, ti * 23 + s * 5 + 3));
+        const localDroop = droopFt * (0.75 + 0.45 * rand01(seed, tierIdx * 23 + s * 5 + 3));
         const basePt = ptAtH(tierBaseH - localDroop);
         rimPts.push([
           basePt[0] + Math.cos(ang) * r,
@@ -71101,9 +71268,6 @@ void main() {
           basePt[2] - Math.sin(ang) * r
         ]);
       }
-      const tierSunMix = clamp14(frac * 0.55 + 0.14, 0, 1);
-      const tierBaseRgb = mixRgb01(fMid, fLit, tierSunMix * 0.62);
-      const tierBrightRgb = mixRgb01(fLit, fTip, tierSunMix);
       const nApex = tierUpNorm(apex, tierCenter, 0.75);
       const nSkirt = tierUpNorm(skirtCenter, tierCenter, 0.35);
       for (let s = 0; s < sides; s += 1) {
@@ -71115,8 +71279,8 @@ void main() {
         const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
         const nLen = Math.hypot(nx, ny, nz) || 1;
         const sunDot = (nx * coniferBatch.sunX + ny * coniferBatch.sunY + nz * coniferBatch.sunZ) / nLen;
-        const fVar = (rand01(seed, ti * 41 + s * 17) - 0.5) * 0.14;
-        const faceRgb = sunDot >= 0 ? mixRgb01(tierBaseRgb, tierBrightRgb, clamp14(sunDot * 0.9 + fVar, 0, 1)) : mixRgb01(tierBaseRgb, fShadow, clamp14(-sunDot * 0.55 - fVar, 0, 1));
+        const fVar = (rand01(seed, tierIdx * 41 + s * 17) - 0.5) * 0.14;
+        const faceRgb = sunDot >= 0 ? mixRgb01(baseCol, brightCol, clamp14(sunDot * 0.9 + fVar, 0, 1)) : mixRgb01(baseCol, fShadow, clamp14(-sunDot * 0.55 - fVar, 0, 1));
         const n0 = tierUpNorm(p0, tierCenter, 0.65);
         const n1 = tierUpNorm(p1, tierCenter, 0.65);
         coniferBatch.addTri(
@@ -71130,7 +71294,7 @@ void main() {
           apex[1],
           apex[2],
           faceRgb,
-          0.96 + 0.08 * frac,
+          shadeMul + 0.08 * frac,
           [[0, 0], [1, 0], [0.5, 1]],
           [n0, n1, nApex]
         );
@@ -71150,6 +71314,39 @@ void main() {
           [nSkirt, n1, n0]
         );
       }
+    };
+    const skirtBaseH = Math.max(1.5, canopyBase - stepZ * 0.42);
+    const skirtHeight = stepZ * 1.45;
+    const skirtR = fullR * (isCedar ? 1.12 : isPine ? 0.9 : 1.02);
+    emitTier(
+      -1,
+      skirtBaseH,
+      skirtHeight,
+      Math.min(heightFt, skirtBaseH + skirtHeight),
+      skirtR,
+      0,
+      mixRgb01(fShadow, fMid, 0.45),
+      mixRgb01(fMid, fLit, 0.28),
+      0.9
+    );
+    for (let ti = 0; ti < nTiers; ti += 1) {
+      const frac = ti / Math.max(1, nTiers - 1);
+      const tierBaseH = canopyBase + ti * stepZ * 0.92;
+      const tierHeight = stepZ * (isCedar ? 2.05 : 1.92);
+      const tierApexH = Math.min(heightFt + (ti === nTiers - 1 ? 1.6 : 0.6), tierBaseH + tierHeight);
+      let prof;
+      if (isCedar) {
+        prof = 1.15 * Math.pow(1 - frac * 0.74, 0.8);
+      } else if (isPine) {
+        prof = 0.92 + 0.2 * Math.sin(frac * Math.PI * 0.85) - frac * 0.52;
+      } else {
+        prof = (1.08 - 0.72 * Math.pow(frac, 1.15)) * (ti === 0 ? 0.96 : 1);
+      }
+      const tierR = Math.max(1.6, fullR * prof * (0.93 + 0.14 * rand01(seed, ti * 11 + 19)));
+      const tierSunMix = clamp14(frac * 0.55 + 0.14, 0, 1);
+      const tierBaseRgb = mixRgb01(fMid, fLit, tierSunMix * 0.62);
+      const tierBrightRgb = mixRgb01(fLit, fTip, tierSunMix);
+      emitTier(ti, tierBaseH, tierHeight, tierApexH, tierR, frac, tierBaseRgb, tierBrightRgb, 0.96);
     }
   }
   function buildHardwood(inst, spec, zBase, phenology, woodBatch, foliageBatch) {
@@ -71408,6 +71605,74 @@ void main() {
       propsBatch.addIcoClump(bp[0], bp[1], bp[2], 0.48, 0.38, 0.48, blShd, blRgb, blRgb, seed + 300 + k, 0.08);
     }
   }
+  function buildScrubBrush(inst, spec, zBase, woodBatch, foliageBatch) {
+    const heightFt = Math.max(5, inst.heightFt || 14);
+    const rCrown = Math.max(3.2, inst.radiusFt || heightFt * 0.44);
+    const trunkR = clamp14(inst.trunkRadiusFt || 0.36, 0.16, 0.72);
+    const leanX = inst.leanX || 0;
+    const leanY = inst.leanY || 0;
+    const seed = inst.seed ?? hashInt(Math.round(inst.x * 13) * 31 + Math.round(inst.y * 13) * 131);
+    const ptAtGame = (gx, gy, h) => {
+      const f = clamp14(h / heightFt, 0, 1);
+      return toThree(gx + leanX * f, gy + leanY * f, zBase + h);
+    };
+    const nStems = 2 + seed % 2;
+    const stemBaseYaw = rand01(seed, 3) * Math.PI * 2;
+    for (let si = 0; si < nStems; si += 1) {
+      const ang = stemBaseYaw + si * Math.PI * 2 / nStems + (rand01(seed, si * 11 + 5) - 0.5) * 0.85;
+      const baseR = Math.min(0.6, rCrown * 0.09);
+      const bend1R = rCrown * (0.14 + 0.14 * rand01(seed, si * 13 + 7));
+      const bend2R = rCrown * (0.24 + 0.18 * rand01(seed, si * 17 + 9));
+      const topR = rCrown * (0.3 + 0.22 * rand01(seed, si * 19 + 11));
+      const stemTopH = heightFt * (0.48 + 0.12 * rand01(seed, si * 23 + 13));
+      const ang1 = ang + (rand01(seed, si * 29 + 15) - 0.5) * 0.65;
+      const ang2 = ang1 + (rand01(seed, si * 31 + 17) - 0.5) * 0.75;
+      const ang3 = ang + (rand01(seed, si * 37 + 19) - 0.5) * 0.85;
+      const r0 = trunkR * (spec.flareMul || 1.15) * (0.76 + 0.22 * rand01(seed, si * 41 + 21));
+      const rings = [
+        { p: ptAtGame(inst.x + Math.cos(ang) * baseR, inst.y + Math.sin(ang) * baseR, -0.35), r: r0, lobe: 0.12 },
+        { p: ptAtGame(inst.x + Math.cos(ang1) * bend1R, inst.y + Math.sin(ang1) * bend1R, stemTopH * 0.34), r: r0 * 0.7, lobe: 0.06 },
+        { p: ptAtGame(inst.x + Math.cos(ang2) * bend2R, inst.y + Math.sin(ang2) * bend2R, stemTopH * 0.68), r: r0 * 0.44, lobe: 0.02 },
+        { p: ptAtGame(inst.x + Math.cos(ang3) * topR, inst.y + Math.sin(ang3) * topR, stemTopH), r: Math.max(0.07, r0 * 0.22), lobe: 0 }
+      ];
+      woodBatch.addSegmentedTube(rings, 5, spec.bark, {
+        capBottom: false,
+        capTop: true,
+        seed: seed + si * 53
+      });
+    }
+    const foliageBotH = Math.max(1.2, inst.canopyBaseZFt ?? 0.8);
+    const foliageTopH = Math.max(foliageBotH + 2.5, heightFt);
+    const spanZ = foliageTopH - foliageBotH;
+    const crownCenter = ptAtGame(inst.x, inst.y, lerp2(foliageBotH, foliageTopH, 0.46));
+    const [baseShd, baseMid, baseLit] = spec.summer.map((c) => warmBrightenRgb(c, 1.12, 0.04));
+    const warmOlive = hexToRgb01("#7b8538");
+    const warmAmber = hexToRgb01("#9e7c34");
+    const nClouds = clamp14(
+      Math.round(lerp2(6, 10, clamp14((heightFt - 11) / 15, 0, 1)) + (rand01(seed, 5) - 0.5)),
+      6,
+      10
+    );
+    const cloudBaseYaw = rand01(seed, 9) * Math.PI * 2;
+    for (let ci = 0; ci < nClouds; ci += 1) {
+      const cSeed = seed + 200 + ci * 47;
+      const isCore = ci === 0;
+      const hFrac = isCore ? 0.44 : clamp14((ci - 1) / Math.max(1, nClouds - 2) * 0.74 + 0.14 + (rand01(cSeed, 3) - 0.5) * 0.12, 0.12, 0.88);
+      const rx = isCore ? clamp14(rCrown * (0.58 + 0.08 * rand01(cSeed, 5)), 2.4, 5.2) : clamp14(rCrown * (0.44 + 0.18 * rand01(cSeed, 5)), 2.1, 4.9);
+      const ry = isCore ? clamp14(Math.min(rx * 0.84, spanZ * 0.3), 1.8, 4.2) : clamp14(Math.min(rx * (0.66 + 0.16 * rand01(cSeed, 7)), spanZ * 0.26), 1.6, 3.8);
+      const ang = cloudBaseYaw + ci * 2.399963 + (rand01(cSeed, 11) - 0.5) * 0.55;
+      const radialWeight = isCore ? 0.1 : lerp2(0.56, 0.24, hFrac) * (0.78 + 0.44 * rand01(cSeed, 13));
+      const dist7 = rCrown * radialWeight;
+      const h = lerp2(foliageBotH + ry * 0.32, foliageTopH - ry * 0.24, hFrac);
+      const cp = ptAtGame(inst.x + Math.cos(ang) * dist7, inst.y + Math.sin(ang) * dist7, h);
+      const warmMix = clamp14((hFrac - 0.3) * 0.55 + rand01(cSeed, 17) * 0.22, 0, 0.46);
+      const tipWarm = rand01(cSeed, 19) > 0.45 ? warmOlive : warmAmber;
+      const cShd = mixRgb01(baseShd, baseMid, warmMix * 0.2);
+      const cMid = mixRgb01(baseMid, warmOlive, warmMix * 0.35);
+      const cLit = mixRgb01(baseLit, tipWarm, warmMix);
+      foliageBatch.addLeafTuftCluster(cp[0], cp[1], cp[2], rx, ry, crownCenter, cShd, cMid, cLit, cSeed);
+    }
+  }
   function buildFern(inst, zBase, foliageBatch) {
     const radius = Math.max(1.4, inst.radiusFt || 2.4);
     const height = Math.max(1.2, inst.heightFt || radius * 0.9);
@@ -71600,6 +71865,290 @@ void main() {
         const spZ = center[2] - sa * lx + ca * lz;
         propsBatch.addBox(spX, center[1] + sy * 0.5 + 0.06, spZ, 0.24, 0.14, 0.24, yaw, spikeTop, spikeSide, spikeDark, spikeSide);
       }
+    }
+  }
+  function propFrame(inst, zBase, propsBatch, defaultYaw = 0) {
+    const yaw = inst.yawRad ?? defaultYaw;
+    const ca = Math.cos(yaw);
+    const sa = Math.sin(yaw);
+    const origin = toThree(inst.x || 0, inst.y || 0, zBase);
+    const pt = (lx, ly, lz) => [
+      origin[0] + ca * lx + sa * lz,
+      origin[1] + ly,
+      origin[2] - sa * lx + ca * lz
+    ];
+    const box = (lx, ly, lz, sx, sy, sz, topRgb, sideRgb, darkRgb, endRgb = null) => {
+      const p = pt(lx, ly, lz);
+      propsBatch.addBox(p[0], p[1], p[2], sx, sy, sz, yaw, topRgb, sideRgb, darkRgb, endRgb);
+    };
+    return { yaw, pt, box };
+  }
+  function buildTeeSign(inst, zBase, propsBatch) {
+    const { pt, box } = propFrame(inst, zBase, propsBatch, 0);
+    const hasPergola = inst.pergola !== false;
+    const postH = hasPergola ? 7.6 : 4.6;
+    const cedarTop = hexToRgb01("#a66e46");
+    const cedarLit = hexToRgb01("#8a5634");
+    const cedarMid = hexToRgb01("#6b4226");
+    const cedarDark = hexToRgb01("#472a16");
+    for (const px of [-1.4, 1.4]) {
+      box(px, (postH - 0.35) * 0.5, 0, 0.34, postH + 0.35, 0.34, cedarTop, cedarLit, cedarDark, cedarMid);
+    }
+    box(0, 3.12, 0, 2.8, 0.18, 0.22, cedarLit, cedarMid, cedarDark);
+    box(0, 5.08, 0, 2.8, 0.18, 0.22, cedarLit, cedarMid, cedarDark);
+    const goldLit = hexToRgb01("#fae078");
+    const goldMid = hexToRgb01("#f0c048");
+    const goldDark = hexToRgb01("#b58822");
+    const navyTop = hexToRgb01("#213352");
+    const navyMid = hexToRgb01("#162238");
+    const navyDark = hexToRgb01("#0d1626");
+    const textIce = hexToRgb01("#dce8f5");
+    const textIceSh = hexToRgb01("#9eb4cc");
+    const fairwayGreen = hexToRgb01("#66b850");
+    const fairwayDark = hexToRgb01("#418532");
+    box(0, 4.1, 0, 2.52, 1.82, 0.16, goldLit, goldMid, goldDark, goldMid);
+    box(0, 4.1, 0, 2.3, 1.6, 0.21, navyTop, navyMid, navyDark, navyMid);
+    box(-0.42, 4.62, 0, 1.24, 0.14, 0.24, textIce, textIce, textIceSh);
+    box(-0.42, 4.3, 0, 1.04, 0.09, 0.24, goldLit, goldMid, goldDark);
+    box(-0.42, 4.02, 0, 0.94, 0.08, 0.24, textIce, textIce, textIceSh);
+    box(-0.42, 3.74, 0, 0.8, 0.08, 0.24, textIce, textIce, textIceSh);
+    box(0.58, 4.04, 0, 0.62, 0.88, 0.24, fairwayGreen, fairwayGreen, fairwayDark);
+    box(0.58, 4.38, 0, 0.16, 0.16, 0.27, goldLit, goldMid, goldDark);
+    if (hasPergola) {
+      box(0, 6.95, 0, 4.2, 0.28, 1.85, cedarLit, cedarMid, cedarDark, cedarMid);
+      const eaveX = 2.45;
+      const eaveY = 6.95;
+      const ridgeY = 8.4;
+      const halfD = 1.35;
+      const thick = 0.22;
+      const addRoofSlope = (sgn) => {
+        const ex = sgn * eaveX;
+        const topR0 = pt(0, ridgeY, -halfD);
+        const topR1 = pt(0, ridgeY, halfD);
+        const topE0 = pt(ex, eaveY, -halfD);
+        const topE1 = pt(ex, eaveY, halfD);
+        const botR0 = pt(0, ridgeY - thick, -halfD);
+        const botR1 = pt(0, ridgeY - thick, halfD);
+        const botE0 = pt(ex, eaveY - thick, -halfD);
+        const botE1 = pt(ex, eaveY - thick, halfD);
+        const roofCol = sgn < 0 ? cedarLit : cedarMid;
+        if (sgn < 0) {
+          propsBatch.addQuad(topE1, topR1, topR0, topE0, roofCol, 1.04);
+          propsBatch.addQuad(botE0, botR0, botR1, botE1, cedarDark, 0.8);
+          propsBatch.addQuad(topE1, topE0, botE0, botE1, cedarMid, 0.92);
+          propsBatch.addQuad(topE0, topR0, botR0, botE0, cedarDark, 0.88);
+          propsBatch.addQuad(topR1, topE1, botE1, botR1, cedarLit, 0.98);
+        } else {
+          propsBatch.addQuad(topR1, topE1, topE0, topR0, roofCol, 0.96);
+          propsBatch.addQuad(botR0, botE0, botE1, botR1, cedarDark, 0.8);
+          propsBatch.addQuad(topE0, topE1, botE1, botE0, cedarMid, 0.88);
+          propsBatch.addQuad(topR0, topE0, botE0, botR0, cedarDark, 0.88);
+          propsBatch.addQuad(topE1, topR1, botR1, botE1, cedarLit, 0.94);
+        }
+      };
+      addRoofSlope(-1);
+      addRoofSlope(1);
+      for (const gz of [-0.86, 0.86]) {
+        const gL = pt(-1.9, 7.05, gz);
+        const gR = pt(1.9, 7.05, gz);
+        const gT = pt(0, 8.2, gz);
+        if (gz > 0) {
+          propsBatch.addTri(gL[0], gL[1], gL[2], gR[0], gR[1], gR[2], gT[0], gT[1], gT[2], cedarMid, 0.98);
+        } else {
+          propsBatch.addTri(gR[0], gR[1], gR[2], gL[0], gL[1], gL[2], gT[0], gT[1], gT[2], cedarDark, 0.86);
+        }
+      }
+      box(0, ridgeY + 0.04, 0, 0.3, 0.16, 2.76, cedarTop, cedarLit, cedarMid);
+    }
+  }
+  function buildBench(inst, zBase, propsBatch) {
+    const { pt, box } = propFrame(inst, zBase, propsBatch, 0);
+    const plankTop = hexToRgb01("#ad7e52");
+    const plankMid = hexToRgb01("#8a5e39");
+    const plankDark = hexToRgb01("#5c3d22");
+    const frameTop = hexToRgb01("#785132");
+    const frameMid = hexToRgb01("#593b22");
+    const frameDark = hexToRgb01("#382312");
+    for (const lx of [-2.15, 2.15]) {
+      box(lx, 0.78, 0.58, 0.26, 1.94, 0.26, frameTop, frameMid, frameDark);
+      box(lx, 1.56, -0.58, 0.26, 3.5, 0.26, frameTop, frameMid, frameDark);
+      box(lx, 0.44, 0, 0.22, 0.22, 1.44, frameTop, frameMid, frameDark);
+      box(lx, 1.6, 0, 0.24, 0.22, 1.56, frameTop, frameMid, frameDark);
+    }
+    for (const lz of [-0.46, 0, 0.46]) {
+      box(0, 1.8, lz, 5.6, 0.16, 0.4, plankTop, plankMid, plankDark, plankMid);
+    }
+    const addBackSlat = (yBot, yTop, zBot, zTop) => {
+      const hw = 2.8;
+      const thick = 0.14;
+      const fBL = pt(-hw, yBot, zBot), fBR = pt(hw, yBot, zBot);
+      const fTR = pt(hw, yTop, zTop), fTL = pt(-hw, yTop, zTop);
+      const bBL = pt(-hw, yBot, zBot - thick), bBR = pt(hw, yBot, zBot - thick);
+      const bTR = pt(hw, yTop, zTop - thick), bTL = pt(-hw, yTop, zTop - thick);
+      propsBatch.addQuad(fBL, fBR, fTR, fTL, plankTop, 1.02);
+      propsBatch.addQuad(bBR, bBL, bTL, bTR, plankDark, 0.82);
+      propsBatch.addQuad(fTL, fTR, bTR, bTL, plankTop, 1.06);
+      propsBatch.addQuad(bBL, bBR, fBR, fBL, plankDark, 0.78);
+      propsBatch.addQuad(bBL, fBL, fTL, bTL, plankMid, 0.9);
+      propsBatch.addQuad(fBR, bBR, bTR, fTR, plankMid, 0.94);
+    };
+    addBackSlat(2.24, 2.66, -0.53, -0.6);
+    addBackSlat(2.78, 3.22, -0.61, -0.69);
+  }
+  function buildDiscBag(inst, zBase, propsBatch) {
+    const { box } = propFrame(inst, zBase, propsBatch, 0.35);
+    const bagTop = hexToRgb01("#3e4a60");
+    const bagMid = hexToRgb01("#2b3444");
+    const bagDark = hexToRgb01("#1a202b");
+    const baseTop = hexToRgb01("#212733");
+    const baseMid = hexToRgb01("#141821");
+    const baseDark = hexToRgb01("#0b0e14");
+    const trimTop = hexToRgb01("#54637d");
+    const trimMid = hexToRgb01("#384457");
+    const trimDark = hexToRgb01("#222a38");
+    const bottleTop = hexToRgb01("#e2e8f0");
+    const bottleSide = hexToRgb01("#94a3b8");
+    box(0, 0.14, 0, 1.45, 0.28, 1.1, baseTop, baseMid, baseDark);
+    box(0, 1.08, -0.18, 1.4, 1.66, 0.68, bagTop, bagMid, bagDark);
+    box(0, 0.44, 0.28, 1.4, 0.34, 0.48, bagTop, bagMid, bagDark);
+    box(-0.6, 0.86, 0.26, 0.2, 0.92, 0.5, bagTop, bagMid, bagDark);
+    box(0.6, 0.86, 0.26, 0.2, 0.92, 0.5, bagTop, bagMid, bagDark);
+    box(0, 1.98, -0.18, 0.58, 0.16, 0.16, trimTop, trimMid, trimDark);
+    box(-0.38, 1.02, -0.54, 0.24, 1.38, 0.1, trimTop, trimMid, trimDark);
+    box(0.38, 1.02, -0.54, 0.24, 1.38, 0.1, trimTop, trimMid, trimDark);
+    box(0.8, 0.66, 0.02, 0.24, 0.8, 0.5, trimTop, trimMid, trimDark);
+    box(0.8, 1.14, 0.02, 0.18, 0.22, 0.18, bottleTop, bottleSide, bagDark);
+    const discColors = ["#f43f5e", "#facc15", "#38bdf8", "#4ade80"];
+    for (let i = 0; i < discColors.length; i += 1) {
+      const cMid = hexToRgb01(discColors[i]);
+      const cTop = mixRgb01(cMid, [1, 1, 1], 0.22);
+      const cDark = mixRgb01(cMid, [0, 0, 0], 0.28);
+      const lx = -0.345 + i * 0.23;
+      box(lx, 0.9, 0.3, 0.14, 0.72, 0.66, cTop, cMid, cDark, cMid);
+    }
+  }
+  function buildBoulder(inst, zBase, propsBatch) {
+    const r = Math.max(0.9, inst.radiusFt || 2.2);
+    const seed = inst.seed ?? hashInt(Math.round((inst.x || 0) * 17) * 31 + Math.round((inst.y || 0) * 17));
+    const rockShd = hexToRgb01("#646b73");
+    const rockMid = hexToRgb01("#868e96");
+    const rockLit = hexToRgb01("#a5adb5");
+    const c0 = toThree(inst.x || 0, inst.y || 0, zBase + r * 0.36);
+    propsBatch.addIcoClump(c0[0], c0[1], c0[2], r, r * 0.68, r * 0.92, rockShd, rockMid, rockLit, seed, 0.2);
+    const ang = rand01(seed, 5) * Math.PI * 2;
+    const off = r * 0.45;
+    const c1 = toThree((inst.x || 0) + Math.cos(ang) * off, (inst.y || 0) + Math.sin(ang) * off, zBase + r * 0.24);
+    propsBatch.addIcoClump(c1[0], c1[1], c1[2], r * 0.58, r * 0.42, r * 0.56, rockShd, rockMid, rockLit, seed + 29, 0.18);
+    if (inst.mossy !== false) {
+      const mossShd = hexToRgb01("#2b4a24");
+      const mossMid = hexToRgb01("#3b6331");
+      const mossLit = hexToRgb01("#568542");
+      const cm = toThree(inst.x || 0, inst.y || 0, zBase + r * 0.74);
+      propsBatch.addIcoClump(cm[0], cm[1], cm[2], r * 0.72, r * 0.22, r * 0.66, mossShd, mossMid, mossLit, seed + 61, 0.16);
+    }
+  }
+  function buildTent(inst, zBase, propsBatch) {
+    const { pt, box } = propFrame(inst, zBase, propsBatch, 0);
+    const span2 = clamp14(inst.widthFt || 10, 8, 16);
+    const eaveH = clamp14(inst.heightFt ? inst.heightFt * 0.68 : 7, 6.2, 8.8);
+    const peakH = eaveH + span2 * 0.28;
+    const hs = span2 * 0.5;
+    const legOff = hs - 0.26;
+    const aluTop = hexToRgb01("#e2e8f0");
+    const aluMid = hexToRgb01("#94a3b8");
+    const aluDark = hexToRgb01("#64748b");
+    const navyTop = hexToRgb01("#294a78");
+    const navyMid = hexToRgb01("#1d3557");
+    const navyDark = hexToRgb01("#112036");
+    const roofLit = hexToRgb01("#ffffff");
+    const roofMid = hexToRgb01("#eef3f8");
+    const roofShd = hexToRgb01("#cfdbe8");
+    for (const sx of [-legOff, legOff]) {
+      for (const sz of [-legOff, legOff]) {
+        box(sx, (eaveH - 0.3) * 0.5, sz, 0.24, eaveH + 0.3, 0.24, aluTop, aluMid, aluDark);
+        box(sx, 0.05, sz, 0.44, 0.1, 0.44, aluMid, aluDark, aluDark);
+      }
+    }
+    const valY = eaveH - 0.52;
+    box(0, valY, hs, span2 + 0.16, 1.08, 0.14, navyTop, navyMid, navyDark);
+    box(0, valY, -hs, span2 + 0.16, 1.08, 0.14, navyTop, navyMid, navyDark);
+    box(-hs, valY, 0, 0.14, 1.08, span2 + 0.16, navyTop, navyMid, navyDark);
+    box(hs, valY, 0, 0.14, 1.08, span2 + 0.16, navyTop, navyMid, navyDark);
+    const apex = pt(0, peakH, 0);
+    const cFL = pt(-hs - 0.08, eaveH, hs + 0.08);
+    const cFR = pt(hs + 0.08, eaveH, hs + 0.08);
+    const cBR = pt(hs + 0.08, eaveH, -hs - 0.08);
+    const cBL = pt(-hs - 0.08, eaveH, -hs - 0.08);
+    const slopes = [
+      [cFL, cFR, roofLit],
+      [cFR, cBR, roofMid],
+      [cBR, cBL, roofShd],
+      [cBL, cFL, roofMid]
+    ];
+    for (const [p0, p1, col] of slopes) {
+      propsBatch.addTri(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], apex[0], apex[1], apex[2], col, 1.02);
+      propsBatch.addTri(p1[0], p1[1], p1[2], p0[0], p0[1], p0[2], apex[0], apex[1], apex[2], roofShd, 0.82);
+    }
+  }
+  function buildBleacher(inst, zBase, propsBatch) {
+    const { box } = propFrame(inst, zBase, propsBatch, 0);
+    const w = clamp14(inst.widthFt || 16, 12, 24);
+    const d = clamp14(inst.depthFt || 8, 6.5, 11);
+    const h = clamp14(inst.heightFt || 6.5, 5.5, 9);
+    const plankTop = hexToRgb01("#c79867");
+    const plankMid = hexToRgb01("#a67749");
+    const plankDark = hexToRgb01("#78522e");
+    const frameTop = hexToRgb01("#785335");
+    const frameMid = hexToRgb01("#593c23");
+    const frameDark = hexToRgb01("#382413");
+    const frameXs = [-w * 0.42, 0, w * 0.42];
+    for (const fx of frameXs) {
+      box(fx, 0.18, 0, 0.34, 0.36, d, frameTop, frameMid, frameDark);
+      box(fx, (h - 0.2) * 0.5, -d * 0.44, 0.34, h + 0.2, 0.34, frameTop, frameMid, frameDark);
+    }
+    for (let ti = 0; ti < 4; ti += 1) {
+      const f = ti / 3;
+      const rowZ = lerp2(d * 0.36, -d * 0.3, f);
+      const seatY = lerp2(1.55, h - 0.85, f);
+      for (const fx of frameXs) {
+        box(fx, seatY * 0.5, rowZ, 0.3, seatY, 0.3, frameTop, frameMid, frameDark);
+      }
+      box(0, seatY, rowZ, w, 0.22, 1.18, plankTop, plankMid, plankDark, plankMid);
+      box(0, seatY - 0.65, rowZ + 0.72, w, 0.16, 0.84, plankMid, plankDark, frameDark, plankDark);
+    }
+    box(0, h + 0.08, -d * 0.44, w + 0.2, 0.24, 0.24, plankTop, plankMid, plankDark);
+  }
+  function buildScoreboard(inst, zBase, propsBatch) {
+    const { box } = propFrame(inst, zBase, propsBatch, 0);
+    const cedarTop = hexToRgb01("#a66e46");
+    const cedarLit = hexToRgb01("#8a5634");
+    const cedarMid = hexToRgb01("#6b4226");
+    const cedarDark = hexToRgb01("#472a16");
+    const navyTop = hexToRgb01("#213352");
+    const navyMid = hexToRgb01("#162238");
+    const navyDark = hexToRgb01("#0d1626");
+    const goldLit = hexToRgb01("#fae078");
+    const goldMid = hexToRgb01("#f0c048");
+    const goldDark = hexToRgb01("#b58822");
+    const whiteLit = hexToRgb01("#ffffff");
+    const whiteMid = hexToRgb01("#e2ecf5");
+    const whiteDark = hexToRgb01("#b6c7d9");
+    const greenScore = hexToRgb01("#66b850");
+    const greenDark = hexToRgb01("#3e822e");
+    for (const lx of [-2.25, 2.25]) {
+      box(lx, 3.22, 0, 0.34, 7.15, 0.34, cedarTop, cedarLit, cedarDark, cedarMid);
+      box(lx, 0.14, -0.1, 0.32, 0.28, 2.2, cedarLit, cedarMid, cedarDark);
+    }
+    box(0, 6.68, 0, 5.5, 0.3, 0.42, cedarTop, cedarLit, cedarDark, cedarMid);
+    box(0, 1.82, 0, 5.5, 0.26, 0.4, cedarTop, cedarLit, cedarDark, cedarMid);
+    box(0, 4.25, 0, 4.88, 4.56, 0.22, navyTop, navyMid, navyDark, navyMid);
+    box(0, 6.08, 0, 4.58, 0.54, 0.28, goldLit, goldMid, goldDark, goldMid);
+    for (let row = 0; row < 5; row += 1) {
+      const ry = 5.32 - row * 0.66;
+      const nameW = 2.6 - row % 2 * 0.35;
+      box(-0.68, ry, 0, nameW, 0.22, 0.28, whiteLit, whiteMid, whiteDark);
+      const isTop = row < 2;
+      box(1.58, ry, 0, 0.72, 0.24, 0.29, isTop ? goldLit : greenScore, isTop ? goldMid : greenScore, isTop ? goldDark : greenDark);
     }
   }
   function buildUtilityCorridors(corridors, terrain, propsBatch, wirePositions) {
@@ -72068,10 +72617,26 @@ void main() {
         buildHayBale(inst, zBase, propsBatch);
       } else if (prefab === "railroad_tie" || prefab === "railroad-tie") {
         buildRailroadTie(inst, zBase, propsBatch);
+      } else if (prefab === "tee_sign" || prefab === "tee-sign") {
+        buildTeeSign(inst, zBase, propsBatch);
+      } else if (prefab === "bench") {
+        buildBench(inst, zBase, propsBatch);
+      } else if (prefab === "disc_bag" || prefab === "disc-bag") {
+        buildDiscBag(inst, zBase, propsBatch);
+      } else if (prefab === "boulder") {
+        buildBoulder(inst, zBase, propsBatch);
+      } else if (prefab === "tent") {
+        buildTent(inst, zBase, propsBatch);
+      } else if (prefab === "bleacher") {
+        buildBleacher(inst, zBase, propsBatch);
+      } else if (prefab === "scoreboard") {
+        buildScoreboard(inst, zBase, propsBatch);
       } else {
         const spec = resolveSpecies(prefab, world);
         if (spec.arch === "conifer") {
           buildConifer(inst, spec, zBase, woodBatch, coniferBatch);
+        } else if (spec.arch === "scrub") {
+          buildScrubBrush(inst, spec, zBase, woodBatch, foliageBatch);
         } else if (spec.arch === "magnolia") {
           buildMagnolia(inst, spec, zBase, woodBatch, foliageBatch, propsBatch);
         } else {
@@ -72739,7 +73304,7 @@ void main() {
     const fogCol = new Color(fogHex);
     const blendFog = (hex, amt) => new Color(hex).lerp(fogCol, amt);
     const halfSpan = 560;
-    const peakH = 340;
+    const peakH = 410;
     const cols = 32;
     const positions = [];
     const colors = [];
@@ -72764,7 +73329,7 @@ void main() {
       const snowLineY = Math.min(topY, Math.max(10, topY - peakH * 0.42 * Math.max(0.15, 1 - Math.abs(u) * 1.35) + (hHash - 0.5) * 22));
       const baseY = -120;
       const isEast = u > 0.03;
-      const crestSnow = topY > 115;
+      const crestSnow = topY > 105;
       const col0 = crestSnow ? isEast ? cSnowSh : cSnowLit : isEast ? cRockSh : cRockLit;
       const col1 = isEast ? cRockSh : cRockLit;
       const col2 = cBase;
@@ -72902,7 +73467,7 @@ void main() {
         sunAzimuth
       }));
     } else if (kind === "pnw-cascades") {
-      group.add(buildMountRainierSilhouette(1540, 0.24, atmo.fogColor));
+      group.add(buildMountRainierSilhouette(1520, -0.34, atmo.fogColor));
       group.add(buildHorizonBand({
         radius: 1470,
         segments: 180,
@@ -73021,6 +73586,843 @@ void main() {
     return { group, update, dispose };
   }
 
+  // src/gfx3d/golfer3d.mjs
+  var BASE_PELVIS_Y = 3.05;
+  var DEG_TO_RAD2 = Math.PI / 180;
+  var sharedToonRamp = null;
+  function getSharedToonRamp() {
+    if (!sharedToonRamp) {
+      const tex = new DataTexture(
+        new Uint8Array([148, 192, 232, 255]),
+        4,
+        1,
+        RedFormat
+      );
+      tex.colorSpace = NoColorSpace;
+      tex.minFilter = NearestFilter;
+      tex.magFilter = NearestFilter;
+      tex.wrapS = ClampToEdgeWrapping;
+      tex.wrapT = ClampToEdgeWrapping;
+      tex.generateMipmaps = false;
+      tex.needsUpdate = true;
+      sharedToonRamp = tex;
+    }
+    return sharedToonRamp;
+  }
+  function createGolfer3D({ isCompanion = false } = {}) {
+    const geometries = [];
+    const materials = [];
+    const trackGeo = (g) => {
+      geometries.push(g);
+      return g;
+    };
+    const trackMat = (m) => {
+      materials.push(m);
+      return m;
+    };
+    const ramp = getSharedToonRamp();
+    const makeToonMat = (color = "#ffffff", extra = {}) => trackMat(new MeshToonMaterial({
+      color,
+      gradientMap: ramp,
+      ...extra
+    }));
+    const skinMat = makeToonMat("#dfa279");
+    const hairMat = makeToonMat("#38241b");
+    const beardMat = makeToonMat("#85919e");
+    const hatMat = makeToonMat("#eef4fa");
+    const hatTrimMat = makeToonMat("#b1c2d4");
+    const topMat = makeToonMat("#2ca89e");
+    const topAccentMat = makeToonMat("#ffd25a");
+    const bottomMat = makeToonMat("#2d384a");
+    const sockMat = makeToonMat("#eef4fa");
+    const shoeMat = makeToonMat("#222a36");
+    const shoeSoleMat = makeToonMat("#eef4fa");
+    const discMat = makeToonMat("#38bdf8");
+    const eyeMat = makeToonMat("#161b24");
+    const group = new Group();
+    group.name = isCompanion ? "CardmateGolfer3D" : "PlayerGolfer3D";
+    const contactShadowGeo = trackGeo(new CircleGeometry(1.12, 18));
+    contactShadowGeo.rotateX(-Math.PI * 0.5);
+    const contactShadowMat = trackMat(new MeshBasicMaterial({
+      color: "#0e2316",
+      transparent: true,
+      opacity: 0.32,
+      depthWrite: false
+    }));
+    const contactShadow = new Mesh(contactShadowGeo, contactShadowMat);
+    contactShadow.name = "contactShadow";
+    contactShadow.position.y = 0.04;
+    contactShadow.scale.set(1.05, 1, 0.85);
+    contactShadow.renderOrder = 1;
+    contactShadow.castShadow = false;
+    contactShadow.receiveShadow = false;
+    group.add(contactShadow);
+    const scaleGroup = new Group();
+    group.add(scaleGroup);
+    const makeShadowMesh = (geo, mat, name = "") => {
+      const m = new Mesh(geo, mat);
+      if (name) m.name = name;
+      m.castShadow = true;
+      m.receiveShadow = true;
+      return m;
+    };
+    const pelvisPivot = new Group();
+    pelvisPivot.name = "pelvisPivot";
+    pelvisPivot.position.set(0, BASE_PELVIS_Y, 0);
+    scaleGroup.add(pelvisPivot);
+    const pelvisMesh = makeShadowMesh(
+      trackGeo(new CylinderGeometry(0.42, 0.48, 0.44, 12)),
+      bottomMat,
+      "pelvisShorts"
+    );
+    pelvisMesh.scale.set(1.08, 1, 0.78);
+    pelvisMesh.position.y = 0.08;
+    pelvisPivot.add(pelvisMesh);
+    const thighGeo = trackGeo(new CylinderGeometry(0.26, 0.21, 1.35, 10));
+    const kneeCapGeo = trackGeo(new SphereGeometry(0.2, 10, 8));
+    const shinGeo = trackGeo(new CylinderGeometry(0.195, 0.155, 1.06, 10));
+    const sockGeo = trackGeo(new CylinderGeometry(0.168, 0.152, 0.34, 10));
+    const shoeUpperGeo = trackGeo(new BoxGeometry(0.32, 0.22, 0.56));
+    const shoeToeGeo = trackGeo(new SphereGeometry(0.16, 10, 8));
+    const shoeSoleGeo = trackGeo(new BoxGeometry(0.35, 0.1, 0.62));
+    const shoeSoleToeGeo = trackGeo(new CylinderGeometry(0.175, 0.175, 0.1, 10));
+    function buildLeg(sideSign2, label) {
+      const hipPivot = new Group();
+      hipPivot.name = `${label}HipPivot`;
+      hipPivot.position.set(sideSign2 * 0.34, 0, 0);
+      pelvisPivot.add(hipPivot);
+      const thighMesh = makeShadowMesh(thighGeo, bottomMat, `${label}Thigh`);
+      thighMesh.position.y = -0.675;
+      hipPivot.add(thighMesh);
+      const kneePivot = new Group();
+      kneePivot.name = `${label}Knee`;
+      kneePivot.position.set(0, -1.35, 0);
+      hipPivot.add(kneePivot);
+      const kneeCapMesh = makeShadowMesh(kneeCapGeo, skinMat, `${label}KneeCap`);
+      kneePivot.add(kneeCapMesh);
+      const shinMesh = makeShadowMesh(shinGeo, skinMat, `${label}Shin`);
+      shinMesh.position.y = -0.53;
+      kneePivot.add(shinMesh);
+      const sockMesh = makeShadowMesh(sockGeo, sockMat, `${label}Sock`);
+      sockMesh.position.y = -1.21;
+      kneePivot.add(sockMesh);
+      const anklePivot = new Group();
+      anklePivot.name = `${label}Ankle`;
+      anklePivot.position.set(0, -1.38, 0);
+      kneePivot.add(anklePivot);
+      const shoeUpper = makeShadowMesh(shoeUpperGeo, shoeMat, `${label}ShoeUpper`);
+      shoeUpper.position.set(0, -0.11, -0.07);
+      const shoeToe = makeShadowMesh(shoeToeGeo, shoeMat, `${label}ShoeToe`);
+      shoeToe.scale.set(1, 0.68, 1);
+      shoeToe.position.set(0, -0.13, -0.34);
+      const shoeSole = makeShadowMesh(shoeSoleGeo, shoeSoleMat, `${label}ShoeSole`);
+      shoeSole.position.set(0, -0.27, -0.09);
+      const shoeSoleToe = makeShadowMesh(shoeSoleToeGeo, shoeSoleMat, `${label}ShoeSoleToe`);
+      shoeSoleToe.position.set(0, -0.27, -0.37);
+      anklePivot.add(shoeUpper, shoeToe, shoeSole, shoeSoleToe);
+      return { hipPivot, kneePivot, anklePivot, kneeCapMesh, shinMesh };
+    }
+    const leftLeg = buildLeg(-1, "left");
+    const rightLeg = buildLeg(1, "right");
+    const torsoPivot = new Group();
+    torsoPivot.name = "torsoPivot";
+    torsoPivot.position.set(0, 0.18, 0);
+    pelvisPivot.add(torsoPivot);
+    const chestMesh = makeShadowMesh(
+      trackGeo(new CylinderGeometry(0.56, 0.41, 1.54, 12)),
+      topMat,
+      "torsoChest"
+    );
+    chestMesh.scale.set(1, 1, 0.72);
+    chestMesh.position.y = 0.82;
+    torsoPivot.add(chestMesh);
+    const shoulderYokeMesh = makeShadowMesh(
+      trackGeo(new CapsuleGeometry(0.21, 1.08, 6, 10)),
+      topMat,
+      "shoulderYoke"
+    );
+    shoulderYokeMesh.rotation.z = Math.PI * 0.5;
+    shoulderYokeMesh.scale.set(1, 1, 0.82);
+    shoulderYokeMesh.position.y = 1.48;
+    torsoPivot.add(shoulderYokeMesh);
+    const collarMesh = makeShadowMesh(
+      trackGeo(new CylinderGeometry(0.28, 0.34, 0.14, 12)),
+      topAccentMat,
+      "torsoCollar"
+    );
+    collarMesh.position.y = 1.61;
+    torsoPivot.add(collarMesh);
+    const chestStripeMesh = makeShadowMesh(
+      trackGeo(new BoxGeometry(0.84, 0.14, 0.66)),
+      topAccentMat,
+      "chestStripe"
+    );
+    chestStripeMesh.position.set(0, 1.16, -0.03);
+    torsoPivot.add(chestStripeMesh);
+    let backpackGroup = null;
+    if (isCompanion) {
+      backpackGroup = new Group();
+      backpackGroup.name = "companionBackpack";
+      torsoPivot.add(backpackGroup);
+      const packMainMat = makeToonMat("#2c3645");
+      const packTrimMat = makeToonMat("#46566b");
+      const bottleMat = makeToonMat("#38bdf8");
+      const capMat = makeToonMat("#eef4fa");
+      const packBody = makeShadowMesh(
+        trackGeo(new BoxGeometry(0.92, 1.24, 0.5)),
+        packMainMat,
+        "backpackBody"
+      );
+      packBody.position.set(0, 0.88, 0.49);
+      const packFlap = makeShadowMesh(
+        trackGeo(new BoxGeometry(0.88, 0.36, 0.54)),
+        packTrimMat,
+        "backpackFlap"
+      );
+      packFlap.position.set(0, 1.35, 0.49);
+      const strapGeo = trackGeo(new BoxGeometry(0.14, 1.04, 0.54));
+      const strapL = makeShadowMesh(strapGeo, packTrimMat, "backpackStrapL");
+      strapL.position.set(-0.34, 1.02, 0.22);
+      const strapR = makeShadowMesh(strapGeo, packTrimMat, "backpackStrapR");
+      strapR.position.set(0.34, 1.02, 0.22);
+      const bagDiscGeo = trackGeo(new CylinderGeometry(0.24, 0.24, 0.06, 12));
+      bagDiscGeo.rotateZ(Math.PI * 0.5);
+      const bagDiscColors = ["#ff6452", "#54d8ff", "#ffd15c", "#6ee7b7"];
+      for (let i = 0; i < bagDiscColors.length; i += 1) {
+        const dm = makeShadowMesh(bagDiscGeo, makeToonMat(bagDiscColors[i]), `bagDisc${i}`);
+        dm.position.set(-0.225 + i * 0.15, 0.84, 0.72);
+        backpackGroup.add(dm);
+      }
+      const bottleMesh = makeShadowMesh(
+        trackGeo(new CylinderGeometry(0.125, 0.125, 0.5, 10)),
+        bottleMat,
+        "backpackBottle"
+      );
+      bottleMesh.position.set(0.54, 0.68, 0.48);
+      const bottleCap = makeShadowMesh(
+        trackGeo(new CylinderGeometry(0.08, 0.1, 0.1, 10)),
+        capMat,
+        "backpackBottleCap"
+      );
+      bottleCap.position.set(0.54, 0.96, 0.48);
+      backpackGroup.add(packBody, packFlap, strapL, strapR, bottleMesh, bottleCap);
+    }
+    const headPivot = new Group();
+    headPivot.name = "headPivot";
+    headPivot.position.set(0, 1.74, 0);
+    torsoPivot.add(headPivot);
+    const neckMesh = makeShadowMesh(
+      trackGeo(new CylinderGeometry(0.16, 0.19, 0.28, 10)),
+      skinMat,
+      "neck"
+    );
+    neckMesh.position.y = 0.06;
+    headPivot.add(neckMesh);
+    const headMesh = makeShadowMesh(
+      trackGeo(new SphereGeometry(0.46, 12, 10)),
+      skinMat,
+      "head"
+    );
+    headMesh.position.y = 0.48;
+    headPivot.add(headMesh);
+    const eyeGeo = trackGeo(new SphereGeometry(0.052, 8, 6));
+    const eyeL = makeShadowMesh(eyeGeo, eyeMat, "eyeL");
+    eyeL.position.set(-0.16, 0.5, -0.41);
+    const eyeR = makeShadowMesh(eyeGeo, eyeMat, "eyeR");
+    eyeR.position.set(0.16, 0.5, -0.41);
+    const browGeo = trackGeo(new BoxGeometry(0.13, 0.036, 0.04));
+    const browL = makeShadowMesh(browGeo, hairMat, "browL");
+    browL.position.set(-0.16, 0.61, -0.42);
+    const browR = makeShadowMesh(browGeo, hairMat, "browR");
+    browR.position.set(0.16, 0.61, -0.42);
+    const noseMesh = makeShadowMesh(
+      trackGeo(new SphereGeometry(0.055, 6, 6)),
+      skinMat,
+      "nose"
+    );
+    noseMesh.position.set(0, 0.43, -0.46);
+    headPivot.add(eyeL, eyeR, browL, browR, noseMesh);
+    const hairCap = makeShadowMesh(
+      trackGeo(new SphereGeometry(0.485, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.56)),
+      hairMat,
+      "hairCap"
+    );
+    hairCap.position.set(0, 0.5, 0.02);
+    hairCap.rotation.x = 0.26;
+    const hairNape = makeShadowMesh(
+      trackGeo(new SphereGeometry(0.32, 10, 8)),
+      hairMat,
+      "hairNape"
+    );
+    hairNape.position.set(0, 0.35, 0.28);
+    headPivot.add(hairCap, hairNape);
+    const ponytailGroup = new Group();
+    ponytailGroup.name = "ponytailGroup";
+    ponytailGroup.position.set(0, 0.44, 0.46);
+    const hairTie = makeShadowMesh(
+      trackGeo(new TorusGeometry(0.085, 0.03, 6, 10)),
+      topAccentMat,
+      "hairTie"
+    );
+    const ponytailMesh = makeShadowMesh(
+      trackGeo(new CylinderGeometry(0.095, 0.04, 0.56, 8)),
+      hairMat,
+      "ponytail"
+    );
+    ponytailMesh.position.set(0, -0.22, 0.14);
+    ponytailMesh.rotation.x = -0.48;
+    ponytailGroup.add(hairTie, ponytailMesh);
+    ponytailGroup.visible = false;
+    headPivot.add(ponytailGroup);
+    const beardGroup = new Group();
+    beardGroup.name = "beardGroup";
+    const beardMesh = makeShadowMesh(
+      trackGeo(new SphereGeometry(0.31, 10, 8)),
+      beardMat,
+      "beard"
+    );
+    beardMesh.scale.set(1.06, 0.68, 0.88);
+    beardMesh.position.set(0, 0.23, -0.22);
+    beardGroup.add(beardMesh);
+    beardGroup.visible = false;
+    headPivot.add(beardGroup);
+    const hatDomeGeo = trackGeo(new SphereGeometry(0.5, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.52));
+    const capBrimGeo = trackGeo(new BoxGeometry(0.58, 0.055, 0.44));
+    const capButtonGeo = trackGeo(new SphereGeometry(0.06, 6, 6));
+    const capBackGroup = new Group();
+    capBackGroup.name = "hatCapBack";
+    {
+      const dome = makeShadowMesh(hatDomeGeo, hatMat, "capBackDome");
+      dome.position.set(0, 0.52, 0);
+      const btn = makeShadowMesh(capButtonGeo, hatTrimMat, "capBackBtn");
+      btn.position.set(0, 1.02, 0);
+      const brim = makeShadowMesh(capBrimGeo, hatTrimMat, "capBackBrim");
+      brim.position.set(0, 0.55, 0.48);
+      brim.rotation.x = 0.14;
+      capBackGroup.add(dome, btn, brim);
+    }
+    headPivot.add(capBackGroup);
+    const capFwdGroup = new Group();
+    capFwdGroup.name = "hatCapFwd";
+    {
+      const dome = makeShadowMesh(hatDomeGeo, hatMat, "capFwdDome");
+      dome.position.set(0, 0.52, 0);
+      const btn = makeShadowMesh(capButtonGeo, hatTrimMat, "capFwdBtn");
+      btn.position.set(0, 1.02, 0);
+      const brim = makeShadowMesh(capBrimGeo, hatTrimMat, "capFwdBrim");
+      brim.position.set(0, 0.55, -0.48);
+      brim.rotation.x = -0.14;
+      capFwdGroup.add(dome, btn, brim);
+    }
+    headPivot.add(capFwdGroup);
+    const visorGroup = new Group();
+    visorGroup.name = "hatVisor";
+    {
+      const solidBand = makeShadowMesh(
+        trackGeo(new TorusGeometry(0.455, 0.075, 8, 14)),
+        hatMat,
+        "visorSolidBand"
+      );
+      solidBand.rotation.x = Math.PI * 0.5;
+      solidBand.position.set(0, 0.62, 0);
+      const brim = makeShadowMesh(capBrimGeo, hatTrimMat, "visorBrim");
+      brim.position.set(0, 0.58, -0.48);
+      brim.rotation.x = -0.16;
+      visorGroup.add(solidBand, brim);
+    }
+    headPivot.add(visorGroup);
+    const bucketGroup = new Group();
+    bucketGroup.name = "hatBucket";
+    {
+      const crown = makeShadowMesh(
+        trackGeo(new CylinderGeometry(0.45, 0.5, 0.34, 14)),
+        hatMat,
+        "bucketCrown"
+      );
+      crown.position.set(0, 0.74, 0);
+      const ribbon2 = makeShadowMesh(
+        trackGeo(new CylinderGeometry(0.506, 0.506, 0.08, 14)),
+        hatTrimMat,
+        "bucketRibbon"
+      );
+      ribbon2.position.set(0, 0.63, 0);
+      const brim = makeShadowMesh(
+        trackGeo(new CylinderGeometry(0.49, 0.76, 0.14, 16)),
+        hatMat,
+        "bucketBrim"
+      );
+      brim.position.set(0, 0.56, 0);
+      bucketGroup.add(crown, ribbon2, brim);
+    }
+    headPivot.add(bucketGroup);
+    const bandGroup = new Group();
+    bandGroup.name = "hatBand";
+    {
+      const headband = makeShadowMesh(
+        trackGeo(new TorusGeometry(0.455, 0.075, 8, 14)),
+        hatMat,
+        "athleticHeadband"
+      );
+      headband.rotation.x = Math.PI * 0.5;
+      headband.position.set(0, 0.62, 0);
+      const hairPuff = makeShadowMesh(
+        trackGeo(new SphereGeometry(0.49, 12, 8)),
+        hairMat,
+        "bandHairPuff"
+      );
+      hairPuff.position.set(0, 0.57, 0.02);
+      hairPuff.scale.set(1, 0.96, 1);
+      bandGroup.add(headband, hairPuff);
+    }
+    headPivot.add(bandGroup);
+    const hatGroups = {
+      "cap-back": capBackGroup,
+      "cap-fwd": capFwdGroup,
+      visor: visorGroup,
+      bucket: bucketGroup,
+      band: bandGroup
+    };
+    const shoulderBallGeo = trackGeo(new SphereGeometry(0.225, 10, 8));
+    const upperSleeveGeo = trackGeo(new CylinderGeometry(0.215, 0.195, 0.56, 10));
+    const upperArmGeo = trackGeo(new CylinderGeometry(0.185, 0.16, 0.98, 10));
+    const elbowBallGeo = trackGeo(new SphereGeometry(0.162, 8, 6));
+    const forearmGeo = trackGeo(new CylinderGeometry(0.16, 0.135, 0.92, 10));
+    const handGeo = trackGeo(new SphereGeometry(0.185, 8, 6));
+    function buildArm(sideSign2, label) {
+      const shoulderPivot = new Group();
+      shoulderPivot.name = `${label}ShoulderPivot`;
+      shoulderPivot.position.set(sideSign2 * 0.78, 1.55, 0);
+      torsoPivot.add(shoulderPivot);
+      const shoulderBall = makeShadowMesh(shoulderBallGeo, topMat, `${label}ShoulderBall`);
+      shoulderPivot.add(shoulderBall);
+      const upperSleeve = makeShadowMesh(upperSleeveGeo, topMat, `${label}UpperSleeve`);
+      upperSleeve.position.y = -0.28;
+      shoulderPivot.add(upperSleeve);
+      const upperArm = makeShadowMesh(upperArmGeo, skinMat, `${label}UpperArm`);
+      upperArm.position.y = -0.49;
+      shoulderPivot.add(upperArm);
+      const elbowPivot = new Group();
+      elbowPivot.name = `${label}Elbow`;
+      elbowPivot.position.set(0, -0.98, 0);
+      shoulderPivot.add(elbowPivot);
+      const elbowBall = makeShadowMesh(elbowBallGeo, skinMat, `${label}ElbowBall`);
+      elbowPivot.add(elbowBall);
+      const forearm = makeShadowMesh(forearmGeo, skinMat, `${label}Forearm`);
+      forearm.position.y = -0.46;
+      elbowPivot.add(forearm);
+      const handPivot = new Group();
+      handPivot.name = `${label}Hand`;
+      handPivot.position.set(0, -0.94, 0);
+      elbowPivot.add(handPivot);
+      const handMesh = makeShadowMesh(handGeo, skinMat, `${label}HandMesh`);
+      handPivot.add(handMesh);
+      return { shoulderPivot, elbowPivot, handPivot, shoulderBall, upperSleeve, elbowBall, forearm };
+    }
+    const leftArm = buildArm(-1, "left");
+    const rightArm = buildArm(1, "right");
+    const heldDiscGroup = new Group();
+    heldDiscGroup.name = "heldDiscGroup";
+    heldDiscGroup.position.set(0.18, -0.02, -0.22);
+    rightArm.handPivot.add(heldDiscGroup);
+    const heldDiscPlate = makeShadowMesh(
+      trackGeo(new CylinderGeometry(0.36, 0.38, 0.08, 16)),
+      discMat,
+      "heldDiscPlate"
+    );
+    const heldDiscRim = makeShadowMesh(
+      trackGeo(new CylinderGeometry(0.39, 0.37, 0.055, 16)),
+      discMat,
+      "heldDiscRim"
+    );
+    heldDiscRim.position.y = -0.015;
+    heldDiscGroup.add(heldDiscPlate, heldDiscRim);
+    let lastPalKey = "";
+    let lastDiscColor = "";
+    function syncPalette(actor) {
+      const pal = resolveHibitPalette(actor, isCompanion);
+      const hatKind = pal.hat?.kind || "none";
+      const key = [
+        pal.heightMul,
+        pal.widthMul,
+        pal.ponytail ? 1 : 0,
+        pal.beard || "",
+        pal.skin?.[0],
+        pal.hair?.[0],
+        hatKind,
+        pal.hat?.c?.[0],
+        pal.hat?.c?.[1],
+        pal.top?.c?.[0],
+        pal.top?.accent,
+        pal.top?.sleeve,
+        pal.bottom?.kind,
+        pal.bottom?.c?.[0],
+        pal.socks,
+        pal.shoe?.[0],
+        pal.shoe?.[1]
+      ].join("|");
+      if (key !== lastPalKey) {
+        lastPalKey = key;
+        const hMul = Number.isFinite(pal.heightMul) ? pal.heightMul : 1;
+        const wMul = Number.isFinite(pal.widthMul) ? pal.widthMul : 1;
+        scaleGroup.scale.set(wMul, hMul, wMul);
+        skinMat.color.set(pal.skin?.[0] || "#dfa279");
+        hairMat.color.set(pal.hair?.[0] || "#38241b");
+        beardMat.color.set(pal.beard || pal.hair?.[0] || "#85919e");
+        hatMat.color.set(pal.hat?.c?.[0] || "#eef4fa");
+        hatTrimMat.color.set(pal.hat?.c?.[1] || pal.hat?.c?.[0] || "#b1c2d4");
+        topMat.color.set(pal.top?.c?.[0] || "#2ca89e");
+        topAccentMat.color.set(pal.top?.accent || "#ffd25a");
+        bottomMat.color.set(pal.bottom?.c?.[0] || "#2d384a");
+        sockMat.color.set(pal.socks || "#eef4fa");
+        shoeMat.color.set(pal.shoe?.[0] || "#222a36");
+        shoeSoleMat.color.set(pal.shoe?.[1] || "#eef4fa");
+        const isPants = pal.bottom?.kind === "pants";
+        leftLeg.kneeCapMesh.material = isPants ? bottomMat : skinMat;
+        leftLeg.shinMesh.material = isPants ? bottomMat : skinMat;
+        rightLeg.kneeCapMesh.material = isPants ? bottomMat : skinMat;
+        rightLeg.shinMesh.material = isPants ? bottomMat : skinMat;
+        const sleeve = Number(pal.top?.sleeve ?? 0.35);
+        const hasSleeve = sleeve > 0.05;
+        const isLongSleeve = sleeve >= 0.7;
+        for (const arm of [leftArm, rightArm]) {
+          arm.upperSleeve.visible = hasSleeve;
+          if (hasSleeve) {
+            arm.upperSleeve.scale.y = isLongSleeve ? 1.72 : clamp14(sleeve * 1.9, 0.65, 1.25);
+            arm.upperSleeve.position.y = -0.28 * arm.upperSleeve.scale.y;
+          }
+          arm.shoulderBall.material = hasSleeve ? topMat : skinMat;
+          arm.elbowBall.material = isLongSleeve ? topMat : skinMat;
+          arm.forearm.material = isLongSleeve ? topMat : skinMat;
+        }
+        ponytailGroup.visible = Boolean(pal.ponytail);
+        beardGroup.visible = Boolean(pal.beard);
+        for (const [k, g] of Object.entries(hatGroups)) {
+          g.visible = k === hatKind;
+        }
+        const domeCovered = hatKind === "cap-back" || hatKind === "cap-fwd" || hatKind === "bucket";
+        hairCap.visible = !domeCovered;
+        hairNape.visible = hatKind !== "bucket";
+      }
+      const dCol = actor?.discColor || "#38bdf8";
+      if (dCol !== lastDiscColor) {
+        lastDiscColor = dCol;
+        discMat.color.set(dCol);
+      }
+    }
+    function resetJoints() {
+      pelvisPivot.position.set(0, BASE_PELVIS_Y, 0);
+      pelvisPivot.rotation.set(0, 0, 0);
+      torsoPivot.rotation.set(0, 0, 0);
+      headPivot.rotation.set(0, 0, 0);
+      for (const leg of [leftLeg, rightLeg]) {
+        leg.hipPivot.rotation.set(0, 0, 0);
+        leg.kneePivot.rotation.set(0, 0, 0);
+        leg.anklePivot.rotation.set(0, 0, 0);
+      }
+      for (const arm of [leftArm, rightArm]) {
+        arm.shoulderPivot.rotation.set(0, 0, 0);
+        arm.elbowPivot.rotation.set(0, 0, 0);
+        arm.handPivot.rotation.set(0, 0, 0);
+      }
+    }
+    function applyWalkPose(walkT, lean) {
+      const wt = Number.isFinite(walkT) ? (walkT % 1 + 1) % 1 : 0;
+      const cy = Math.sin(wt * Math.PI * 2);
+      pelvisPivot.position.y = BASE_PELVIS_Y - Math.abs(cy) * 0.14;
+      torsoPivot.rotation.x = -0.08;
+      torsoPivot.rotation.y = cy * 0.18;
+      torsoPivot.rotation.z = -lean * 0.14;
+      headPivot.rotation.y = -cy * 0.12;
+      headPivot.rotation.x = -0.04;
+      leftLeg.hipPivot.rotation.x = cy * 0.58;
+      leftLeg.kneePivot.rotation.x = -Math.max(0.12, -cy * 0.58 + 0.18);
+      rightLeg.hipPivot.rotation.x = -cy * 0.58;
+      rightLeg.kneePivot.rotation.x = -Math.max(0.12, cy * 0.58 + 0.18);
+      rightArm.shoulderPivot.rotation.x = cy * 0.48;
+      rightArm.shoulderPivot.rotation.z = 0.14;
+      rightArm.elbowPivot.rotation.x = 0.35 + Math.max(0, cy) * 0.28;
+      leftArm.shoulderPivot.rotation.x = -cy * 0.48;
+      leftArm.shoulderPivot.rotation.z = -0.14;
+      leftArm.elbowPivot.rotation.x = 0.35 + Math.max(0, -cy) * 0.28;
+    }
+    function applyCompanionPose(actor, nowMs, lean) {
+      const t = (nowMs || 0) * 1e-3;
+      const breath = Math.sin(t * 2.8);
+      const reaction = actor?.reaction || "nod";
+      heldDiscGroup.visible = false;
+      if (reaction === "clap") {
+        const cp = 0.5 + 0.5 * Math.sin(t * 12);
+        pelvisPivot.position.y = BASE_PELVIS_Y - 0.14 - cp * 0.08;
+        pelvisPivot.rotation.y = -0.18;
+        torsoPivot.rotation.x = -0.1;
+        torsoPivot.rotation.y = 0.06;
+        headPivot.rotation.y = 0.12;
+        headPivot.rotation.x = 0.08;
+        leftLeg.hipPivot.rotation.x = 0.24;
+        leftLeg.kneePivot.rotation.x = -0.46;
+        rightLeg.hipPivot.rotation.x = 0.22;
+        rightLeg.kneePivot.rotation.x = -0.42;
+        leftArm.shoulderPivot.rotation.set(0.85 + cp * 0.26, 0, 0.22 - cp * 0.18);
+        leftArm.elbowPivot.rotation.set(1.22, 0, -0.35);
+        rightArm.shoulderPivot.rotation.set(0.85 + cp * 0.26, 0, -0.22 + cp * 0.18);
+        rightArm.elbowPivot.rotation.set(1.22, 0, 0.35);
+        return;
+      }
+      const nod = reaction === "nod" ? Math.sin(t * 4.2) * 0.08 : 0;
+      pelvisPivot.position.y = BASE_PELVIS_Y - 0.1 + breath * 0.02;
+      pelvisPivot.rotation.y = -0.22;
+      torsoPivot.rotation.x = -0.06;
+      torsoPivot.rotation.y = 0.06 + breath * 0.03;
+      torsoPivot.rotation.z = -lean * 0.12;
+      headPivot.rotation.y = 0.18;
+      headPivot.rotation.x = -0.05 + nod;
+      leftLeg.hipPivot.rotation.x = 0.2;
+      leftLeg.hipPivot.rotation.z = -0.06;
+      leftLeg.kneePivot.rotation.x = -0.38;
+      rightLeg.hipPivot.rotation.x = 0.16;
+      rightLeg.hipPivot.rotation.z = 0.06;
+      rightLeg.kneePivot.rotation.x = -0.32;
+      leftArm.shoulderPivot.rotation.set(0.12, 0, -0.18 - breath * 0.03);
+      leftArm.elbowPivot.rotation.x = 0.38;
+      rightArm.shoulderPivot.rotation.set(0.15, 0, 0.18 + breath * 0.03);
+      rightArm.elbowPivot.rotation.x = 0.42;
+    }
+    function applyPlayerPose(actor, nowMs, lean, hyzerDeg, noseDeg) {
+      const stance = actor?.stance || "backhand";
+      const rawBeat = actor?.beat || "idle";
+      const beat = rawBeat === "walk" || Number.isFinite(actor?.walkT) ? "walk" : rawBeat === "reach" || rawBeat === "plant" || rawBeat === "snap" || rawBeat === "follow" ? rawBeat : "idle";
+      if (beat === "walk") {
+        heldDiscGroup.visible = true;
+        applyWalkPose(actor?.walkT, lean);
+        return;
+      }
+      const breath = Math.sin((nowMs || 0) * 28e-4);
+      const s = clamp14(Number.isFinite(actor?.swingT) ? actor.swingT : beat === "reach" ? 0.72 : beat === "plant" ? 0.5 : beat === "snap" ? 0.55 : beat === "follow" ? 0.85 : 0, 0, 1);
+      heldDiscGroup.visible = beat !== "follow";
+      heldDiscGroup.rotation.set(
+        clamp14(noseDeg || 0, -35, 35) * DEG_TO_RAD2 * 0.65,
+        0,
+        clamp14(-(hyzerDeg || 0), -65, 65) * DEG_TO_RAD2 * 0.65
+      );
+      if (stance === "putt") {
+        pelvisPivot.rotation.y = -0.12;
+        torsoPivot.rotation.z = -lean * 0.15;
+        headPivot.rotation.y = 0.12;
+        if (beat === "reach") {
+          pelvisPivot.position.y = BASE_PELVIS_Y - lerp2(0.16, 0.34, s);
+          torsoPivot.rotation.x = lerp2(-0.14, -0.32, s);
+          headPivot.rotation.x = lerp2(0.05, 0.2, s);
+          leftLeg.hipPivot.rotation.x = -0.14;
+          leftLeg.kneePivot.rotation.x = -lerp2(0.24, 0.44, s);
+          rightLeg.hipPivot.rotation.x = lerp2(0.3, 0.48, s);
+          rightLeg.kneePivot.rotation.x = -lerp2(0.38, 0.66, s);
+          rightArm.shoulderPivot.rotation.set(lerp2(0.68, -0.18, s), 0, 0.08);
+          rightArm.elbowPivot.rotation.x = lerp2(0.42, 0.16, s);
+          leftArm.shoulderPivot.rotation.set(0.18, 0, -0.22);
+          leftArm.elbowPivot.rotation.x = 0.36;
+        } else if (beat === "plant" || beat === "snap") {
+          pelvisPivot.position.y = BASE_PELVIS_Y - 0.22;
+          torsoPivot.rotation.x = -0.22;
+          headPivot.rotation.x = 0.14;
+          leftLeg.hipPivot.rotation.x = -0.18;
+          leftLeg.kneePivot.rotation.x = -0.28;
+          rightLeg.hipPivot.rotation.x = 0.36;
+          rightLeg.kneePivot.rotation.x = -0.46;
+          rightArm.shoulderPivot.rotation.set(lerp2(0.25, 1.35, s), 0, 0.06);
+          rightArm.elbowPivot.rotation.x = 0.12;
+          leftArm.shoulderPivot.rotation.set(0.08, 0, -0.28);
+          leftArm.elbowPivot.rotation.x = 0.35;
+        } else if (beat === "follow") {
+          pelvisPivot.position.y = BASE_PELVIS_Y - 0.12;
+          torsoPivot.rotation.x = -0.18;
+          headPivot.rotation.x = 0.1;
+          leftLeg.hipPivot.rotation.x = -0.36;
+          leftLeg.kneePivot.rotation.x = -0.22;
+          rightLeg.hipPivot.rotation.x = 0.24;
+          rightLeg.kneePivot.rotation.x = -0.3;
+          rightArm.shoulderPivot.rotation.set(1.52, 0, 0.06);
+          rightArm.elbowPivot.rotation.x = 0.08;
+          leftArm.shoulderPivot.rotation.set(-0.22, 0, -0.32);
+          leftArm.elbowPivot.rotation.x = 0.3;
+        } else {
+          pelvisPivot.position.y = BASE_PELVIS_Y - 0.14 + breath * 0.025;
+          torsoPivot.rotation.x = -0.14;
+          headPivot.rotation.x = 0.06;
+          leftLeg.hipPivot.rotation.x = -0.16;
+          leftLeg.kneePivot.rotation.x = -0.24;
+          rightLeg.hipPivot.rotation.x = 0.28;
+          rightLeg.kneePivot.rotation.x = -0.38;
+          rightArm.shoulderPivot.rotation.set(0.75 + breath * 0.06, 0, 0.08);
+          rightArm.elbowPivot.rotation.x = 0.52;
+          leftArm.shoulderPivot.rotation.set(0.15, 0, -0.2);
+          leftArm.elbowPivot.rotation.x = 0.35;
+        }
+        return;
+      }
+      if (stance === "forehand") {
+        torsoPivot.rotation.z = -lean * 0.2;
+        if (beat === "reach") {
+          pelvisPivot.position.y = BASE_PELVIS_Y - lerp2(0.18, 0.32, s);
+          pelvisPivot.rotation.y = -lerp2(0.18, 0.35, s);
+          torsoPivot.rotation.y = -lerp2(0.12, 0.48, s);
+          torsoPivot.rotation.x = -lerp2(0.12, 0.2, s);
+          headPivot.rotation.y = lerp2(0.3, 0.78, s);
+          headPivot.rotation.x = 0.05;
+          leftLeg.hipPivot.rotation.set(0.36, 0, -0.12);
+          leftLeg.kneePivot.rotation.x = -0.68;
+          rightLeg.hipPivot.rotation.set(0.28, 0, 0.12);
+          rightLeg.kneePivot.rotation.x = -0.56;
+          rightArm.shoulderPivot.rotation.set(lerp2(-0.15, -0.62, s), 0, lerp2(0.55, 0.85, s));
+          rightArm.elbowPivot.rotation.x = lerp2(1.05, 0.8, s);
+          leftArm.shoulderPivot.rotation.set(0.55, 0, -0.38);
+          leftArm.elbowPivot.rotation.x = 0.65;
+        } else if (beat === "plant" || beat === "snap") {
+          pelvisPivot.position.y = BASE_PELVIS_Y - 0.28;
+          pelvisPivot.rotation.y = lerp2(-0.28, 0.18, s);
+          torsoPivot.rotation.y = lerp2(-0.32, 0.28, s);
+          torsoPivot.rotation.x = -0.18;
+          headPivot.rotation.y = lerp2(0.55, -0.4, s);
+          leftLeg.hipPivot.rotation.set(0.38, 0, -0.1);
+          leftLeg.kneePivot.rotation.x = -0.66;
+          rightLeg.hipPivot.rotation.set(0.2, 0, 0.1);
+          rightLeg.kneePivot.rotation.x = -0.44;
+          rightArm.shoulderPivot.rotation.set(lerp2(-0.2, 1.25, s), 0, lerp2(0.65, 0.35, s));
+          rightArm.elbowPivot.rotation.x = lerp2(1.1, 0.25, s);
+          leftArm.shoulderPivot.rotation.set(0.22, 0, -0.45);
+          leftArm.elbowPivot.rotation.x = 0.55;
+        } else if (beat === "follow") {
+          pelvisPivot.position.y = BASE_PELVIS_Y - 0.14;
+          pelvisPivot.rotation.y = 0.22;
+          torsoPivot.rotation.y = 0.48;
+          torsoPivot.rotation.x = -0.14;
+          headPivot.rotation.y = -0.66;
+          headPivot.rotation.x = 0.1;
+          leftLeg.hipPivot.rotation.set(0.22, 0, -0.08);
+          leftLeg.kneePivot.rotation.x = -0.36;
+          rightLeg.hipPivot.rotation.set(-0.34, 0, 0.08);
+          rightLeg.kneePivot.rotation.x = -0.48;
+          rightArm.shoulderPivot.rotation.set(1.55, 0, 0.25);
+          rightArm.elbowPivot.rotation.x = 0.18;
+          leftArm.shoulderPivot.rotation.set(-0.32, 0, -0.48);
+          leftArm.elbowPivot.rotation.x = 0.45;
+        } else {
+          pelvisPivot.position.y = BASE_PELVIS_Y - 0.14 + breath * 0.025;
+          pelvisPivot.rotation.y = -0.18;
+          torsoPivot.rotation.y = -0.1 + breath * 0.03;
+          torsoPivot.rotation.x = -0.1;
+          headPivot.rotation.y = 0.28;
+          headPivot.rotation.x = -0.03;
+          leftLeg.hipPivot.rotation.set(0.24, 0, -0.1);
+          leftLeg.kneePivot.rotation.x = -0.46;
+          rightLeg.hipPivot.rotation.set(0.2, 0, 0.1);
+          rightLeg.kneePivot.rotation.x = -0.4;
+          rightArm.shoulderPivot.rotation.set(0.18 + breath * 0.04, 0, 0.48);
+          rightArm.elbowPivot.rotation.set(1.22, -0.32, 0);
+          leftArm.shoulderPivot.rotation.set(0.42, 0, -0.32);
+          leftArm.elbowPivot.rotation.x = 0.62;
+        }
+        return;
+      }
+      torsoPivot.rotation.z = -lean * 0.22;
+      if (beat === "reach") {
+        pelvisPivot.position.y = BASE_PELVIS_Y - lerp2(0.18, 0.34, s);
+        pelvisPivot.rotation.y = lerp2(-0.55, -0.78, s);
+        torsoPivot.rotation.y = lerp2(-0.35, -1.25, s);
+        torsoPivot.rotation.x = lerp2(-0.12, -0.22, s);
+        headPivot.rotation.y = lerp2(0.85, 1.65, s);
+        headPivot.rotation.x = 0.02;
+        leftLeg.hipPivot.rotation.set(lerp2(0.32, 0.52, s), 0, -0.1);
+        leftLeg.kneePivot.rotation.x = -lerp2(0.62, 0.96, s);
+        rightLeg.hipPivot.rotation.set(lerp2(0.26, 0.44, s), 0, 0.1);
+        rightLeg.kneePivot.rotation.x = -lerp2(0.52, 0.84, s);
+        rightArm.shoulderPivot.rotation.set(-0.08, 0, lerp2(0.82, 1.46, s));
+        rightArm.elbowPivot.rotation.x = lerp2(0.42, 0.1, s);
+        leftArm.shoulderPivot.rotation.set(0.32, 0, -0.18);
+        leftArm.elbowPivot.rotation.x = 0.9;
+      } else if (beat === "plant") {
+        pelvisPivot.position.y = BASE_PELVIS_Y - 0.32;
+        pelvisPivot.rotation.y = lerp2(-0.72, -0.28, s);
+        torsoPivot.rotation.y = lerp2(-0.98, -0.42, s);
+        torsoPivot.rotation.x = -0.18;
+        headPivot.rotation.y = lerp2(1.38, 0.65, s);
+        leftLeg.hipPivot.rotation.set(0.46, 0, -0.12);
+        leftLeg.kneePivot.rotation.x = -0.84;
+        rightLeg.hipPivot.rotation.set(0.32, 0, 0.12);
+        rightLeg.kneePivot.rotation.x = -0.62;
+        rightArm.shoulderPivot.rotation.set(lerp2(0.35, 0.92, s), 0, lerp2(1.15, 0.58, s));
+        rightArm.elbowPivot.rotation.x = lerp2(0.65, 1.42, s);
+        leftArm.shoulderPivot.rotation.set(0.18, 0, -0.14);
+        leftArm.elbowPivot.rotation.x = 0.85;
+      } else if (beat === "snap") {
+        pelvisPivot.position.y = BASE_PELVIS_Y - 0.22;
+        pelvisPivot.rotation.y = lerp2(-0.24, 0.22, s);
+        torsoPivot.rotation.y = lerp2(-0.35, 0.46, s);
+        torsoPivot.rotation.x = -0.16;
+        headPivot.rotation.y = lerp2(0.52, -0.62, s);
+        headPivot.rotation.x = 0.08;
+        leftLeg.hipPivot.rotation.set(0.28, 0, -0.08);
+        leftLeg.kneePivot.rotation.x = -0.46;
+        rightLeg.hipPivot.rotation.set(0.12, 0, 0.08);
+        rightLeg.kneePivot.rotation.x = -0.34;
+        rightArm.shoulderPivot.rotation.set(lerp2(1.05, 1.48, s), 0, lerp2(0.55, 0.32, s));
+        rightArm.elbowPivot.rotation.x = lerp2(1.15, 0.14, s);
+        leftArm.shoulderPivot.rotation.set(-0.28, 0, -0.45);
+        leftArm.elbowPivot.rotation.x = 0.48;
+      } else if (beat === "follow") {
+        pelvisPivot.position.y = BASE_PELVIS_Y - 0.1;
+        pelvisPivot.rotation.y = 0.24;
+        torsoPivot.rotation.y = 0.85;
+        torsoPivot.rotation.x = -0.12;
+        headPivot.rotation.y = -1.02;
+        headPivot.rotation.x = 0.12;
+        leftLeg.hipPivot.rotation.set(0.2, 0, -0.06);
+        leftLeg.kneePivot.rotation.x = -0.28;
+        rightLeg.hipPivot.rotation.set(-0.44, 0, 0.08);
+        rightLeg.kneePivot.rotation.x = -0.56;
+        rightArm.shoulderPivot.rotation.set(1.75, 0, 0.46);
+        rightArm.elbowPivot.rotation.x = 0.22;
+        leftArm.shoulderPivot.rotation.set(-0.52, 0, -0.62);
+        leftArm.elbowPivot.rotation.x = 0.45;
+      } else {
+        pelvisPivot.position.y = BASE_PELVIS_Y - 0.12 + breath * 0.025;
+        pelvisPivot.rotation.y = -0.55;
+        torsoPivot.rotation.y = -0.12 + breath * 0.03;
+        torsoPivot.rotation.x = -0.1;
+        headPivot.rotation.y = 0.48 + 0.14;
+        headPivot.rotation.x = -0.03;
+        leftLeg.hipPivot.rotation.set(0.24, 0, -0.08);
+        leftLeg.kneePivot.rotation.x = -0.48;
+        rightLeg.hipPivot.rotation.set(0.2, 0, 0.08);
+        rightLeg.kneePivot.rotation.x = -0.4;
+        rightArm.shoulderPivot.rotation.set(0.56 + breath * 0.04, 0, 0.26);
+        rightArm.elbowPivot.rotation.set(1.12, 0.3, 0);
+        leftArm.shoulderPivot.rotation.set(0.18, 0, -0.22);
+        leftArm.elbowPivot.rotation.x = 0.46;
+      }
+    }
+    function update(actor = {}, { aimYaw = 0, nowMs = 0, hyzerDeg = 0, noseDeg = 0 } = {}) {
+      syncPalette(actor);
+      group.rotation.y = Number.isFinite(aimYaw) ? aimYaw : 0;
+      resetJoints();
+      const lean = clamp14(Number(actor?.lean) || 0, -1, 1);
+      if (isCompanion) {
+        applyCompanionPose(actor, nowMs, lean);
+      } else {
+        applyPlayerPose(actor, nowMs, lean, hyzerDeg, noseDeg);
+      }
+    }
+    function setVisible(v) {
+      group.visible = Boolean(v);
+    }
+    function dispose() {
+      for (const g of geometries) g.dispose();
+      for (const m of materials) m.dispose();
+      geometries.length = 0;
+      materials.length = 0;
+    }
+    return { group, update, setVisible, dispose };
+  }
+
   // src/gfx3d/entities.mjs
   var PHASE_COLORS = Object.freeze({
     turn: "#ffd24d",
@@ -73041,14 +74443,6 @@ void main() {
   var TMP_COL_BOT = new Color();
   var WHITE_COL = new Color("#ffffff");
   var DARK_COL = new Color("#0c1522");
-  var CHAR_SURF_W = 48;
-  var CHAR_SURF_H = 56;
-  var CHAR_FOOT_Y = 51;
-  var CHAR_PX_PER_FT = 7;
-  var CHAR_WORLD_W = CHAR_SURF_W / CHAR_PX_PER_FT;
-  var CHAR_WORLD_H = CHAR_SURF_H / CHAR_PX_PER_FT;
-  var CHAR_ANCHOR_V = (CHAR_SURF_H - CHAR_FOOT_Y) / CHAR_SURF_H;
-  var MAX_CHAR_CACHE = 48;
   function sampleGroundZ(world, hole3, x, y, fallback = 0) {
     if (typeof world?.terrain?.heightAt === "function") return world.terrain.heightAt(x, y);
     if (typeof hole3?.heightAt === "function") return hole3.heightAt(x, y);
@@ -73306,165 +74700,6 @@ void main() {
       }
     };
   }
-  function createCharacterTextureCache() {
-    const cache3 = /* @__PURE__ */ new Map();
-    const surfBlack = createSurface(CHAR_SURF_W, CHAR_SURF_H);
-    const surfWhite = createSurface(CHAR_SURF_W, CHAR_SURF_H);
-    const canUseCanvas = typeof document !== "undefined" && typeof document.createElement === "function";
-    function paletteKey(ch) {
-      return `${ch.hat?.kind || "n"}:${ch.top?.kind || "n"}:${ch.top?.c?.[0] || ""}:${ch.skin?.[0] || ""}:${ch.bottom?.kind || ""}`;
-    }
-    function getTexture(actor, isCompanion, nowMs) {
-      const ch = resolveHibitPalette(actor, isCompanion);
-      const stance = actor?.stance || "backhand";
-      const beat = actor?.beat || "idle";
-      const reaction = actor?.reaction || "nod";
-      const swingBucket = Number.isFinite(actor?.swingT) ? Math.round(clamp14(actor.swingT, 0, 1) * 10) : -1;
-      const walkBucket = Number.isFinite(actor?.walkT) ? Math.round((actor.walkT % 1 + 1) % 1 * 8) : -1;
-      const leanBucket = Math.round(clamp14(Number(actor?.lean) || 0, -1, 1) * 4);
-      const discColor = actor?.discColor || "#38bdf8";
-      const animStep = beat === "idle" || isCompanion ? Math.floor((nowMs || 0) / 180) & 15 : 0;
-      const quantizedMs = animStep * 180;
-      const key = `${isCompanion ? "C" : "G"}|${paletteKey(ch)}|${stance}|${beat}|${reaction}|${swingBucket}|${walkBucket}|${leanBucket}|${discColor}|${animStep}`;
-      const hit = cache3.get(key);
-      if (hit) {
-        cache3.delete(key);
-        cache3.set(key, hit);
-        return hit;
-      }
-      surfBlack.clear([0, 0, 0]);
-      surfWhite.clear([255, 255, 255]);
-      const opts = { isCompanion };
-      drawHibitCharacter(surfBlack, CHAR_SURF_W * 0.5, CHAR_FOOT_Y, CHAR_PX_PER_FT, ch, actor, quantizedMs, opts);
-      drawHibitCharacter(surfWhite, CHAR_SURF_W * 0.5, CHAR_FOOT_Y, CHAR_PX_PER_FT, ch, actor, quantizedMs, opts);
-      const bData = surfBlack.data;
-      const wData = surfWhite.data;
-      let tex;
-      if (canUseCanvas) {
-        const cv = document.createElement("canvas");
-        cv.width = CHAR_SURF_W;
-        cv.height = CHAR_SURF_H;
-        const ctx = cv.getContext("2d");
-        const img = ctx.createImageData(CHAR_SURF_W, CHAR_SURF_H);
-        const out = img.data;
-        for (let i = 0, j = 0, n = CHAR_SURF_W * CHAR_SURF_H; i < n; i += 1, j += 4) {
-          const s = i * 3;
-          const bR = bData[s], bG = bData[s + 1], bB = bData[s + 2];
-          const diff = (wData[s] - bR + (wData[s + 1] - bG) + (wData[s + 2] - bB)) / 3;
-          const alpha = 255 - Math.round(diff);
-          if (alpha < 155) {
-            out[j] = 0;
-            out[j + 1] = 0;
-            out[j + 2] = 0;
-            out[j + 3] = 0;
-          } else if (alpha >= 250) {
-            out[j] = bR;
-            out[j + 1] = bG;
-            out[j + 2] = bB;
-            out[j + 3] = 255;
-          } else {
-            const inv = 255 / alpha;
-            out[j] = Math.min(255, Math.round(bR * inv));
-            out[j + 1] = Math.min(255, Math.round(bG * inv));
-            out[j + 2] = Math.min(255, Math.round(bB * inv));
-            out[j + 3] = 255;
-          }
-        }
-        ctx.putImageData(img, 0, 0);
-        tex = new CanvasTexture(cv);
-        tex.flipY = true;
-      } else {
-        const rgba = new Uint8Array(CHAR_SURF_W * CHAR_SURF_H * 4);
-        for (let y = 0; y < CHAR_SURF_H; y += 1) {
-          const dstY = CHAR_SURF_H - 1 - y;
-          for (let x = 0; x < CHAR_SURF_W; x += 1) {
-            const s = (y * CHAR_SURF_W + x) * 3;
-            const j = (dstY * CHAR_SURF_W + x) * 4;
-            const bR = bData[s], bG = bData[s + 1], bB = bData[s + 2];
-            const diff = (wData[s] - bR + (wData[s + 1] - bG) + (wData[s + 2] - bB)) / 3;
-            const alpha = 255 - Math.round(diff);
-            if (alpha < 155) {
-              rgba[j] = 0;
-              rgba[j + 1] = 0;
-              rgba[j + 2] = 0;
-              rgba[j + 3] = 0;
-            } else if (alpha >= 250) {
-              rgba[j] = bR;
-              rgba[j + 1] = bG;
-              rgba[j + 2] = bB;
-              rgba[j + 3] = 255;
-            } else {
-              const inv = 255 / alpha;
-              rgba[j] = Math.min(255, Math.round(bR * inv));
-              rgba[j + 1] = Math.min(255, Math.round(bG * inv));
-              rgba[j + 2] = Math.min(255, Math.round(bB * inv));
-              rgba[j + 3] = 255;
-            }
-          }
-        }
-        tex = new DataTexture(rgba, CHAR_SURF_W, CHAR_SURF_H, RGBAFormat);
-        tex.flipY = false;
-      }
-      tex.colorSpace = SRGBColorSpace;
-      tex.minFilter = NearestFilter;
-      tex.magFilter = NearestFilter;
-      tex.generateMipmaps = false;
-      tex.needsUpdate = true;
-      if (cache3.size >= MAX_CHAR_CACHE) {
-        const oldestKey = cache3.keys().next().value;
-        const oldestTex = cache3.get(oldestKey);
-        cache3.delete(oldestKey);
-        oldestTex?.dispose();
-      }
-      cache3.set(key, tex);
-      return tex;
-    }
-    function dispose() {
-      for (const tex of cache3.values()) tex.dispose();
-      cache3.clear();
-    }
-    return { getTexture, dispose, get size() {
-      return cache3.size;
-    } };
-  }
-  function createCharacterBillboard() {
-    const mat = new SpriteMaterial({
-      transparent: true,
-      alphaTest: 0.5,
-      depthWrite: true,
-      fog: true
-    });
-    const sprite = new Sprite(mat);
-    sprite.center.set(0.5, CHAR_ANCHOR_V);
-    sprite.scale.set(CHAR_WORLD_W, CHAR_WORLD_H, 1);
-    sprite.visible = false;
-    const shadowGeo = new CircleGeometry(1, 16);
-    shadowGeo.rotateX(-Math.PI * 0.5);
-    const shadowMat = new MeshBasicMaterial({
-      color: "#0e2316",
-      transparent: true,
-      opacity: 0.42,
-      depthWrite: false
-    });
-    const shadow = new Mesh(shadowGeo, shadowMat);
-    shadow.scale.set(1.85, 1, 1.35);
-    shadow.renderOrder = 1;
-    shadow.visible = false;
-    return {
-      sprite,
-      mat,
-      shadow,
-      setVisible(v) {
-        sprite.visible = v;
-        shadow.visible = v;
-      },
-      dispose() {
-        mat.dispose();
-        shadowGeo.dispose();
-        shadowMat.dispose();
-      }
-    };
-  }
   function createDynamicEntities() {
     const group = new Group();
     group.name = "DynamicEntities";
@@ -73602,10 +74837,9 @@ void main() {
       group.add(smesh);
       sparkPool.push({ mesh: smesh, mat: smat });
     }
-    const charTexCache = createCharacterTextureCache();
-    const golferBoard = createCharacterBillboard();
-    const rivalBoard = createCharacterBillboard();
-    group.add(golferBoard.sprite, golferBoard.shadow, rivalBoard.sprite, rivalBoard.shadow);
+    const golfer3D = createGolfer3D({ isCompanion: false });
+    const rival3D = createGolfer3D({ isCompanion: true });
+    group.add(golfer3D.group, rival3D.group);
     function placeDisc(discSlot, {
       x,
       y,
@@ -74039,6 +75273,7 @@ void main() {
       const aLen = Math.hypot(adx, ady) || 1;
       const fwdX = adx / aLen, fwdY = ady / aLen;
       const rightX = fwdY, rightY = -fwdX;
+      const aimYaw = -Math.atan2(fwdX, fwdY);
       const isPuttView = lieKind === "putting" || ui.viewMode === "putting" || ui.cameraMode === "putt";
       if (lieKind !== "tee") {
         const mx = (anchor.x ?? 0) + rightX * -1.2 + fwdX * 2.2;
@@ -74089,17 +75324,16 @@ void main() {
       const [g3x, g3y, g3z] = toThree(gx, gy, gz);
       const gTooClose = cameraPos ? TMP_B.set(g3x, g3y + 3, g3z).distanceTo(cameraPos) < 4.8 : false;
       if (!gTooClose) {
-        const gTex = charTexCache.getTexture(golferActor, false, nowMs);
-        if (golferBoard.mat.map !== gTex) {
-          golferBoard.mat.map = gTex;
-          golferBoard.mat.needsUpdate = true;
-        }
-        golferBoard.sprite.position.set(g3x, g3y, g3z);
-        golferBoard.shadow.position.set(g3x, g3y + 0.06, g3z);
-        alignFlatObjectToSlope(golferBoard.shadow, gx, gy, world, hole3);
-        golferBoard.setVisible(true);
+        golfer3D.group.position.set(g3x, g3y, g3z);
+        golfer3D.update(golferActor, {
+          aimYaw,
+          nowMs,
+          hyzerDeg: ui.hyzerDeg ?? preview?.hyzerDeg ?? 0,
+          noseDeg: ui.noseDeg ?? preview?.noseDeg ?? 0
+        });
+        golfer3D.setVisible(true);
       } else {
-        golferBoard.setVisible(false);
+        golfer3D.setVisible(false);
       }
       const showRival = !hole3.isRange && Boolean(rivalState || ui.companionSprite);
       if (showRival) {
@@ -74129,20 +75363,17 @@ void main() {
             reaction: st.holed || rivalState?.holed ? "clap" : "nod",
             ...ui.companionSprite || {}
           };
-          const rTex = charTexCache.getTexture(rivalActor, true, nowMs);
-          if (rivalBoard.mat.map !== rTex) {
-            rivalBoard.mat.map = rTex;
-            rivalBoard.mat.needsUpdate = true;
-          }
-          rivalBoard.sprite.position.set(r3x, r3y, r3z);
-          rivalBoard.shadow.position.set(r3x, r3y + 0.06, r3z);
-          alignFlatObjectToSlope(rivalBoard.shadow, rx, ry, world, hole3);
-          rivalBoard.setVisible(true);
+          rival3D.group.position.set(r3x, r3y, r3z);
+          rival3D.update(rivalActor, {
+            aimYaw: aimYaw + 0.35,
+            nowMs
+          });
+          rival3D.setVisible(true);
         } else {
-          rivalBoard.setVisible(false);
+          rival3D.setVisible(false);
         }
       } else {
-        rivalBoard.setVisible(false);
+        rival3D.setVisible(false);
       }
     }
     function dispose() {
@@ -74180,9 +75411,8 @@ void main() {
       sweetMat.dispose();
       sparkGeo.dispose();
       sparkPool.forEach((s) => s.mat.dispose());
-      golferBoard.dispose();
-      rivalBoard.dispose();
-      charTexCache.dispose();
+      golfer3D.dispose();
+      rival3D.dispose();
     }
     return { group, sync, dispose };
   }
@@ -74563,9 +75793,12 @@ void main() {
       }
       disposeStaticHole();
       const dayOfYear = round?.dayOfYear ?? hole3?.dayOfYear;
-      const world = holeToWorld(hole3, dayOfYear != null ? { dayOfYear } : void 0);
+      const world = isWorldsParkHole(hole3) ? buildWorldsHoleWorld(hole3, dayOfYear != null ? { dayOfYear } : void 0) : holeToWorld(hole3, dayOfYear != null ? { dayOfYear } : void 0);
       const terrain = buildTerrainGroup(world);
       const flora = buildFloraAndPropsGroup(world);
+      if (world.activeHoleNumber) {
+        flora.setActiveBasket?.(world.activeHoleNumber);
+      }
       const sky = buildSkyAndHorizon(world.atmosphere);
       parkGroup.position.set(0, 0, 0);
       parkGroup.rotation.set(0, 0, 0);
@@ -79122,7 +80355,7 @@ three/build/three.module.js:
    *)
 */
 </script>
-<script>window.__BUILD__={"lane":"main","commit":"b0bb365","subject":"Sunlit 3D Hi-Bit renderer, single continuous McKinney Park map, and REC Disc-Whip career","branch":"main","time":"2026-12-07T19:20:19.116Z","dirty":true};</script>
+<script>window.__BUILD__={"lane":"main","commit":"690112f","subject":"Articulated 3D toon golfers, full PNW Worlds 3D forest/props, and zero pines at The REC","branch":"main","time":"2026-12-08T06:27:22.467Z","dirty":true};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.
