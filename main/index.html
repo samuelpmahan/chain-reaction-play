@@ -7769,7 +7769,7 @@ table.worlds-card tr.you-row td {
       rimColor: "#d9a91a",
       summary: "Deep 31 mm blunt rim. Floaty glide, forgiving nose-up cushion, generous Body English fuel, and pure Circle-2 putts."
     });
-    const midMold = { id: "workhorseMid5", label: "Hex-Mid 5", speed: 5, glide: 5, turn: -1, fade: 1.5 };
+    const midMold = { id: "workhorseMid5", label: "Workhorse 5", speed: 5, glide: 5, turn: -1, fade: 1.5 };
     const midPlastic = "premiumOpaque";
     const midRecord = Object.freeze({
       mold: midMold.id,
@@ -7781,8 +7781,8 @@ table.worlds-card tr.you-row td {
     });
     const workhorseMid = pcBuildBagDisc({
       id: "workhorse-mid-5",
-      name: "Hex-Mid 5",
-      shortLabel: "Hex-Mid 5",
+      name: "Workhorse 5",
+      shortLabel: "Workhorse 5",
       era: "1983",
       unlockedIn1975: false,
       mold: midMold,
@@ -10258,7 +10258,7 @@ table.worlds-card tr.you-row td {
       wing: { noseMm: 8, noseRadiusMm: 2.5, crown: 0.12, underMm: 0.08, beadMm: 0.4 }
     },
     "workhorse-mid-5": {
-      name: "Hex-Mid 5",
+      name: "Workhorse 5",
       stamp: [5, 5, -1, 1.5],
       kind: "mid",
       diameterMm: 217,
@@ -15843,7 +15843,7 @@ table.worlds-card tr.you-row td {
     Object.freeze({ id: "putter", label: "PUTTERS", one: "putter", level: 1, maxSpeed: 3, handMeDown: "catch-lid-1975" }),
     // A midrange can be thrown from the first day (`early`), with no penalty: one you win goes
     // straight in the bag (the Fir Line from the Cedar League is the first). The hand-me-down
-    // Hex-Mid comes after it, when the class opens at level 3.
+    // Workhorse 5 comes after it, when the class opens at level 3.
     Object.freeze({ id: "mid", label: "MIDRANGES", one: "midrange", level: 3, early: 1, maxSpeed: 5, handMeDown: "workhorse-mid-5" }),
     Object.freeze({ id: "fairway", label: "FAIRWAY DRIVERS", one: "fairway driver", level: 6, maxSpeed: 9, handMeDown: "pink-beveled-1983" }),
     Object.freeze({ id: "distance", label: "DISTANCE DRIVERS", one: "distance driver", level: 10, maxSpeed: Infinity, handMeDown: null })
@@ -15870,7 +15870,7 @@ table.worlds-card tr.you-row td {
   var notesKnown = (disc) => MECHANICS.notes ? +(((disc.belief?.glide || 0) + (disc.belief?.turn || 0) + (disc.belief?.fade || 0)) / 3).toFixed(3) : 1;
   var SAVE_VERSION = 1;
   function newRecCareerPlayer({ name = "Park Regular", tempo = "standard", seed = 1983 } = {}) {
-    const bag = ["longbow-3", "workhorse-mid-5"].map((id) => {
+    const bag = ["catch-lid-1975"].map((id) => {
       const d = makeDisc(id, seed);
       return { ...d, trust: 1, belief: { glide: 1, turn: 1, fade: 1, wind: 1 }, believed: d.effective };
     });
@@ -15922,7 +15922,9 @@ table.worlds-card tr.you-row td {
   function withCatalogueSpeeds(disc) {
     const now = makeDisc(disc?.id);
     if (!now) return disc;
-    return disc.maxSpeedMph === now.maxSpeedMph ? disc : { ...disc, maxSpeedMph: now.maxSpeedMph };
+    const sameSpeed = disc.maxSpeedMph === now.maxSpeedMph;
+    const sameName = disc.name === now.name && disc.shortLabel === now.shortLabel;
+    return sameSpeed && sameName ? disc : { ...disc, maxSpeedMph: now.maxSpeedMph, name: now.name, shortLabel: now.shortLabel };
   }
   function parsePlayer(text) {
     try {
@@ -16798,7 +16800,7 @@ table.worlds-card tr.you-row td {
         patches: { skipZones: [[[-5, 145], [24, 145], [26, 258], [-6, 258]]] },
         trees: [{ species: "oak", x: -25, y: 215 }, { species: "oak", x: 26, y: 274 }, { species: "pine", x: -20, y: 298 }],
         ribbons: [{ kind: "phil", dashed: true, color: "#e2e8f0", points: gsSCurve({ xTurn: 8, xEnd: -5, carry: 214, apex: 22, steps: 18 }) }, { kind: "live", color: "#ffd15c", points: main.slice(0, 15) }],
-        discs: [{ ...main[14], bankDeg: -8, color: "#5ce0b8", label: "HEX-MID 5" }],
+        discs: [{ ...main[14], bankDeg: -8, color: "#5ce0b8", label: "WORKHORSE 5" }],
         telemetry: { holeLabel: "H1 \xB7 STROKE 2", distFt: 123, speedMph: 44, spinRpm: 940, carryFt: 119, apexFt: 15, phase: "cruise" }
       };
     },
@@ -22010,45 +22012,45 @@ table.worlds-card tr.you-row td {
       course: "the-rec",
       region: "tx",
       name: "The REC Casual 9",
-      blurb: "Open Texas park opener. Attack #1, #3, #4, #6 & #8 with Putter + Mid; play #7 for par.",
+      blurb: "Start with just a Classic Lid. Hyzer-flip #1, #3, #4 & #6 and scramble par on the rest.",
       holes: HOLES_9,
       windMph: [1, 3],
       windFromDeg: 180,
       requires: null,
       rival: { id: "benny-park", name: "Benny Park", title: "shoots around +3 at the park", perHole: 0.36, swing: 0.65 },
       xpWin: 80,
-      prize: "flipjack-7",
-      prizeBlurb: "Flipjack 7 (7 | 6 | -3 | 1) \u2014 effortless hyzer-flip fairway"
+      prize: "doorstop-4",
+      prizeBlurb: "Doorstop 4 (4 | 3 | 0 | 3) \u2014 overstable approach that flexes +20 ft past the Lid"
     }),
     Object.freeze({
       id: "rec-park-challenge",
       course: "the-rec",
       region: "tx",
       name: "The REC Park Challenge",
-      blurb: "Bring your new Flipjack 7 for #2, #8 & uphill #9 \u2014 win an overstable Zone.",
+      blurb: "Flex your new Doorstop 4 around #2, #4 & uphill #9 to earn a true 5-speed midrange.",
       holes: HOLES_9,
       windMph: [2, 5],
       windFromDeg: 195,
       requires: "rec-casual-9",
       rival: { id: "margo-cruz", name: "Margo Cruz", title: "steady even-par park regular", perHole: 0.02, swing: 0.55 },
       xpWin: 110,
-      prize: "doorstop-4",
-      prizeBlurb: "Doorstop 4 (4 | 3 | 0 | 3) \u2014 crisp overstable Zone approach"
+      prize: "workhorse-mid-5",
+      prizeBlurb: "Workhorse 5 (5 | 5 | -1 | 1.5) \u2014 laser-straight neutral midrange"
     }),
     Object.freeze({
       id: "rec-club-open",
       course: "the-rec",
       region: "tx",
       name: "The REC Club Open",
-      blurb: "Park championship against the local champ. Birdie the short holes and tame #7.",
+      blurb: "Bring your Workhorse 5 to take down the local mini champ and unlock a fairway driver.",
       holes: HOLES_9,
       windMph: [3, 7],
       windFromDeg: 210,
       requires: "rec-park-challenge",
       rival: { id: "devon-garza", name: "Devon Garza", title: "holds the park mini record (~-2)", perHole: -0.22, swing: 0.55 },
       xpWin: 150,
-      prize: "ridge-runner-7",
-      prizeBlurb: "Ridge Runner 7 (7 | 5 | -1 | 2) \u2014 laser control fairway"
+      prize: "flipjack-7",
+      prizeBlurb: "Flipjack 7 (7 | 6 | -3 | 1) \u2014 effortless hyzer-flip fairway driver"
     })
   ]);
   var THE_REC_COURSE = Object.freeze({
@@ -22104,7 +22106,7 @@ table.worlds-card tr.you-row td {
       <h2>THE REC CAREER &middot; McKINNEY TX</h2>
       <span class="sub">RATING <b>${rating}</b> &middot; LV ${player.level} (${pct2}% XP) &middot; ${player.rounds || 0} RD${(player.rounds || 0) === 1 ? "" : "S"} &middot; <button type="button" class="chip-btn" data-act="rec-reset" title="Wipe REC career save and start fresh at Level 1">START FRESH</button> <button type="button" class="chip-btn" data-act="title">TITLE</button></span>
     </div>
-    <p>Start with Putter + Mid on an open 9-hole park with <b>Disc-Whip Pull &amp; Snap</b> (hold SPACE to pull power, release, tap at the golden hit point \u2014 zero RNG on pure). Win events to unlock new discs &amp; level your arm.</p>
+    <p>Start with just a <b>Classic Lid</b> on an open 9-hole park with <b>Disc-Whip Pull &amp; Snap</b> (hold SPACE to pull power, release, tap at the golden hit point \u2014 zero RNG on pure). Win events to unlock Doorstop 4, Workhorse 5 &amp; Flipjack 7 as you level your arm.</p>
     <div class="cols">
       <div class="col">
         <h3>YOUR PRO ${player.points > 0 ? `<span class="tag gold">${player.points} PT${player.points === 1 ? "" : "S"} TO SPEND</span>` : ""}</h3>
@@ -79208,7 +79210,7 @@ void main() {
   // src/game/main.mjs
   var DEMO_ONLY = typeof __DEMO_ONLY__ !== "undefined" && __DEMO_ONLY__;
   var SAVE_KEY = "chain-reaction.midwest.v1";
-  var REC_SAVE_KEY = "chain-reaction.rec-career.v2";
+  var REC_SAVE_KEY = "chain-reaction.rec-career.v3";
   var $ = (id) => document.getElementById(id);
   function loadRecCareer() {
     try {
@@ -81065,7 +81067,7 @@ three/build/three.module.js:
    *)
 */
 </script>
-<script>window.__BUILD__={"lane":"main","commit":"bbde48a","subject":"Unify REC links, tree-safe aim, and mobile cubic precision pad","branch":"main","time":"2026-12-09T00:34:38.555Z","dirty":true};</script>
+<script>window.__BUILD__={"lane":"main","commit":"03cf1bd","subject":"REC career starts with Classic Lid -> Doorstop 4 -> Workhorse 5 -> Flipjack 7","branch":"main","time":"2026-12-09T00:56:45.583Z","dirty":true};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.
