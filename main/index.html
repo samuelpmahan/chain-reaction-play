@@ -23792,11 +23792,11 @@ table.worlds-card tr.you-row td {
     provenance: bundle_default3.provenance,
     wind: { mph: 6, fromDeg: 180 },
     noOb: true,
-    character: true,
+    character: false,
     alignTreetops: false,
     detectUtilities: false,
     proceduralLandmarks: false,
-    forest: { species: { txoak: 1 }, maple: false, clearHalfFt: 11, realInLane: { surgical: true, teeFt: 14, padHalfFt: 6, basketRadiusFt: 6 } },
+    forest: { species: { txoak: 1 }, maple: false, clearHalfFt: 13 },
     extra: { seatacStudy: false, photoStudy: false },
     elevation: unpackGrid(ELEVATION3),
     cover: unpackGrid(COVER3),
@@ -23815,6 +23815,8 @@ table.worlds-card tr.you-row td {
         tees: { main: tee },
         pins: Object.fromEntries(Object.entries(h.pins).map(([k, p]) => [k, p.slice(0, 2)])),
         fairway: { line: h.line.map((p) => p.slice(0, 2)), halfWidthFt: h.widthFt / 2, pastBasketFt: 35 },
+        // No PNW blackberry bramble boxes across North Texas wooded trails
+        rough: [],
         // One continuous mowed Texas park + creekside corridor
         ground: [
           { kind: "around", marginFt: 260, shade: 12 },
@@ -25078,6 +25080,74 @@ table.worlds-card tr.you-row td {
       atmosphere: buildNorthTexasAtmosphere(doy, phenology)
     };
   }
+  function distToSegment2D(px, py, ax, ay, bx, by) {
+    const dx = bx - ax, dy = by - ay;
+    const len2 = dx * dx + dy * dy;
+    if (len2 < 1e-6) return Math.hypot(px - ax, py - ay);
+    const t = clamp14(((px - ax) * dx + (py - ay) * dy) / len2, 0, 1);
+    return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+  }
+  function inDashClearLane(x, y, parkHoles, holeFrames) {
+    for (const h of parkHoles) {
+      if (Math.hypot(x - h.tee.x, y - h.tee.y) < 15 || Math.hypot(x - h.pin.x, y - h.pin.y) < 11) return true;
+      const [hx, hy] = holeFrames.get(h.number).toHole([x, y]);
+      if (Math.abs(hx) <= 9.5 && hy >= -8 && hy <= 22) return true;
+      if (h.number === 1 && Math.abs(hx) <= 13 && hy >= -8 && hy <= h.lengthFt + 10) return true;
+      const pts = h.route || [];
+      for (let i = 0; i < pts.length - 1; i += 1) {
+        if (distToSegment2D(x, y, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]) < 12.2) return true;
+      }
+    }
+    return false;
+  }
+  var DASH_H1_TUNNEL_TREES = Object.freeze([
+    // Left wall (crowding left edge of dirt chute from y=16 to y=230)
+    [-15, 16, 28, 10, 0.55, "txoak"],
+    [-24, 22, 34, 13, 0.72, "txoak"],
+    [-17, 36, 26, 10, 0.5, "txoak"],
+    [-28, 42, 36, 14, 0.78, "txoak"],
+    [-16, 56, 30, 11, 0.58, "txoak"],
+    [-26, 66, 35, 13, 0.72, "txoak"],
+    [-18, 82, 32, 11, 0.62, "txoak"],
+    [-30, 92, 38, 14, 0.8, "txoak"],
+    [-17, 108, 28, 10, 0.55, "txoak"],
+    [-28, 122, 34, 13, 0.7, "txoak"],
+    [-19, 138, 30, 11, 0.6, "txoak"],
+    [-32, 152, 36, 14, 0.75, "txoak"],
+    [-22, 174, 28, 11, 0.58, "txoak"],
+    [-34, 196, 34, 13, 0.72, "txoak"],
+    [-26, 224, 30, 11, 0.62, "txoak"],
+    [-20, 48, 11, 6, 0.35, "txscrub"],
+    [-24, 104, 12, 6.5, 0.35, "txscrub"],
+    [-28, 168, 13, 7, 0.38, "txscrub"],
+    // Right wall (crowding right edge of chute from y=16 to y=215 + dark Ashe juniper/cedar behind)
+    [16, 16, 30, 11, 0.58, "txoak"],
+    [26, 24, 36, 14, 0.75, "txoak"],
+    [18, 38, 27, 10, 0.52, "txoak"],
+    [30, 46, 34, 13, 0.7, "txoak"],
+    [19, 60, 29, 11, 0.56, "txoak"],
+    [32, 72, 36, 14, 0.76, "txoak"],
+    [18, 88, 31, 11, 0.6, "txoak"],
+    [31, 100, 35, 13, 0.72, "txoak"],
+    [20, 118, 33, 12, 0.64, "txoak"],
+    [34, 134, 32, 12, 0.66, "txoak"],
+    [23, 152, 28, 11, 0.56, "txoak"],
+    [38, 168, 30, 12, 0.62, "txoak"],
+    [28, 194, 26, 10, 0.54, "txoak"],
+    [24, 52, 11, 6, 0.35, "txscrub"],
+    [28, 112, 12, 6.5, 0.36, "txscrub"],
+    [32, 164, 18, 9, 0.45, "txscrub"],
+    [42, 184, 20, 10, 0.48, "txscrub"],
+    // Ridge crest & dark Eastern Red Cedar backdrop behind the green (visible dead-center-back in photo)
+    [-6, 292, 22, 11, 0.55, "txscrub"],
+    [6, 306, 20, 10, 0.5, "txscrub"],
+    [-24, 288, 30, 12, 0.66, "txoak"],
+    [-38, 278, 32, 13, 0.7, "txoak"],
+    [18, 296, 28, 11, 0.62, "txoak"],
+    [34, 286, 30, 12, 0.65, "txoak"],
+    [-12, 324, 34, 13, 0.72, "txoak"],
+    [10, 330, 32, 13, 0.7, "txoak"]
+  ]);
   function buildDashParkWorld({ dayOfYear = DEFAULT_DAY_OF_YEAR } = {}) {
     const doy = normalizeDayOfYear(dayOfYear);
     const phenology = evaluatePhenology("north-texas", doy);
@@ -25146,21 +25216,38 @@ table.worlds-card tr.you-row td {
     }
     const merged = [];
     for (const c of holeTreeCandidates) {
-      if (merged.some((m) => Math.hypot(m.x - c.x, m.y - c.y) <= 3)) continue;
+      if (inDashClearLane(c.x, c.y, parkHoles, holeFrames)) continue;
+      if (merged.some((m) => Math.hypot(m.x - c.x, m.y - c.y) <= 3.5)) continue;
       const inst = makeInstance({ ...c, heightAt: heightAt3 });
       if (inst) merged.push(inst);
     }
+    const h1Frame = holeFrames.get(1);
+    if (h1Frame) {
+      for (let i = 0; i < DASH_H1_TUNNEL_TREES.length; i += 1) {
+        const [hx, hy, hFt, radFt, trFt, sp] = DASH_H1_TUNNEL_TREES[i];
+        const [cx, cy] = h1Frame.toCourse([hx, hy]);
+        if (merged.some((m) => Math.hypot(m.x - cx, m.y - cy) <= 4)) continue;
+        const inst = makeInstance({
+          id: `dash-h1-wall-${i}`,
+          species: sp,
+          x: cx,
+          y: cy,
+          heightAt: heightAt3,
+          heightFt: hFt,
+          radiusFt: radFt,
+          trunkRadiusFt: trFt,
+          canopyBaseZFt: sp === "txscrub" ? 1.4 : Math.max(5.5, hFt * 0.24)
+        });
+        if (inst) merged.push(inst);
+      }
+    }
     const { stems } = courseForest(DASHS_TRACK, (p) => p);
-    const appendBgTree = (id, x, y, hFt, crownRadiusFt, trunkRadiusFt, species, crown) => {
+    const appendBgTree = (id, x, y, hFt, crownRadiusFt, trunkRadiusFt, species, crown, minSpaceFt = 5.5) => {
       if (!Number.isFinite(x) || !Number.isFinite(y) || hFt < 7) return;
       if (x < DASH_BOUNDS.minX - 180 || x > DASH_BOUNDS.maxX + 180 || y < DASH_BOUNDS.minY - 180 || y > DASH_BOUNDS.maxY + 180) return;
-      for (const h of parkHoles) {
-        if (Math.hypot(x - h.tee.x, y - h.tee.y) < 16 || Math.hypot(x - h.pin.x, y - h.pin.y) < 11) return;
-        const [hx, hy] = holeFrames.get(h.number).toHole([x, y]);
-        if (Math.abs(hx) <= 8 && hy >= -8 && hy <= 18) return;
-      }
-      if (merged.some((m) => Math.hypot(m.x - x, m.y - y) <= 4.5)) return;
-      const isScrub = hFt < 15;
+      if (inDashClearLane(x, y, parkHoles, holeFrames)) return;
+      if (merged.some((m) => Math.hypot(m.x - x, m.y - y) <= minSpaceFt)) return;
+      const isScrub = species === "txscrub" || hFt < 15;
       const inst = makeInstance({
         id,
         species: isScrub ? "txscrub" : species || "txoak",
@@ -25168,8 +25255,8 @@ table.worlds-card tr.you-row td {
         y,
         heightAt: heightAt3,
         heightFt: hFt,
-        radiusFt: crownRadiusFt || (isScrub ? Math.max(4, hFt * 0.42) : Math.max(9, Math.min(20, hFt * 0.36))),
-        trunkRadiusFt: trunkRadiusFt || (isScrub ? 0.35 : Math.max(0.65, Math.min(1.45, hFt * 0.028))),
+        radiusFt: crownRadiusFt || (isScrub ? Math.max(4.5, hFt * 0.44) : Math.max(8.5, Math.min(18, hFt * 0.34))),
+        trunkRadiusFt: trunkRadiusFt || (isScrub ? 0.35 : Math.max(0.52, Math.min(1.3, hFt * 0.024))),
         crown
       });
       if (inst) merged.push(inst);
@@ -25182,6 +25269,24 @@ table.worlds-card tr.you-row td {
     const tops = Array.isArray(DASHS_TRACK.treetops) ? DASHS_TRACK.treetops : [];
     for (let i = 0; i + 4 < tops.length; i += 5) {
       appendBgTree(`dash-lidar-${i / 5}`, Number(tops[i]), Number(tops[i + 1]), Number(tops[i + 2]), Number(tops[i + 3]), null, "txoak", null);
+    }
+    const canGrid = grid(DASHS_TRACK.canopy);
+    const covGrid = grid(DASHS_TRACK.cover);
+    const fillStep = 17;
+    let fillIdx = 0;
+    for (let gy = DASH_BOUNDS.minY - 60; gy <= DASH_BOUNDS.maxY + 40; gy += fillStep) {
+      for (let gx = DASH_BOUNDS.minX - 60; gx <= DASH_BOUNDS.maxX + 60; gx += fillStep) {
+        const seed = hashInt(gx * 37 + gy * 73 + 911);
+        const jx = ((seed & 255) / 255 - 0.5) * 11;
+        const jy = ((seed >> 8 & 255) / 255 - 0.5) * 11;
+        const x = gx + jx, y = gy + jy;
+        const chm = canGrid.sample(x, y) || 0;
+        const cov = covGrid.sample(x, y) || 0;
+        if (chm < 9 && cov < 0.65) continue;
+        const hFt = chm >= 9 ? Math.max(12, Math.min(44, chm * (0.85 + (seed >> 16 & 63) / 63 * 0.25))) : 16 + (seed >> 16 & 15);
+        const sp = hFt < 16 || (seed >> 22 & 7) === 0 ? "txscrub" : "txoak";
+        appendBgTree(`dash-chm-${fillIdx++}`, x, y, hFt, null, null, sp, null, 11.5);
+      }
     }
     const instances = merged.map(({ _hasPhotoLean, ...rest }) => rest);
     const baskets = parkHoles.map((h) => ({ holeNumber: h.number, x: h.pin.x, y: h.pin.y, z: h.pin.z, kind: "basket" }));
@@ -25354,6 +25459,7 @@ table.worlds-card tr.you-row td {
     for (let i = 0; i < activeRaw.length; i += 1) {
       const t = activeRaw[i];
       if (!t || !Number.isFinite(t.x) || !Number.isFinite(t.y)) continue;
+      if (pId === "dashs-track" && holeNum === 1 && Math.abs(t.x) <= 13 && t.y >= -6 && t.y <= xf.hole.lengthFt + 8) continue;
       const rawSp = String(t.species || "txoak").toLowerCase();
       if (rawSp === "fern") continue;
       let sp = rawSp;
@@ -25420,6 +25526,39 @@ table.worlds-card tr.you-row td {
     if (pId === "dashs-track") {
       emitRibbonQuads(DASH_CREEK_LINE, 15, 34, 23, "tx-limestone", 0.01);
       emitRibbonQuads(DASH_CREEK_LINE, 8.5, 34, 22, "tx-creek", 0.03);
+      for (const ph of park.parkHoles || []) {
+        if (ph.number === 1) {
+          const h1f = parkToHoleTransform(park, 1);
+          const h1Trail = [
+            h1f.holeToPark2D(0, -4),
+            h1f.holeToPark2D(-1, 30),
+            h1f.holeToPark2D(-2, 75),
+            h1f.holeToPark2D(-1, 130),
+            h1f.holeToPark2D(0, 175),
+            h1f.holeToPark2D(0, 205)
+          ];
+          emitRibbonQuads(h1Trail, 10.5, 22, 18, "tx-dirt", 0.015);
+          const h1Trickle = [
+            h1f.holeToPark2D(-22, 23),
+            h1f.holeToPark2D(-8, 21),
+            h1f.holeToPark2D(4, 19.5),
+            h1f.holeToPark2D(22, 18)
+          ];
+          emitRibbonQuads(h1Trickle, 2.1, 12, 22, "tx-creek", 0.035);
+          const stones = [[-8.2, 21.8, 1.5], [-6.2, 21.3, 1.4], [-4.3, 21, 1.3], [-2.5, 20.6, 1.2], [-0.8, 20.4, 1.1]];
+          for (const [sx, sy, sr] of stones) {
+            const sq = [
+              h1f.holeToPark2D(sx - sr, sy - sr * 0.7),
+              h1f.holeToPark2D(sx + sr, sy - sr * 0.6),
+              h1f.holeToPark2D(sx + sr * 0.9, sy + sr * 0.7),
+              h1f.holeToPark2D(sx - sr * 0.9, sy + sr * 0.65)
+            ];
+            floorGround.push({ poly: sq.map(([cx, cy]) => mapPt3D(cx, cy, 0.055)), shade: 23, hibitKind: "tx-stone", raised: true });
+          }
+        } else if (ph.number <= 9 && ph.route?.length >= 2) {
+          emitRibbonQuads(ph.route, 6.2, 28, 18, "tx-dirt", 0.012);
+        }
+      }
     } else {
       emitRibbonQuads(US75_WEST_ROAD2, 16, 36, 22, "tx-asphalt", 0.02);
       emitRibbonQuads(PARK_SIDEWALK_MAIN2, 3.8, 22, 23, "tx-concrete", 0.04);
@@ -34811,6 +34950,15 @@ table.worlds-card tr.you-row td {
     if (ring3.hibitKind === "tx-creek") {
       surf.poly(poly2, fog("#3b7a91"), 0.96);
       surf.strokePoly(poly2, fog("#7cb8c9"), 1, 0.65);
+      return;
+    }
+    if (ring3.hibitKind === "tx-dirt") {
+      surf.poly(poly2, fog("#8a6b48"), 0.78);
+      return;
+    }
+    if (ring3.hibitKind === "tx-stone") {
+      surf.poly(poly2, fog("#c9c0aa"), 0.98);
+      surf.strokePoly(poly2, fog("#696154"), 1, 0.78);
       return;
     }
     if (ring3.hibitKind === "needle-apron") {
@@ -77687,7 +77835,10 @@ void main() {
     ctx.fillStyle = "#253f1f";
     ctx.fillRect(0, 0, w, h);
     const lawnPoly = parkWorld.terrain.fairwayOutline;
-    if (lawnPoly?.length >= 3) {
+    if (park.parkId === "dashs-track") {
+      ctx.fillStyle = "#4a6e2f";
+      ctx.fillRect(0, 0, w, h);
+    } else if (lawnPoly?.length >= 3) {
       path(ctx, lawnPoly, toPark);
       ctx.closePath();
       ctx.fillStyle = "#4a6e2f";
@@ -82035,7 +82186,7 @@ three/build/three.module.js:
    *)
 */
 </script>
-<script>window.__BUILD__={"lane":"main","commit":"ba9cf85","subject":"Elevate Dash's Track to unified 18-hole B.F. Phillips continuous park + fix 7-disc plan bar","branch":"main","time":"2026-12-09T06:49:22.920Z","dirty":true};</script>
+<script>window.__BUILD__={"lane":"main","commit":"129f21d","subject":"Match Dash's Track wooded chutes & Hole 1 photo (kill brambles, dense CHM woods, dirt trail & stepping-stone trickle)","branch":"main","time":"2026-12-09T07:09:12.846Z","dirty":true};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.
