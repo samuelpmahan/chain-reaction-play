@@ -320,7 +320,7 @@ html[data-layout=wide] {
 #screen.phone #quick-btns {
   display: contents;
 }
-#screen.phone :is(#quit-btn, #style-btn, #sfx-btn) {
+#screen.phone :is(#quit-btn, #style-btn, #sfx-btn, #whip-btn) {
   position: static;
 }
 #screen.phone #more-levels {
@@ -571,16 +571,16 @@ html[data-layout=wide] {
   --R: calc(8px + env(safe-area-inset-right));
   --T: calc(8px + env(safe-area-inset-top));
   --B: calc(12px + env(safe-area-inset-bottom));
-  --go: 100px;
+  --go: 94px;
 }
-#screen.phone :is(#top-row, #side-plate, #side-col, #plan-bar, #plan-controls, #mode-ctls, #shape-ctls, #putt-bar) {
+#screen.phone :is(#top-row, #side-plate, #side-head, #side-col, #plan-bar, #plan-controls, #mode-ctls, #shape-ctls, #putt-bar) {
   display: contents;
 }
 #screen.phone :is(#score-line, #map-legend, #hint-line, #plan-readout, #tempo-ctl, #line-ctl, #look-ctl, #angle-ctl, #height-ctl, #power-ctl, #putt-tempo-ctl, #stroke-line, #disc-line, #air-btn) {
   display: none;
 }
 #screen.phone #hud > *,
-#screen.phone :is(#top-row, #side-plate, #plan-bar, #plan-controls, #mode-ctls, #shape-ctls, #putt-bar) > * {
+#screen.phone :is(#top-row, #side-plate, #side-head, #plan-bar, #plan-controls, #mode-ctls, #shape-ctls, #putt-bar) > * {
   position: absolute;
 }
 #screen.phone #mode-ctls:not(:has(> .ctl:not([hidden]))) {
@@ -668,7 +668,7 @@ html[data-layout=wide] {
   right: var(--R);
   top: calc(var(--T) + 52px);
 }
-#screen.phone #hud:has(#more[data-open=true]) :is(#hole-plate, #foot, #practice-strip, #map-touch, #minimap, #look-chip, #line-chip, #grip-ctl, #shot-mode-ctl, #putt-mode-ctl, #aim-ctl, #nose-ctl, #putt-aim-ctl, #replay-bar) {
+#screen.phone #hud:has(#more[data-open=true]) :is(#hole-plate, #foot, #practice-strip, #map-touch, #minimap, #map-mode-btn, #look-chip, #line-chip, #grip-ctl, #shot-mode-ctl, #putt-mode-ctl, #aim-ctl, #nose-ctl, #putt-aim-ctl, #replay-bar) {
   visibility: hidden;
 }
 #screen.phone :is(#minimap, #map-touch) {
@@ -763,10 +763,26 @@ html[data-layout=wide] {
 #screen.phone[data-map=open] :is(#look-chip, #line-chip, #grip-ctl, #shot-mode-ctl, #putt-mode-ctl, #aim-ctl, #nose-ctl, #hole-plate, #foot, #practice-strip, #replay-bar) {
   visibility: hidden;
 }
-#screen.phone :is(#look-chip, #line-chip, #grip-ctl, #step-ctl, #shot-mode-ctl) {
+#screen.phone :is(#map-mode-btn, #look-chip, #line-chip, #grip-ctl, #step-ctl, #shot-mode-ctl) {
   right: var(--R);
   width: 82px;
   z-index: 3;
+}
+#screen.phone #map-mode-btn {
+  top: calc(var(--T) + 208px);
+  font-size: var(--t-tiny);
+  padding: 4px 6px;
+}
+#screen.phone #map-mode-btn[hidden] {
+  display: none;
+}
+#screen.phone[data-map=open] #map-mode-btn {
+  left: calc(var(--L) + 6px);
+  right: auto;
+  top: calc(var(--T) + 58px);
+  width: auto;
+  min-width: 72px;
+  z-index: 26;
 }
 #screen.phone :is(#look-chip, #line-chip) {
   padding: 0 4px;
@@ -782,6 +798,9 @@ html[data-layout=wide] {
 #screen.phone #look-chip {
   top: calc(var(--T) + 208px);
 }
+#screen.phone #hud:has(#map-mode-btn:not([hidden])) #look-chip {
+  top: calc(var(--T) + 258px);
+}
 #screen.phone #look-chip[aria-pressed=true],
 #screen.phone #look-chip[aria-pressed=true] b {
   border-color: var(--gold);
@@ -790,6 +809,9 @@ html[data-layout=wide] {
 #screen.phone #grip-ctl {
   top: calc(var(--T) + 258px);
   min-height: 47px;
+}
+#screen.phone #hud:has(#map-mode-btn:not([hidden])) #grip-ctl {
+  top: calc(var(--T) + 308px);
 }
 #screen.phone :is(#grip-ctl, #step-ctl, #shot-mode-ctl, #putt-mode-ctl) button {
   background: none;
@@ -800,6 +822,9 @@ html[data-layout=wide] {
 #screen.phone #line-chip {
   top: calc(var(--T) + 311px);
 }
+#screen.phone #hud:has(#map-mode-btn:not([hidden])) #line-chip {
+  top: calc(var(--T) + 361px);
+}
 #screen.phone #step-ctl {
   top: calc(var(--T) + 362px);
   min-height: 47px;
@@ -807,12 +832,18 @@ html[data-layout=wide] {
 #screen.phone #hud:has(#line-chip[hidden]) #step-ctl {
   top: calc(var(--T) + 311px);
 }
+#screen.phone #hud:has(#map-mode-btn:not([hidden])):has(#line-chip[hidden]) #step-ctl {
+  top: calc(var(--T) + 361px);
+}
 #screen.phone #shot-mode-ctl {
   top: calc(var(--T) + 311px);
   min-height: 47px;
 }
 #screen.phone #hud:has(#line-chip:not([hidden])) #shot-mode-ctl {
   top: calc(var(--T) + 362px);
+}
+#screen.phone #hud:has(#map-mode-btn:not([hidden])) #shot-mode-ctl {
+  top: calc(var(--T) + 361px);
 }
 #screen.phone #putt-mode-ctl {
   right: var(--R);
@@ -823,7 +854,7 @@ html[data-layout=wide] {
 }
 #screen.phone :is(#aim-ctl, #putt-aim-ctl) {
   left: 50%;
-  top: calc(100% - var(--B) - 166px);
+  top: calc(100% - var(--B) - 184px);
   transform: translateX(-50%);
   width: max-content;
   z-index: 3;
@@ -836,7 +867,8 @@ html[data-layout=wide] {
 #screen[data-layout=tall] #aim-ctl {
   left: auto;
   right: var(--R);
-  top: calc(100% - var(--B) - 246px);
+  top: auto;
+  bottom: calc(var(--B) + 236px);
   transform: none;
 }
 #screen.phone :is(#aim-ctl, #putt-aim-ctl) .ctl-label {
@@ -866,7 +898,8 @@ html[data-layout=wide] {
 #screen.phone #nose-ctl,
 #screen[data-layout=tall] #nose-ctl {
   left: var(--L);
-  top: calc(100% - var(--B) - 246px);
+  top: auto;
+  bottom: calc(var(--B) + 236px);
   width: 174px;
   min-height: 44px;
   z-index: 3;
@@ -887,7 +920,7 @@ html[data-layout=wide] {
 #screen.phone #plan-lands {
   left: var(--L);
   right: var(--R);
-  bottom: calc(var(--B) + 164px);
+  bottom: calc(var(--B) + 182px);
   min-height: 26px;
   z-index: 3;
   display: flex;
@@ -929,14 +962,14 @@ html[data-layout=wide] {
 #screen.phone #shape-pad {
   left: var(--L);
   bottom: var(--B);
-  width: 150px;
-  height: 156px;
+  width: 182px;
+  height: 174px;
   z-index: 3;
   background: var(--plate);
   border: 1.5px solid var(--rule);
 }
 #screen.phone #shape-pad .cap {
-  height: 24px;
+  height: 26px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -944,13 +977,14 @@ html[data-layout=wide] {
   font-size: var(--t-tiny);
   font-weight: 700;
   border-bottom: 1.5px solid var(--rule);
+  cursor: pointer;
 }
 #screen.phone #shape-pad .cap b {
   color: var(--gold);
 }
 #screen.phone #pad {
   position: relative;
-  height: calc(100% - 24px);
+  height: calc(100% - 26px);
   touch-action: none;
   cursor: grab;
 }
@@ -1005,22 +1039,22 @@ html[data-layout=wide] {
   position: absolute;
   left: var(--x, 50%);
   top: var(--y, 50%);
-  width: 26px;
-  height: 26px;
-  margin: -13px 0 0 -13px;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
   border-radius: 50%;
   background: var(--gold);
   box-shadow: 0 0 0 4px rgba(255, 204, 61, 0.25), 0 2px 0 #8a6a12;
   pointer-events: none;
 }
 #screen.phone #shape-pad[data-held=true] #pad-knob {
-  box-shadow: 0 0 0 8px rgba(255, 204, 61, 0.3), 0 2px 0 #8a6a12;
+  box-shadow: 0 0 0 9px rgba(255, 204, 61, 0.34), 0 2px 0 #8a6a12;
 }
 #screen.phone #power-slide {
-  left: calc(var(--L) + 158px);
+  left: calc(var(--L) + 188px);
   bottom: var(--B);
-  width: 56px;
-  height: 156px;
+  width: 48px;
+  height: 174px;
   z-index: 3;
   display: flex;
   flex-direction: column;
@@ -1039,7 +1073,7 @@ html[data-layout=wide] {
   left: var(--L);
 }
 #screen.phone #power-slide b {
-  font-size: var(--t-small);
+  font-size: var(--t-tiny);
   color: var(--gold);
   pointer-events: none;
 }
@@ -1047,7 +1081,7 @@ html[data-layout=wide] {
   font-size: var(--t-tiny);
   font-weight: 500;
   color: var(--ink-dim);
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
   pointer-events: none;
 }
 #screen.phone #power-rail {
@@ -1081,21 +1115,21 @@ html[data-layout=wide] {
 }
 #screen.phone #disc-btn {
   right: var(--R);
-  bottom: calc(var(--B) + 110px);
+  bottom: calc(var(--B) + 106px);
   height: 44px;
-  max-width: 190px;
+  max-width: 170px;
   z-index: 3;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 10px;
+  gap: 6px;
+  padding: 0 8px;
   background: var(--plate);
   border: 1.5px solid var(--rule);
-  font-size: var(--t-small);
+  font-size: var(--t-tiny);
   text-align: left;
 }
 #screen.phone #hud:has(#power-slide:not([hidden])) #disc-btn {
-  max-width: 137px;
+  max-width: 118px;
 }
 #screen.phone #disc-btn .dot {
   width: 12px;
@@ -1387,14 +1421,23 @@ html[data-layout=wide] {
 #screen[data-layout=wide][data-map=open] #disc-btn {
   visibility: hidden;
 }
-#screen[data-layout=wide] :is(#look-chip, #line-chip, #grip-ctl, #step-ctl, #shot-mode-ctl) {
+#screen[data-layout=wide] :is(#map-mode-btn, #look-chip, #line-chip, #grip-ctl, #step-ctl, #shot-mode-ctl) {
   right: calc(var(--R) + 88px);
+}
+#screen[data-layout=wide] #map-mode-btn {
+  top: calc(var(--T) + 52px);
 }
 #screen[data-layout=wide] #look-chip {
   top: calc(var(--T) + 52px);
 }
+#screen[data-layout=wide] #hud:has(#map-mode-btn:not([hidden])) #look-chip {
+  top: calc(var(--T) + 102px);
+}
 #screen[data-layout=wide] #grip-ctl {
   top: calc(var(--T) + 102px);
+}
+#screen[data-layout=wide] #hud:has(#map-mode-btn:not([hidden])) #grip-ctl {
+  top: calc(var(--T) + 152px);
 }
 #screen[data-layout=wide] #line-chip {
   top: calc(var(--T) + 155px);
@@ -1424,21 +1467,21 @@ html[data-layout=wide] {
 #screen[data-layout=wide] #nose-ctl {
   left: var(--L);
   top: auto;
-  bottom: calc(var(--B) + 162px);
+  bottom: calc(var(--B) + 180px);
   width: 214px;
 }
 #screen[data-layout=wide] #replay-bar[data-active=false] {
   right: calc(var(--R) + 178px);
 }
 #screen[data-layout=wide] #plan-lands {
-  left: calc(var(--L) + 158px);
-  right: calc(var(--R) + 116px);
+  left: calc(var(--L) + 188px);
+  right: calc(var(--R) + 110px);
   bottom: var(--B);
   flex-wrap: nowrap;
   overflow: hidden;
 }
 #screen[data-layout=wide] #hud:has(#power-slide:not([hidden])) #plan-lands {
-  left: calc(var(--L) + 222px);
+  left: calc(var(--L) + 242px);
 }
 #screen[data-layout=wide] #hud:has(#shape-pad[hidden]) #plan-lands {
   left: var(--L);
@@ -26723,7 +26766,7 @@ table.worlds-card tr.you-row td {
     }
     if (CLUB_WOODS(round.hole)) punchOut(round, disc, solvePower);
   }
-  var CLUB_WOODS = (hole3) => hole3?.biome === "pnw" && String(hole3.id).startsWith("pnw-");
+  var CLUB_WOODS = (hole3) => hole3?.biome === "pnw" && /^(pnw|tx)-/.test(String(hole3.id));
   function punchOut(round, disc, solvePower = false) {
     const plan = round.plan;
     const outcomeOf = (aim, effort) => {
@@ -78648,57 +78691,27 @@ void main() {
     };
   }
 
-  // src/game/ui/pad.mjs
-  var clamp25 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-  var stepped2 = (v, [lo, hi, step]) => +clamp25(lo + Math.round((v - lo) / step) * step, lo, hi).toFixed(4) || 0;
-  var PAD_INSET = 16;
-  function padToShape({ x, y, w, h, inset = PAD_INSET }, { hyzerDeg, launchDeg }) {
-    const across = clamp25((x - inset) / Math.max(1, w - inset * 2), 0, 1), up = 1 - clamp25((y - inset) / Math.max(1, h - inset * 2), 0, 1);
-    return {
-      hyzerDeg: stepped2(hyzerDeg[1] - across * (hyzerDeg[1] - hyzerDeg[0]), hyzerDeg) + 0,
-      // left edge is the most hyzer
-      launchDeg: stepped2(launchDeg[0] + up * (launchDeg[1] - launchDeg[0]), launchDeg)
-    };
-  }
-  function shapeToPad({ hyzerDeg: hyzer, launchDeg: launch, w, h, inset = PAD_INSET }, { hyzerDeg, launchDeg }) {
-    const across = (hyzerDeg[1] - clamp25(hyzer, hyzerDeg[0], hyzerDeg[1])) / (hyzerDeg[1] - hyzerDeg[0]);
-    const up = (clamp25(launch, launchDeg[0], launchDeg[1]) - launchDeg[0]) / (launchDeg[1] - launchDeg[0]);
-    return { x: +(inset + across * (w - inset * 2)).toFixed(2), y: +(inset + (1 - up) * (h - inset * 2)).toFixed(2) };
-  }
-  function slideToEffort({ y, h }, effort, cap = 1) {
-    const up = 1 - clamp25(y / Math.max(1, h), 0, 1);
-    return Math.min(stepped2(effort[0] + up * (effort[1] - effort[0]), effort), Math.max(effort[0], cap));
-  }
-  var effortToSlide = (value, effort) => +((clamp25(value, effort[0], effort[1]) - effort[0]) / (effort[1] - effort[0])).toFixed(4);
-  function shapeWords({ hyzerDeg, launchDeg }) {
-    const h = Number(launchDeg) || 0;
-    return {
-      angle: hyzerDeg === 0 ? "FLAT" : `${hyzerDeg > 0 ? "HYZER" : "ANHYZER"} ${Math.abs(hyzerDeg)}\xB0`,
-      height: h === 0 ? "LEVEL" : h < 0 ? `${Math.abs(h)}\xB0 DOWN` : `${h}\xB0 UP`
-    };
-  }
-
   // src/game/ui/disc-tilt.mjs
   var DEG4 = Math.PI / 180;
-  var clamp26 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-  var stepped3 = (v, [lo, hi, step]) => +clamp26(lo + Math.round((v - lo) / step) * step, lo, hi).toFixed(4) || 0;
+  var clamp25 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  var stepped2 = (v, [lo, hi, step]) => +clamp25(lo + Math.round((v - lo) / step) * step, lo, hi).toFixed(4) || 0;
   function solveCubicUnit(y, a, b) {
     if (Math.abs(y) < 1e-12) return 0;
-    let u = clamp26(y / (a + b), -1, 1);
+    let u = clamp25(y / (a + b), -1, 1);
     for (let i = 0; i < 8; i += 1) {
       const f = a * u + b * u * u * u - y;
       const df = a + 3 * b * u * u;
-      u = clamp26(u - f / df, -1, 1);
+      u = clamp25(u - f / df, -1, 1);
     }
     return u;
   }
   function unitToCurve(tick2, { center = 0, lo, hi, aNeg, aPos, step }) {
-    const u = clamp26(Number(tick2) / 100, -1, 1);
+    const u = clamp25(Number(tick2) / 100, -1, 1);
     const raw = u >= 0 ? center + aPos * u + (hi - center - aPos) * u * u * u : center + aNeg * u + (center - lo - aNeg) * u * u * u;
-    return stepped3(raw, [lo, hi, step]);
+    return stepped2(raw, [lo, hi, step]);
   }
   function curveToUnit(val, { center = 0, lo, hi, aNeg, aPos }) {
-    const y = clamp26(Number(val) || 0, lo, hi) - center;
+    const y = clamp25(Number(val) || 0, lo, hi) - center;
     const u = y >= 0 ? solveCubicUnit(y, aPos, hi - center - aPos) : solveCubicUnit(y, aNeg, center - lo - aNeg);
     return Math.round(u * 100) || 0;
   }
@@ -78718,13 +78731,13 @@ void main() {
     return curveToUnit(hyzerToBankDeg(hyzerDeg, grip), SLIDER_CURVES.bank);
   }
   function curveTickToHyzer(tick2, grip = "backhand", limits = [-66, 66, 2]) {
-    return stepped3(bankToHyzerDeg(unitToCurve(tick2, SLIDER_CURVES.bank), grip), limits);
+    return stepped2(bankToHyzerDeg(unitToCurve(tick2, SLIDER_CURVES.bank), grip), limits);
   }
   function noseToCurveTick(noseDeg) {
     return curveToUnit(noseDeg, SLIDER_CURVES.nose);
   }
   function curveTickToNose(tick2, limits = [-10, 12, 0.5]) {
-    return stepped3(unitToCurve(tick2, SLIDER_CURVES.nose), limits);
+    return stepped2(unitToCurve(tick2, SLIDER_CURVES.nose), limits);
   }
   function launchToCurveTick(launchDeg) {
     return curveToUnit(launchDeg, SLIDER_CURVES.launch);
@@ -78753,10 +78766,10 @@ void main() {
     return (grip === "forehand" ? b : -b) || 0;
   }
   function sliderToHyzer(sliderDeg, grip = "backhand", limits = [-66, 66, 2]) {
-    return stepped3(bankToHyzerDeg(sliderDeg, grip), limits);
+    return stepped2(bankToHyzerDeg(sliderDeg, grip), limits);
   }
   function sliderToNose(sliderDeg, limits = [-10, 12, 0.5]) {
-    return stepped3(Number(sliderDeg) || 0, limits);
+    return stepped2(Number(sliderDeg) || 0, limits);
   }
   function dragToTilt({ startHyzer, startNose, dx, dy, grip = "backhand", limits }) {
     const startBank = hyzerToBankDeg(startHyzer, grip);
@@ -78789,7 +78802,7 @@ void main() {
   }
   function shadeHex(hex, mult, add2 = 0) {
     const [r, g, b] = hexRgb(hex);
-    const c = (v) => clamp26(Math.round(v * mult + add2), 0, 255);
+    const c = (v) => clamp25(Math.round(v * mult + add2), 0, 255);
     return `rgb(${c(r)},${c(g)},${c(b)})`;
   }
   function makeProjector(w, h, bankRad, pitchRad) {
@@ -78833,7 +78846,7 @@ void main() {
       const toZ = (mm) => (mm - midMm) * zScale;
       const N = wing.x.length - 1;
       const at = (u) => {
-        const idx = Math.round(clamp26(u, 0, 1) * N);
+        const idx = Math.round(clamp25(u, 0, 1) * N);
         const r = (innerRmm + wing.x[idx] - wing.x[0]) / R;
         return { r, zTop: toZ(wing.top[idx] - lowMm), zBot: toZ(wing.under[idx] - lowMm) };
       };
@@ -78869,7 +78882,7 @@ void main() {
         noseZ: pTip.zBot
       };
     }
-    const spNorm = clamp26(((Number(speed) || 7) - 2) / 11, 0, 1);
+    const spNorm = clamp25(((Number(speed) || 7) - 2) / 11, 0, 1);
     const rimH = 0.22 - spNorm * 0.08;
     const domeH = 0.08 + (1 - spNorm) * 0.03;
     const innerR = 0.85 - spNorm * 0.14;
@@ -78919,7 +78932,7 @@ void main() {
     ctx.restore();
     const bankDeg = hyzerToBankDeg(hyzerDeg, grip);
     const bankRad = bankDeg * DEG4;
-    const visPitchDeg = clamp26((Number(noseDeg) || 0) * 2.5, -36, 38);
+    const visPitchDeg = clamp25((Number(noseDeg) || 0) * 2.5, -36, 38);
     const pitchRad = visPitchDeg * DEG4;
     const proj = makeProjector(w, h, bankRad, pitchRad);
     const prof = discLatheProfile(shape, speed);
@@ -78997,7 +79010,7 @@ void main() {
           const depth = (p00.depth + p01.depth + p10.depth + p11.depth) * 0.25;
           const midA = p00.a + Math.PI / SEGS;
           const lDot = nr * (0.45 * Math.cos(midA + 2.2)) + nz * 0.78;
-          const shade = clamp26(0.68 + lDot * 0.46, 0.3, 1.18);
+          const shade = clamp25(0.68 + lDot * 0.46, 0.3, 1.18);
           quads.push({ p00, p01, p11, p10, depth, shade, isUpper: nz > 0.2 });
         }
       }
@@ -79115,6 +79128,40 @@ void main() {
     }
   }
 
+  // src/game/ui/pad.mjs
+  var clamp26 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  var stepped3 = (v, [lo, hi, step]) => +clamp26(lo + Math.round((v - lo) / step) * step, lo, hi).toFixed(4) || 0;
+  var PAD_INSET = 16;
+  function padToShape({ x, y, w, h, inset = PAD_INSET }, { hyzerDeg, launchDeg }) {
+    const across = clamp26((x - inset) / Math.max(1, w - inset * 2), 0, 1);
+    const up = 1 - clamp26((y - inset) / Math.max(1, h - inset * 2), 0, 1);
+    const hTick = (across * 2 - 1) * 100;
+    const lTick = (up * 2 - 1) * 100;
+    return {
+      hyzerDeg: stepped3(curveTickToHyzer(hTick, "backhand", hyzerDeg), hyzerDeg) + 0,
+      launchDeg: stepped3(curveTickToLaunch(lTick), [launchDeg[0], launchDeg[1], 1]) + 0
+    };
+  }
+  function shapeToPad({ hyzerDeg: hyzer, launchDeg: launch, w, h, inset = PAD_INSET }, { hyzerDeg, launchDeg }) {
+    const hTick = hyzerToCurveTick(clamp26(hyzer, hyzerDeg[0], hyzerDeg[1]), "backhand");
+    const lTick = launchToCurveTick(clamp26(launch, launchDeg[0], launchDeg[1]));
+    const across = (hTick + 100) * 5e-3;
+    const up = (lTick + 100) * 5e-3;
+    return { x: +(inset + across * (w - inset * 2)).toFixed(2), y: +(inset + (1 - up) * (h - inset * 2)).toFixed(2) };
+  }
+  function slideToEffort({ y, h }, effort, cap = 1) {
+    const up = 1 - clamp26(y / Math.max(1, h), 0, 1);
+    return Math.min(stepped3(effort[0] + up * (effort[1] - effort[0]), effort), Math.max(effort[0], cap));
+  }
+  var effortToSlide = (value, effort) => +((clamp26(value, effort[0], effort[1]) - effort[0]) / (effort[1] - effort[0])).toFixed(4);
+  function shapeWords({ hyzerDeg, launchDeg }) {
+    const h = Number(launchDeg) || 0;
+    return {
+      angle: hyzerDeg === 0 ? "FLAT" : `${hyzerDeg > 0 ? "HYZER" : "ANHYZER"} ${Math.abs(hyzerDeg)}\xB0`,
+      height: h === 0 ? "LEVEL" : h < 0 ? `${Math.abs(h)}\xB0 DOWN` : `${h}\xB0 UP`
+    };
+  }
+
   // src/game/ui/layout.mjs
   var SCENE_ASPECT = 16 / 9;
   var PHONE = Object.freeze({ tapPx: 44, textPx: 11, tallMaxWidth: 600, wideMaxHeight: 520 });
@@ -79131,7 +79178,7 @@ void main() {
     if (!(pxPerStep > 0) || !Number.isFinite(dxPx)) return 0;
     return Math.trunc(dxPx / pxPerStep) - applied;
   }
-  var DRAG = Object.freeze({ aimPx: Object.freeze({ desk: 10, tall: 6, wide: 8 }), puttPx: 14, lookPx: 36 });
+  var DRAG = Object.freeze({ aimPx: Object.freeze({ desk: 10, tall: 9, wide: 9 }), puttPx: 14, lookPx: 36 });
   var aimDragPx = (mode) => DRAG.aimPx[mode] || DRAG.aimPx.desk;
   var HOLD = Object.freeze({ delayMs: 380, everyMs: 90, fastAfterMs: 1500, fastEveryMs: 45 });
   function holdRepeats(heldMs) {
@@ -79923,11 +79970,21 @@ void main() {
     $("hud").addEventListener("pointerdown", (ev) => {
       if (game.mapOpen && !ev.target.closest("#map-touch")) game.mapOpen = false;
     });
-    const onPad = { id: null, x: 0, y: 0, knob: null, moved: false };
+    const PAD_DRAG_GAIN = 0.65;
+    const onPad = { id: null, x: 0, y: 0, knob: null, moved: false, lastTapMs: 0 };
     const padSet = (x, y, rect2) => {
       const round = game.round, on = controlsFor(round), want = padToShape({ x, y, w: rect2.width, h: rect2.height }, PLAN_LIMITS);
       adjustPlan(round, { ...on.has("angle") ? { hyzerDeg: want.hyzerDeg } : {}, ...on.has("height") ? { launchDeg: want.launchDeg } : {} });
     };
+    const resetPadShape = () => {
+      const round = game.round;
+      if (!round || round.phase !== "plan") return;
+      const on = controlsFor(round);
+      adjustPlan(round, { ...on.has("angle") ? { hyzerDeg: 0 } : {}, ...on.has("height") ? { launchDeg: 9 } : {} });
+    };
+    $("shape-pad").querySelector(".cap")?.addEventListener("click", () => {
+      resetPadShape();
+    });
     $("pad").addEventListener("pointerdown", (ev) => {
       const round = game.round;
       if (!round || round.phase !== "plan" || ev.button > 0) return;
@@ -79942,14 +79999,19 @@ void main() {
     $("pad").addEventListener("pointermove", (ev) => {
       if (onPad.id !== ev.pointerId || game.round?.phase !== "plan") return;
       const dx = ev.clientX - onPad.x, dy = ev.clientY - onPad.y;
-      if (!onPad.moved && Math.hypot(dx, dy) < 5) return;
+      if (!onPad.moved && Math.hypot(dx, dy) < 6) return;
       onPad.moved = true;
-      padSet(onPad.knob.x + dx, onPad.knob.y + dy, ev.currentTarget.getBoundingClientRect());
+      padSet(onPad.knob.x + dx * PAD_DRAG_GAIN, onPad.knob.y + dy * PAD_DRAG_GAIN, ev.currentTarget.getBoundingClientRect());
     });
     for (const type of ["pointerup", "pointercancel"]) $("pad").addEventListener(type, (ev) => {
       if (onPad.id !== ev.pointerId) return;
-      const rect2 = ev.currentTarget.getBoundingClientRect();
-      if (type === "pointerup" && !onPad.moved && game.round?.phase === "plan") padSet(ev.clientX - rect2.left, ev.clientY - rect2.top, rect2);
+      if (type === "pointerup" && !onPad.moved && game.round?.phase === "plan") {
+        const now = performance.now();
+        if (now - onPad.lastTapMs < 320) {
+          resetPadShape();
+          onPad.lastTapMs = 0;
+        } else onPad.lastTapMs = now;
+      }
       onPad.id = null;
       $("shape-pad").dataset.held = "false";
     });
@@ -80973,9 +81035,16 @@ void main() {
     return true;
   }
   function playLinkEvent(id, visitor = {}, hole3 = 1) {
+    const event2 = eventById(id);
     game.visiting = true;
-    game.player = visitorPlayer(visitor);
-    game.club = clubOf(eventById(id));
+    if (event2?.course === "the-rec" && !visitor.arm && !visitor.level) {
+      const rec = newRecCareerPlayer();
+      const tLevel = throwLevelNamed(visitor.throws);
+      game.player = tLevel ? { ...rec, throwLevel: tLevel } : rec;
+    } else {
+      game.player = visitorPlayer(visitor);
+    }
+    game.club = clubOf(event2);
     beginRound(startEventRoundAt(game.player, id, hole3));
   }
   resize();
@@ -80996,7 +81065,7 @@ three/build/three.module.js:
    *)
 */
 </script>
-<script>window.__BUILD__={"lane":"main","commit":"2f1736c","subject":"Handcrafted 2.5D Hi-Bit North Texas oaks, scrub brush, and continuous McKinney Park","branch":"main","time":"2026-12-08T09:08:53.333Z","dirty":true};</script>
+<script>window.__BUILD__={"lane":"main","commit":"bbde48a","subject":"Unify REC links, tree-safe aim, and mobile cubic precision pad","branch":"main","time":"2026-12-09T00:34:38.555Z","dirty":true};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.
