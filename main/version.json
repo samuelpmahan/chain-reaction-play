@@ -1,1 +1,1 @@
-{"lane":"main","commit":"ee34210","subject":"Use measured USGS NHD creek + bare stick-like North Texas Cross Timbers woods on Dash's Track","branch":"main","time":"2026-12-09T07:57:43.476Z","dirty":true}
+{"lane":"main","commit":"50101c7","subject":"Fix global (-18 ft X, +7 ft Y) CHM-to-NAIP geodetic offset across Dash's Track + single-apex gap solver","branch":"main","time":"2026-12-09T08:05:27.956Z","dirty":true}

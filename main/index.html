@@ -23852,10 +23852,24 @@ table.worlds-card tr.you-row td {
     { id: "d3-lw-5", x: -34, y: 140, heightFt: 34, trunkRadiusFt: 0.72, canopyRadiusFt: 12.5, canopyBaseZFt: 8, species: "txoak", force: true },
     { id: "d3-lw-6", x: -26, y: 166, heightFt: 32, trunkRadiusFt: 0.68, canopyRadiusFt: 12, canopyBaseZFt: 8, species: "txoak", force: true }
   ];
+  var CHM_REG_DX_FT = -18;
+  var CHM_REG_DY_FT = 7;
   var DASH_ELEVATION = unpackGrid(ELEVATION3);
   var DASH_COVER = unpackGrid(COVER3);
-  var DASH_CANOPY = unpackGrid(CANOPY3);
+  var _rawCanopy = unpackGrid(CANOPY3);
+  var DASH_CANOPY = { ..._rawCanopy, x0: _rawCanopy.x0 + CHM_REG_DX_FT, y0: _rawCanopy.y0 + CHM_REG_DY_FT };
   var DASH_CANOPY_GRID = grid(DASH_CANOPY);
+  var DASH_TREETOPS = (() => {
+    const out = new Array(TREETOPS3.length);
+    for (let i = 0; i < TREETOPS3.length; i += 5) {
+      out[i] = TREETOPS3[i] + CHM_REG_DX_FT;
+      out[i + 1] = TREETOPS3[i + 1] + CHM_REG_DY_FT;
+      out[i + 2] = TREETOPS3[i + 2];
+      out[i + 3] = TREETOPS3[i + 3];
+      out[i + 4] = TREETOPS3[i + 4];
+    }
+    return out;
+  })();
   function solveCanopyGapRoute(tee, pin) {
     const f = holeFrame(tee, pin);
     const len = Math.hypot(pin[0] - tee[0], pin[1] - tee[1]);
@@ -23866,8 +23880,7 @@ table.worlds-card tr.you-row td {
     }
     if (midMax < 12) return [tee, pin];
     const xs = [];
-    for (let x = -34; x <= 34; x += 4) xs.push(x);
-    const st = [0.34, 0.64].map((t) => t * len);
+    for (let x = -32; x <= 32; x += 4) xs.push(x);
     const sampleBand = (hx, hy) => {
       const a = DASH_CANOPY_GRID.sample(...f.toCourse([hx, hy])) || 0;
       const b = DASH_CANOPY_GRID.sample(...f.toCourse([hx - 5, hy])) || 0;
@@ -23875,22 +23888,25 @@ table.worlds-card tr.you-row td {
       return a * 0.55 + (b + c) * 0.225;
     };
     let best = Infinity;
-    let bestPair = [0, 0];
-    for (const x1 of xs) {
-      const c1 = sampleBand(x1, st[0]);
-      for (const x2 of xs) {
-        const c2 = sampleBand(x2, st[1]);
-        const cost = c1 + c2 + Math.abs(x1) * 0.28 + Math.abs(x2) * 0.28 + Math.abs(x2 - x1) * 0.24;
+    let bestApex = [0, len * 0.58];
+    for (const frac of [0.46, 0.58, 0.68]) {
+      const ay = len * frac;
+      for (const ax of xs) {
+        let cost = Math.abs(ax) * 0.32;
+        for (const t of [0.25, 0.42, 0.58, 0.74, 0.86]) {
+          const y = len * t;
+          const x = y <= ay ? ax * (y / ay) : ax * ((len - y) / (len - ay));
+          cost += sampleBand(x, y);
+        }
         if (cost < best) {
           best = cost;
-          bestPair = [x1, x2];
+          bestApex = [ax, ay];
         }
       }
     }
-    if (Math.max(Math.abs(bestPair[0]), Math.abs(bestPair[1])) < 8) return [tee, pin];
-    const p1 = f.toCourse([bestPair[0], st[0]]).map((v) => +v.toFixed(1));
-    const p2 = f.toCourse([bestPair[1], st[1]]).map((v) => +v.toFixed(1));
-    return [tee, p1, p2, pin];
+    if (Math.abs(bestApex[0]) < 8) return [tee, pin];
+    const mid = f.toCourse(bestApex).map((v) => +v.toFixed(1));
+    return [tee, mid, pin];
   }
   var DASHS_TRACK = Object.freeze({
     id: "dashs-track",
@@ -23911,7 +23927,7 @@ table.worlds-card tr.you-row td {
     elevation: DASH_ELEVATION,
     cover: DASH_COVER,
     canopy: DASH_CANOPY,
-    treetops: TREETOPS3,
+    treetops: DASH_TREETOPS,
     holes: bundle_default3.holes.map((h) => {
       const tee = h.tee.slice(0, 2);
       const pinA = h.pins.A.slice(0, 2);
@@ -23939,8 +23955,9 @@ table.worlds-card tr.you-row td {
           { kind: "teePad" }
         ],
         // Archetype txoak handles stout trunks & bare-branch 3D skeletons natively;
-        // Holes 1 & 3 get photo-verified inside-corner blocker woods & guardian trees.
+        // keep every concrete tee pad clear in hole space, and preserve H1/H3 photo-verified stems.
         standAfter: [
+          { kind: "clear", polys: [[[-7.5, -7], [7.5, -7], [7.5, 15], [-7.5, 15]]] },
           ...h.number === 1 ? [{ kind: "stems", stems: DASH1_PHOTO_STEMS }] : [],
           ...h.number === 3 ? [{ kind: "stems", stems: DASH3_PHOTO_STEMS }] : [],
           ...h.number !== 1 && h.number !== 3 ? [{ kind: "limb", zones: [{ poly: [[-45, -15], [45, -15], [45, h.lengthFt + 40], [-45, h.lengthFt + 40]], minHeightFt: 8, minBaseZFt: 15 }] }] : []
@@ -25367,7 +25384,7 @@ table.worlds-card tr.you-row td {
         const chm = canGrid.sample(x, y) || 0;
         if (chm < 10) continue;
         const hFt = Math.max(12, Math.min(44, chm * (0.85 + (seed >> 16 & 63) / 63 * 0.25)));
-        const sp = hFt < 16 || (seed >> 22 & 7) === 0 ? "txscrub" : "txoak";
+        const sp = hFt < 16 ? "txscrub" : "txoak";
         appendBgTree(`dash-chm-${fillIdx++}`, x, y, hFt, null, null, sp, null, 11.5);
       }
     }
@@ -82371,7 +82388,7 @@ three/build/three.module.js:
    *)
 */
 </script>
-<script>window.__BUILD__={"lane":"main","commit":"ee34210","subject":"Use measured USGS NHD creek + bare stick-like North Texas Cross Timbers woods on Dash's Track","branch":"main","time":"2026-12-09T07:57:43.476Z","dirty":true};</script>
+<script>window.__BUILD__={"lane":"main","commit":"50101c7","subject":"Fix global (-18 ft X, +7 ft Y) CHM-to-NAIP geodetic offset across Dash's Track + single-apex gap solver","branch":"main","time":"2026-12-09T08:05:27.956Z","dirty":true};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.
