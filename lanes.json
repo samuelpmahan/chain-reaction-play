@@ -9,11 +9,11 @@
  },
  "main": {
   "lane": "main",
-  "commit": "5e48bdd",
-  "subject": "Merge origin/main (Dash's Track 18-hole park & ground-truth) with exp/career-spine (REC->MPO career, Pro Shop & zero-RNG Power > Form)",
-  "branch": "exp/career-spine",
-  "time": "2026-12-09T08:53:27.947Z",
-  "dirty": false
+  "commit": "b03cf27",
+  "subject": "Add L.L. Woods Park (Lewisville, TX) 18-hole unified park, OB creek/trails/roads, Lewisville species silhouettes, and realcourse extent/CHM guards",
+  "branch": "main",
+  "time": "2026-12-09T22:41:39.917Z",
+  "dirty": true
  },
  "career-exp": {
   "lane": "career-exp",
