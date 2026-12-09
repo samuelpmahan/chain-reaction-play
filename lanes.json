@@ -14,5 +14,13 @@
   "branch": "main",
   "time": "2026-12-09T06:49:22.920Z",
   "dirty": true
+ },
+ "career-exp": {
+  "lane": "career-exp",
+  "commit": "44ccb28",
+  "subject": "Career spine (REC -> MPO), Pro Shop & zero-RNG Power > Form coupling",
+  "branch": "exp/career-spine",
+  "time": "2026-12-09T06:51:23.836Z",
+  "dirty": false
  }
 }
