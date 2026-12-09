@@ -9,10 +9,10 @@
  },
  "main": {
   "lane": "main",
-  "commit": "4078903",
-  "subject": "Global Dash's Track fixes: narrow dry eastern creek, CHM-only woods, automatic CHM canopy-gap routes, and 18-hole invariants",
+  "commit": "ee34210",
+  "subject": "Use measured USGS NHD creek + bare stick-like North Texas Cross Timbers woods on Dash's Track",
   "branch": "main",
-  "time": "2026-12-09T07:49:30.265Z",
+  "time": "2026-12-09T07:57:43.476Z",
   "dirty": true
  },
  "career-exp": {
