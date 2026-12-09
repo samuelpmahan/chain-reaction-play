@@ -78,7 +78,6 @@ html[data-layout=wide] {
 #screen.phone #hole-title,
 #screen.phone #hole-par,
 #screen.phone #wind-word,
-#screen.phone #disc-tilt-dock,
 #screen.phone .desk-slider {
   display: none;
 }
@@ -958,6 +957,63 @@ html[data-layout=wide] {
 }
 #screen.phone #plan-lands .arc-line {
   display: none;
+}
+#screen.phone #hud:has(#disc-tilt-dock:not([hidden])) #shape-pad {
+  display: none;
+}
+#screen.phone #disc-tilt-dock {
+  left: var(--L);
+  right: auto;
+  bottom: var(--B);
+  width: 182px;
+  height: 174px;
+  padding: 5px 7px;
+  gap: 3px;
+  z-index: 4;
+  background: var(--plate);
+  border-color: var(--sky);
+  grid-template-rows: auto 1fr auto auto;
+}
+#screen.phone #disc-tilt-dock[hidden] {
+  display: none;
+}
+#screen.phone #disc-tilt-dock .tilt-head {
+  gap: 4px;
+}
+#screen.phone #disc-tilt-dock .tilt-title {
+  font-size: 11px;
+}
+#screen.phone #disc-tilt-dock .tilt-reset {
+  min-width: 0;
+  min-height: 24px;
+  padding: 2px 7px;
+  font-size: 10px;
+}
+#screen.phone #disc-tilt-dock .tilt-stage {
+  grid-template-columns: 1fr;
+  min-height: 0;
+  height: 100%;
+}
+#screen.phone #disc-tilt-canvas {
+  width: 100%;
+  height: 100%;
+  min-height: 78px;
+}
+#screen.phone #disc-tilt-dock .tilt-h-wrap {
+  gap: 4px;
+}
+#screen.phone #disc-tilt-dock .tilt-cap {
+  font-size: 10px;
+}
+#screen.phone #disc-tilt-dock .tilt-h-rail {
+  height: 20px;
+}
+#screen.phone #disc-tilt-dock #tilt-hyzer-slider {
+  height: 20px;
+}
+#screen.phone #disc-tilt-dock #tilt-readout {
+  font-size: 11px;
+  line-height: 1.2;
 }
 #screen.phone #shape-pad {
   left: var(--L);
@@ -2501,6 +2557,8 @@ button:disabled {
   margin-top: calc(var(--px) * 1.4);
   background: #0b101d;
   image-rendering: auto;
+  cursor: crosshair;
+  touch-action: none;
 }
 #map-legend {
   font-size: var(--t-tiny);
@@ -15885,7 +15943,7 @@ table.worlds-card tr.you-row td {
       rounds: 0,
       drills: 0,
       stats: { power: 2, accuracy: 4, forehand: 3, putting: 4, nerve: 3 },
-      throwLevel: "whip",
+      throwLevel: "preset",
       recCareer: true,
       beaten: {},
       best: {},
@@ -22106,7 +22164,7 @@ table.worlds-card tr.you-row td {
       <h2>THE REC CAREER &middot; McKINNEY TX</h2>
       <span class="sub">RATING <b>${rating}</b> &middot; LV ${player.level} (${pct2}% XP) &middot; ${player.rounds || 0} RD${(player.rounds || 0) === 1 ? "" : "S"} &middot; <button type="button" class="chip-btn" data-act="rec-reset" title="Wipe REC career save and start fresh at Level 1">START FRESH</button> <button type="button" class="chip-btn" data-act="title">TITLE</button></span>
     </div>
-    <p>Start with just a <b>Chain Pin 2</b> putter (2|3|0|1) on an open 9-hole park with <b>Disc-Whip Pull &amp; Snap</b> (hold SPACE to pull power, release, tap at the golden hit point \u2014 zero RNG on pure). Win events to unlock Doorstop 4, Workhorse 5 &amp; Flipjack 7 as you level your arm.</p>
+    <p>Start with just a <b>Chain Pin 2</b> putter (2|3|0|1) on an open 9-hole park. <b>Drag the fairway or landing ring</b> to place your shot, <b>grab the 3D disc</b> to tilt hyzer &amp; dial power (zero power timer!), then tap <b>THROW</b> or <b>SPACE</b>. Win events to unlock Doorstop 4, Workhorse 5 &amp; Flipjack 7.</p>
     <div class="cols">
       <div class="col">
         <h3>YOUR PRO ${player.points > 0 ? `<span class="tag gold">${player.points} PT${player.points === 1 ? "" : "S"} TO SPEND</span>` : ""}</h3>
@@ -26550,6 +26608,22 @@ table.worlds-card tr.you-row td {
     }
     plan.effort = Math.min(stepped(e, PLAN_LIMITS.effort), cap);
     round.previewKey = "";
+  }
+  function effortForDistance(round, wantFt) {
+    if (!round || round.phase !== "plan" || !Number.isFinite(wantFt)) return round?.plan?.effort ?? 1;
+    const plan = round.plan, disc = discOf(round), lie = round.st.lie;
+    const [lo, , step] = PLAN_LIMITS.effort, cap = effortCap(round);
+    const reach = (effort) => dist5(imaginedFlight(round, { effort, aim: plan.aimDeg, hyzerAngle: plan.hyzerDeg, launchAngle: plan.launchDeg, noseDeg: plan.noseDeg, grip: plan.grip }, believedDisc(disc), windRead(disc)).landing, lie);
+    let bestE = lo, bestErr = Infinity;
+    for (let e = lo; e <= cap + 1e-9; e = +(e + step).toFixed(4)) {
+      const r = reach(e), err = Math.abs(r - wantFt);
+      if (err < bestErr) {
+        bestErr = err;
+        bestE = e;
+      }
+      if (r >= wantFt) break;
+    }
+    return Math.min(stepped(bestE, PLAN_LIMITS.effort), cap);
   }
   var groundAt = (round, x, y) => round.hole?.heightAt ? round.hole.heightAt(x, y) : 0;
   var aboveGround = (round, p) => round.hole?.heightAt ? { ...p, z: (p.z ?? 0) - round.hole.heightAt(p.x, p.y) } : p;
@@ -76812,6 +76886,8 @@ void main() {
     return finalScene;
   }
   var PREVIEW_OVERLAY = /* @__PURE__ */ new WeakMap();
+  var lastLandingHandle = null;
+  var sceneLandingHandle = () => lastLandingHandle;
   var planeClock = createPlaneClock({ seed: (Date.now() ^ 1597463007) >>> 0 });
   var heardPass = -1;
   var atPineLanding = (hole3) => hole3?.biome === "pnw" && (/^pnw-\d/.test(String(hole3.id)) || hole3.seatacStudy === true);
@@ -76834,7 +76910,7 @@ void main() {
     const moving = round.phase !== "plan" && round.phase !== "putt-plan" && round.phase !== "debrief" && round.phase !== "hole-done" || Boolean(rep?.active && rep.playing) || atPineLanding(round.hole) && Boolean(shadowAt(passAt(planeClock.seed, planeClock.at(nowMs))));
     if (round.phase === "plan") planPreview(round);
     const repKey = rep?.active ? `|R${rep.index}:${rep.cam}:${round.replayVectors !== false ? 1 : 0}` : "";
-    const slot = `${renderEra}|${round.hole?.id || ""}|${round.phase}|${Math.floor(nowMs / (moving ? 16 : 110))}|${round.previewKey}|${round.puttAimFt}|${round.lookDeg || 0}|${round.camView || "tee"}|${canvas.clientWidth}x${canvas.clientHeight}${repKey}`;
+    const slot = `${renderEra}|${round.hole?.id || ""}|${round.phase}|${Math.floor(nowMs / (moving ? 16 : 110))}|${round.previewKey}|${round.puttAimFt}|${round.lookDeg || 0}|${round.camView || "tee"}|${round.sculptingLanding ? 1 : 0}|${canvas.clientWidth}x${canvas.clientHeight}${repKey}`;
     if (!force && slot === lastSlot) return;
     lastSlot = slot;
     if (renderEra === "pixel3d" || renderEra === "smooth3d") {
@@ -78754,6 +78830,17 @@ void main() {
       noseDeg: sliderToNose(noseNext, limits.noseDeg)
     };
   }
+  function dragDiscSculpt({ startHyzer, startEffort, dx, dy, grip = "backhand", limits, effortCap: effortCap2 = 1 }) {
+    const startBank = hyzerToBankDeg(startHyzer, grip);
+    const bankNext = startBank + dx * 0.42;
+    const [eLo, eHi, eStep] = limits.effort;
+    const cap = Math.max(eLo, Math.min(eHi, Number(effortCap2) || 1));
+    const rawEffort = (Number(startEffort) || 1) - dy * 55e-4;
+    return {
+      hyzerDeg: sliderToHyzer(bankNext, grip, limits.hyzerDeg),
+      effort: Math.min(cap, stepped2(rawEffort, [eLo, eHi, eStep]))
+    };
+  }
   function tiltReadout({ hyzerDeg, noseDeg, grip = "backhand", strained = false }) {
     const h = Math.round(Number(hyzerDeg) || 0);
     const n = +(Number(noseDeg) || 0).toFixed(1);
@@ -78779,8 +78866,8 @@ void main() {
     const c = (v) => clamp25(Math.round(v * mult + add2), 0, 255);
     return `rgb(${c(r)},${c(g)},${c(b)})`;
   }
-  function makeProjector(w, h, bankRad, pitchRad) {
-    const cx = w * 0.5, cy = h * 0.54;
+  function makeProjector(w, h, bankRad, pitchRad, cyShift = 0) {
+    const cx = w * 0.5, cy = h * 0.54 + cyShift;
     const scale = Math.min(w * 0.41, h * 0.62);
     const camPitch = 16 * DEG4;
     const cp = Math.cos(pitchRad), sp = Math.sin(pitchRad);
@@ -78878,7 +78965,9 @@ void main() {
     speed = 7,
     shape = null,
     strained = false,
-    comfortDeg: comfortDeg2 = 22
+    comfortDeg: comfortDeg2 = 22,
+    effort = 1,
+    showPower = false
   } = {}) {
     if (!ctx || w <= 0 || h <= 0) return;
     ctx.clearRect(0, 0, w, h);
@@ -78904,11 +78993,13 @@ void main() {
     ctx.lineTo(w * 0.5, h - 10);
     ctx.stroke();
     ctx.restore();
+    const eff = clamp25(Number(effort) || 1, 0.05, 1);
+    const cyShift = showPower ? (0.85 - eff) * Math.min(18, h * 0.14) : 0;
     const bankDeg = hyzerToBankDeg(hyzerDeg, grip);
     const bankRad = bankDeg * DEG4;
     const visPitchDeg = clamp25((Number(noseDeg) || 0) * 2.5, -36, 38);
     const pitchRad = visPitchDeg * DEG4;
-    const proj = makeProjector(w, h, bankRad, pitchRad);
+    const proj = makeProjector(w, h, bankRad, pitchRad, cyShift);
     const prof = discLatheProfile(shape, speed);
     const { wall: wall2, innerR, zPlate, zDome, zCavity, zBotLip, noseZ } = prof;
     const domeH = Math.max(0.01, zDome - zPlate);
@@ -79090,6 +79181,21 @@ void main() {
     ctx.beginPath();
     ctx.arc(noseTip.sx, noseTip.sy, 2.8, 0, Math.PI * 2);
     ctx.fill();
+    if (showPower) {
+      const rx = 6, ry = 18, rh = Math.max(24, h - 28), rw = 5;
+      const fillH = Math.max(2, Math.round(rh * eff));
+      ctx.fillStyle = "rgba(120, 148, 206, 0.28)";
+      ctx.fillRect(rx, ry, rw, rh);
+      ctx.fillStyle = eff >= 0.95 ? "#ffcf4a" : "#7ec8ff";
+      ctx.fillRect(rx, ry + (rh - fillH), rw, fillH);
+      ctx.fillStyle = "#fff3c4";
+      ctx.fillRect(rx - 1, ry + (rh - fillH) - 1, rw + 2, 2.5);
+      ctx.fillStyle = eff >= 0.95 ? "#ffcf4a" : "#d8ecff";
+      ctx.font = '700 10px "IBM Plex Mono", monospace';
+      ctx.textAlign = "left";
+      ctx.textBaseline = "bottom";
+      ctx.fillText(`${Math.round(eff * 100)}%`, 14, h - 4);
+    }
     ctx.fillStyle = "rgba(255, 255, 255, 0.65)";
     ctx.font = '700 9px "IBM Plex Mono", monospace';
     ctx.textAlign = "left";
@@ -79182,7 +79288,7 @@ void main() {
   // src/game/main.mjs
   var DEMO_ONLY = typeof __DEMO_ONLY__ !== "undefined" && __DEMO_ONLY__;
   var SAVE_KEY = "chain-reaction.midwest.v1";
-  var REC_SAVE_KEY = "chain-reaction.rec-career.v4";
+  var REC_SAVE_KEY = "chain-reaction.rec-career.v5";
   var $ = (id) => document.getElementById(id);
   function loadRecCareer() {
     try {
@@ -79868,13 +79974,25 @@ void main() {
       const btn = ev.target.closest("button");
       if (btn) btn.blur();
     });
-    const drag = { id: null, x: 0, y: 0, applied: 0, appliedY: 0, kind: "" };
+    const drag = { id: null, x: 0, y: 0, applied: 0, appliedY: 0, startEffort: 1, vertUnlocked: false, kind: "" };
+    const hitLandingRing = (ev) => {
+      const h = sceneLandingHandle();
+      if (!h) return false;
+      const rect2 = $("scene").getBoundingClientRect();
+      const px = rect2.left + h.xNorm * rect2.width, py = rect2.top + h.yNorm * rect2.height;
+      return Math.hypot(ev.clientX - px, ev.clientY - py) <= (onPhone() ? 48 : 34);
+    };
     $("scene").addEventListener("pointerdown", (ev) => {
       const round = game.round;
       if (game.view !== "round" || !round || ev.button > 0) return;
-      const kind = round.phase === "plan" && game.lookMode && shows(round, "look") ? "look" : round.phase === "plan" && shows(round, "aim") ? "aim" : round.phase === "putt-plan" ? "putt" : "";
+      const grabLanding = round.phase === "plan" && !game.lookMode && shows(round, "aim") && hitLandingRing(ev);
+      const kind = round.phase === "plan" && game.lookMode && shows(round, "look") ? "look" : grabLanding ? "landing" : round.phase === "plan" && shows(round, "aim") ? "aim" : round.phase === "putt-plan" ? "putt" : "";
       if (!kind) return;
-      Object.assign(drag, { id: ev.pointerId, x: ev.clientX, y: ev.clientY, applied: 0, appliedY: 0, kind });
+      Object.assign(drag, { id: ev.pointerId, x: ev.clientX, y: ev.clientY, applied: 0, appliedY: 0, startEffort: round.plan?.effort ?? 1, vertUnlocked: false, kind });
+      if (kind === "landing") {
+        round.sculptingLanding = true;
+        $("scene").style.cursor = "grabbing";
+      }
       try {
         ev.currentTarget.setPointerCapture(ev.pointerId);
       } catch (_) {
@@ -79882,26 +80000,57 @@ void main() {
       if (game.moreOpen) openMore(false);
     });
     $("scene").addEventListener("pointermove", (ev) => {
-      if (drag.id !== ev.pointerId || !game.round) return;
-      const phase = game.round.phase;
-      if (drag.kind !== "putt" && phase !== "plan" || drag.kind === "putt" && phase !== "putt-plan") {
-        drag.id = null;
+      const round = game.round;
+      if (drag.id !== ev.pointerId) {
+        if (!onPhone() && game.view === "round" && round?.phase === "plan" && !game.lookMode) {
+          $("scene").style.cursor = hitLandingRing(ev) ? "grab" : "";
+        }
         return;
       }
-      const steps = dragSteps(ev.clientX - drag.x, drag.kind === "aim" ? aimDragPx(game.layout) : drag.kind === "look" ? DRAG.lookPx : DRAG.puttPx, drag.applied);
+      if (!round) return;
+      const phase = round.phase;
+      if (drag.kind !== "putt" && phase !== "plan" || drag.kind === "putt" && phase !== "putt-plan") {
+        drag.id = null;
+        round.sculptingLanding = false;
+        return;
+      }
+      const aimKind = drag.kind === "landing" ? "aim" : drag.kind;
+      const steps = dragSteps(ev.clientX - drag.x, aimKind === "aim" ? aimDragPx(game.layout) : aimKind === "look" ? DRAG.lookPx : DRAG.puttPx, drag.applied);
       for (let i = 0; i < Math.abs(steps); i += 1) {
-        if (drag.kind === "look") lookAround(game.round, -Math.sign(steps) * 10);
-        else adjust(drag.kind, Math.sign(steps));
+        if (drag.kind === "look") lookAround(round, -Math.sign(steps) * 10);
+        else adjust(aimKind, Math.sign(steps));
       }
       drag.applied += steps;
-      if (!onPhone() && drag.kind === "aim" && shows(game.round, "height")) {
-        const stepsY = dragSteps(drag.y - ev.clientY, 10, drag.appliedY);
-        for (let i = 0; i < Math.abs(stepsY); i += 1) adjust("height", Math.sign(stepsY));
-        drag.appliedY += stepsY;
+      if (drag.kind === "landing") {
+        if (setsPower(round)) {
+          const pxSpan = onPhone() ? 150 : 185;
+          adjustPlan(round, { effort: drag.startEffort + (drag.y - ev.clientY) / pxSpan });
+        } else if (shows(round, "height")) {
+          const stepsY = dragSteps(drag.y - ev.clientY, 10, drag.appliedY);
+          for (let i = 0; i < Math.abs(stepsY); i += 1) adjust("height", Math.sign(stepsY));
+          drag.appliedY += stepsY;
+        }
+      } else if (drag.kind === "aim" && shows(round, "height")) {
+        const dy = drag.y - ev.clientY;
+        if (!drag.vertUnlocked && Math.abs(dy) >= (onPhone() ? 16 : 10)) drag.vertUnlocked = true;
+        if (drag.vertUnlocked) {
+          const stepsY = dragSteps(dy, onPhone() ? 13 : 10, drag.appliedY);
+          for (let i = 0; i < Math.abs(stepsY); i += 1) adjust("height", Math.sign(stepsY));
+          drag.appliedY += stepsY;
+        }
       }
     });
     const onMap = { id: null, frame: null, start: null, landing: null, aim: 0, moved: false, rect: null };
     const mapPoint = (ev) => onMap.frame.from(ev.clientX - onMap.rect.left - 1.5, ev.clientY - onMap.rect.top - 1.5);
+    const placeOnMap = (round, targetPt, baseLanding, baseAim) => {
+      const turn = aimTurn(round.st.lie, baseLanding, targetPt);
+      const nextAim = baseAim + Math.round(turn);
+      adjustPlan(round, { aimDeg: nextAim });
+      if (setsPower(round)) {
+        const wantFt = Math.hypot(targetPt.x - round.st.lie.x, targetPt.y - round.st.lie.y);
+        adjustPlan(round, { effort: effortForDistance(round, wantFt) });
+      }
+    };
     $("map-size").addEventListener("click", (ev) => {
       ev.stopPropagation();
       ev.currentTarget.blur();
@@ -79931,15 +80080,38 @@ void main() {
       const now = mapPoint(ev), dx = now.x - onMap.start.x, dy = now.y - onMap.start.y;
       if (!onMap.moved && Math.hypot(dx, dy) * onMap.frame.scale < 6) return;
       onMap.moved = true;
-      const turn = aimTurn(round.st.lie, onMap.landing, { x: onMap.landing.x + dx, y: onMap.landing.y + dy });
-      adjustPlan(round, { aimDeg: onMap.aim + Math.round(turn) });
+      placeOnMap(round, { x: onMap.landing.x + dx, y: onMap.landing.y + dy }, onMap.landing, onMap.aim);
     });
     for (const type of ["pointerup", "pointercancel"]) $("map-touch").addEventListener(type, (ev) => {
       if (onMap.id !== ev.pointerId) return;
       const round = game.round;
-      if (type === "pointerup" && !onMap.moved && round?.phase === "plan") adjustPlan(round, { aimDeg: onMap.aim + Math.round(aimTurn(round.st.lie, onMap.landing, onMap.start)) });
+      if (type === "pointerup" && !onMap.moved && round?.phase === "plan") placeOnMap(round, onMap.start, onMap.landing, onMap.aim);
       onMap.id = null;
       ev.currentTarget.dataset.held = "false";
+    });
+    const onDeskMap = { id: null, frame: null, rect: null, landing: null, aim: 0 };
+    $("minimap").addEventListener("pointerdown", (ev) => {
+      const round = game.round;
+      if (onPhone() || ev.shiftKey || ev.button > 0 || game.view !== "round" || !round || round.phase !== "plan" || !shows(round, "aim")) return;
+      const landing = planPreview(round)?.predictedLie, canvas = $("minimap");
+      if (!landing) return;
+      const parkMode = Boolean(round.parkMapMode && isParkHole(round.hole));
+      const frame2 = mapFrame(round.hole, canvas.clientWidth, canvas.clientHeight, parkMode ? null : mapFocusFor(round), parkMode);
+      const rect2 = canvas.getBoundingClientRect();
+      Object.assign(onDeskMap, { id: ev.pointerId, frame: frame2, rect: rect2, landing, aim: round.plan.aimDeg });
+      placeOnMap(round, frame2.from(ev.clientX - rect2.left, ev.clientY - rect2.top), landing, round.plan.aimDeg);
+      try {
+        canvas.setPointerCapture(ev.pointerId);
+      } catch (_) {
+      }
+    });
+    $("minimap").addEventListener("pointermove", (ev) => {
+      const round = game.round;
+      if (onDeskMap.id !== ev.pointerId || !round || round.phase !== "plan") return;
+      placeOnMap(round, onDeskMap.frame.from(ev.clientX - onDeskMap.rect.left, ev.clientY - onDeskMap.rect.top), onDeskMap.landing, onDeskMap.aim);
+    });
+    for (const type of ["pointerup", "pointercancel"]) $("minimap").addEventListener(type, (ev) => {
+      if (onDeskMap.id === ev.pointerId) onDeskMap.id = null;
     });
     $("hud").addEventListener("pointerdown", (ev) => {
       if (game.mapOpen && !ev.target.closest("#map-touch")) game.mapOpen = false;
@@ -80049,7 +80221,11 @@ void main() {
       if (game.bagOpen && !ev.target.closest("#bag-chips, #disc-btn")) game.bagOpen = false;
     });
     for (const type of ["pointerup", "pointercancel"]) $("scene").addEventListener(type, (ev) => {
-      if (drag.id === ev.pointerId) drag.id = null;
+      if (drag.id === ev.pointerId) {
+        drag.id = null;
+        if (game.round) game.round.sculptingLanding = false;
+        $("scene").style.cursor = "";
+      }
     });
     $("more-btn").addEventListener("click", (ev) => {
       ev.currentTarget.blur();
@@ -80205,11 +80381,11 @@ void main() {
       ev.currentTarget.blur();
       flattenDiscTilt();
     });
-    const onTiltDrag = { id: null, x: 0, y: 0, startHyzer: 0, startNose: 0 };
+    const onTiltDrag = { id: null, x: 0, y: 0, startHyzer: 0, startNose: 0, startEffort: 1, moved: false, lastTapMs: 0 };
     $("disc-tilt-canvas").addEventListener("pointerdown", (ev) => {
       const round = game.round;
       if (!round || round.phase !== "plan" || ev.button > 0) return;
-      Object.assign(onTiltDrag, { id: ev.pointerId, x: ev.clientX, y: ev.clientY, startHyzer: round.plan.hyzerDeg, startNose: round.plan.noseDeg });
+      Object.assign(onTiltDrag, { id: ev.pointerId, x: ev.clientX, y: ev.clientY, startHyzer: round.plan.hyzerDeg, startNose: round.plan.noseDeg, startEffort: round.plan.effort, moved: false });
       try {
         ev.currentTarget.setPointerCapture(ev.pointerId);
       } catch (_) {
@@ -80218,19 +80394,43 @@ void main() {
     $("disc-tilt-canvas").addEventListener("pointermove", (ev) => {
       const round = game.round;
       if (onTiltDrag.id !== ev.pointerId || !round || round.phase !== "plan") return;
+      const dx = ev.clientX - onTiltDrag.x, dy = ev.clientY - onTiltDrag.y;
+      if (!onTiltDrag.moved && Math.hypot(dx, dy) < 5) return;
+      onTiltDrag.moved = true;
       const on = controlsFor(round);
-      const next = dragToTilt({
-        startHyzer: onTiltDrag.startHyzer,
-        startNose: onTiltDrag.startNose,
-        dx: ev.clientX - onTiltDrag.x,
-        dy: ev.clientY - onTiltDrag.y,
-        grip: round.plan.grip,
-        limits: PLAN_LIMITS
-      });
-      adjustPlan(round, { ...on.has("angle") ? { hyzerDeg: next.hyzerDeg } : {}, ...on.has("nose") ? { noseDeg: next.noseDeg } : {} });
+      if (setsPower(round)) {
+        const next = dragDiscSculpt({
+          startHyzer: onTiltDrag.startHyzer,
+          startEffort: onTiltDrag.startEffort,
+          dx,
+          dy,
+          grip: round.plan.grip,
+          limits: PLAN_LIMITS,
+          effortCap: effortCap(round)
+        });
+        adjustPlan(round, { ...on.has("angle") ? { hyzerDeg: next.hyzerDeg } : {}, effort: next.effort });
+      } else {
+        const next = dragToTilt({
+          startHyzer: onTiltDrag.startHyzer,
+          startNose: onTiltDrag.startNose,
+          dx,
+          dy,
+          grip: round.plan.grip,
+          limits: PLAN_LIMITS
+        });
+        adjustPlan(round, { ...on.has("angle") ? { hyzerDeg: next.hyzerDeg } : {}, ...on.has("nose") ? { noseDeg: next.noseDeg } : {} });
+      }
     });
     for (const type of ["pointerup", "pointercancel"]) $("disc-tilt-canvas").addEventListener(type, (ev) => {
-      if (onTiltDrag.id === ev.pointerId) onTiltDrag.id = null;
+      if (onTiltDrag.id !== ev.pointerId) return;
+      if (type === "pointerup" && !onTiltDrag.moved && game.round?.phase === "plan") {
+        const now = performance.now();
+        if (now - onTiltDrag.lastTapMs < 320) {
+          flattenDiscTilt();
+          onTiltDrag.lastTapMs = 0;
+        } else onTiltDrag.lastTapMs = now;
+      }
+      onTiltDrag.id = null;
     });
     $("disc-tilt-canvas").addEventListener("dblclick", () => {
       flattenDiscTilt();
@@ -80683,11 +80883,12 @@ void main() {
       const launchVal = String(launchToCurveTick(plan.launchDeg));
       if ($("launch-slider").value !== launchVal) $("launch-slider").value = launchVal;
       put("nose-out", "text", noseWord(plan.noseDeg));
-      const showTilt = !phone && !repActive && (on.has("angle") || on.has("nose"));
+      const showTilt = !repActive && (on.has("angle") || on.has("nose"));
+      const hasSpatialPower = setsPower(round);
       put("disc-tilt-dock", "hidden", !showTilt);
       if (showTilt) {
         put("tilt-hyzer-wrap", "hidden", !on.has("angle"));
-        put("tilt-nose-wrap", "hidden", !on.has("nose"));
+        put("tilt-nose-wrap", "hidden", phone || !on.has("nose"));
         const hs = $("tilt-hyzer-slider"), ns = $("tilt-nose-slider");
         const hVal = String(hyzerToCurveTick(plan.hyzerDeg, plan.grip));
         const nVal = String(noseToCurveTick(plan.noseDeg));
@@ -80696,7 +80897,8 @@ void main() {
         const rd = tiltReadout({ hyzerDeg: plan.hyzerDeg, noseDeg: plan.noseDeg, grip: plan.grip, strained });
         put("tilt-left-cap", "text", rd.leftEnd);
         put("tilt-right-cap", "text", rd.rightEnd);
-        put("tilt-readout", "text", rd.summary);
+        const pctTag = `${Math.round(plan.effort * 100)}%`;
+        put("tilt-readout", "text", hasSpatialPower ? phone ? `${rd.hyzText}${strained ? "!" : ""} \xB7 ${pctTag}` : `${rd.summary} \xB7 ${pctTag}` : rd.summary);
         put("tilt-readout", "data-strained", String(strained));
         const cDeg = preview.comfort?.deg ?? 22;
         const bandPct = Math.min(100, Math.abs(hyzerToCurveTick(cDeg, "backhand")));
@@ -80708,7 +80910,7 @@ void main() {
           bandEl.style.width = `${bandPct.toFixed(1)}%`;
         }
         const d = discOf(round);
-        const drawKey = `${plan.hyzerDeg}|${plan.noseDeg}|${plan.grip}|${d?.id}|${d?.color}|${strained}|${cDeg}`;
+        const drawKey = `${plan.hyzerDeg}|${plan.noseDeg}|${plan.grip}|${d?.id}|${d?.color}|${strained}|${cDeg}|${hasSpatialPower ? plan.effort : -1}`;
         if (hudCache.get("tilt-canvas") !== drawKey) {
           hudCache.set("tilt-canvas", drawKey);
           const cv = $("disc-tilt-canvas");
@@ -80720,7 +80922,9 @@ void main() {
             speed: d?.speed ?? 7,
             shape: d?.id || null,
             strained,
-            comfortDeg: cDeg
+            comfortDeg: cDeg,
+            effort: plan.effort,
+            showPower: hasSpatialPower
           });
         }
       }
@@ -81039,7 +81243,7 @@ three/build/three.module.js:
    *)
 */
 </script>
-<script>window.__BUILD__={"lane":"main","commit":"3fe437d","subject":"Start REC career with straight Chain Pin 2 (2|3|0|1) putter","branch":"main","time":"2026-12-09T02:42:39.004Z","dirty":true};</script>
+<script>window.__BUILD__={"lane":"main","commit":"3d779cb","subject":"Direct 1+2 sculpt controls: grab fairway landing ring, minimap, and live 3D disc (zero timing power)","branch":"main","time":"2026-12-09T04:15:30.065Z","dirty":true};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.
