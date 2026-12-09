@@ -26674,44 +26674,14 @@ table.worlds-card tr.you-row td {
     return round.preview;
   }
   function resetPlan(round) {
-    if (DEMO_BUILD) {
-      const plan = round.plan;
-      plan.aimDeg = 0;
-      plan.hyzerDeg = 0;
-      plan.launchDeg = LAUNCH.normal;
-      plan.noseDeg = NOSE.normal;
-      plan.line = "fairway";
-      plan.stepOutFt = 0;
-      plan.effort = Math.min(1, effortCap(round));
-      round.previewKey = "";
-      if (round.st.distanceToTargetFt > CIRCLE_TWO_FEET) {
-        const target = aimPoint(round), lie = round.st.lie, len = dist5(target, lie) || 1, disc = discOf(round);
-        const want = dist5(target, lie), cap = effortCap(round);
-        for (let effort = PLAN_LIMITS.effort[0]; effort <= cap + 1e-4; effort += 0.05) {
-          const flight = imaginedFlight(round, { effort, aim: 0, hyzerAngle: 0, launchAngle: plan.launchDeg, noseDeg: plan.noseDeg, grip: plan.grip }, believedDisc(disc), windRead(disc));
-          if (dist5(flight.landing, lie) >= want) {
-            plan.effort = stepped(effort, PLAN_LIMITS.effort);
-            break;
-          }
-        }
-        if (want >= 75) {
-          for (let pass2 = 0; pass2 < 2; pass2 += 1) {
-            const land = imaginedFlight(round, { effort: plan.effort, aim: plan.aimDeg, hyzerAngle: 0, launchAngle: plan.launchDeg, noseDeg: plan.noseDeg, grip: plan.grip }, believedDisc(disc), windRead(disc)).landing;
-            const side = ((land.x - lie.x) * (target.y - lie.y) - (land.y - lie.y) * (target.x - lie.x)) / len;
-            const along2 = Math.max(80, ((land.x - lie.x) * (target.x - lie.x) + (land.y - lie.y) * (target.y - lie.y)) / len);
-            if (Math.abs(side) < 6) break;
-            plan.aimDeg = clamp18(stepped(plan.aimDeg - Math.atan2(side, along2) * 180 / Math.PI, PLAN_LIMITS.aimDeg), -25, 25);
-          }
-        }
-        round.previewKey = "";
-      }
-      return;
-    }
-    suggestPlan(round, { solvePower: throwLevel(round) === "marked" || throwLevel(round) === "whip" });
+    suggestPlan(round, {
+      solvePower: DEMO_BUILD || throwLevel(round) === "marked" || throwLevel(round) === "whip",
+      solveAim: false
+    });
     round.plan.effort = Math.min(round.plan.effort, effortCap(round));
     round.previewKey = "";
   }
-  function suggestPlan(round, { solvePower = false } = {}) {
+  function suggestPlan(round, { solvePower = false, solveAim = false } = {}) {
     const plan = round.plan;
     plan.aimDeg = 0;
     plan.hyzerDeg = 0;
@@ -26751,12 +26721,14 @@ table.worlds-card tr.you-row td {
         }
       }
     }
-    for (let pass2 = 0; pass2 < 2; pass2 += 1) {
-      const land = imaginedFlight(round, { effort: plan.effort, aim: plan.aimDeg, hyzerAngle: 0, launchAngle: plan.launchDeg, noseDeg: plan.noseDeg, grip: plan.grip }, believedDisc(disc), windRead(disc)).landing;
-      const side = ((land.x - lie.x) * (target.y - lie.y) - (land.y - lie.y) * (target.x - lie.x)) / len;
-      const along2 = Math.max(40, ((land.x - lie.x) * (target.x - lie.x) + (land.y - lie.y) * (target.y - lie.y)) / len);
-      if (Math.abs(side) < 6) break;
-      plan.aimDeg = stepped(plan.aimDeg - Math.atan2(side, along2) * 180 / Math.PI, PLAN_LIMITS.aimDeg);
+    if (solveAim) {
+      for (let pass2 = 0; pass2 < 2; pass2 += 1) {
+        const land = imaginedFlight(round, { effort: plan.effort, aim: plan.aimDeg, hyzerAngle: 0, launchAngle: plan.launchDeg, noseDeg: plan.noseDeg, grip: plan.grip }, believedDisc(disc), windRead(disc)).landing;
+        const side = ((land.x - lie.x) * (target.y - lie.y) - (land.y - lie.y) * (target.x - lie.x)) / len;
+        const along2 = Math.max(40, ((land.x - lie.x) * (target.x - lie.x) + (land.y - lie.y) * (target.y - lie.y)) / len);
+        if (Math.abs(side) < 6) break;
+        plan.aimDeg = stepped(plan.aimDeg - Math.atan2(side, along2) * 180 / Math.PI, PLAN_LIMITS.aimDeg);
+      }
     }
     if (solvePower) {
       for (let tries = 0; tries < 6 && plan.effort > PLAN_LIMITS.effort[0]; tries += 1) {
@@ -26766,7 +26738,7 @@ table.worlds-card tr.you-row td {
         plan.effort = stepped(plan.effort - 0.05, PLAN_LIMITS.effort);
       }
     }
-    if (CLUB_WOODS(round.hole)) punchOut(round, disc, solvePower);
+    if (solveAim && CLUB_WOODS(round.hole)) punchOut(round, disc, solvePower);
   }
   var CLUB_WOODS = (hole3) => hole3?.biome === "pnw" && /^(pnw|tx)-/.test(String(hole3.id));
   function punchOut(round, disc, solvePower = false) {
@@ -27655,7 +27627,7 @@ table.worlds-card tr.you-row td {
   function suggestedWith(round, discId) {
     if (round.phase !== "plan" || !round.player.bag.some((d) => d.id === discId)) return null;
     round.plan.discId = discId;
-    suggestPlan(round, { solvePower: true });
+    suggestPlan(round, { solvePower: true, solveAim: true });
     round.plan.effort = Math.min(round.plan.effort, effortCap(round));
     round.previewKey = "";
     return planPreview(round);
@@ -81067,7 +81039,7 @@ three/build/three.module.js:
    *)
 */
 </script>
-<script>window.__BUILD__={"lane":"main","commit":"03cf1bd","subject":"REC career starts with Classic Lid -> Doorstop 4 -> Workhorse 5 -> Flipjack 7","branch":"main","time":"2026-12-09T00:56:45.583Z","dirty":true};</script>
+<script>window.__BUILD__={"lane":"main","commit":"36ee7b4","subject":"Remove player auto-aim: every tee and lie starts straight at 0 deg","branch":"main","time":"2026-12-09T02:25:30.626Z","dirty":true};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.
