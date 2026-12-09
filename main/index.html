@@ -319,7 +319,7 @@ html[data-layout=wide] {
 #screen.phone #quick-btns {
   display: contents;
 }
-#screen.phone :is(#quit-btn, #style-btn, #sfx-btn, #whip-btn) {
+#screen.phone :is(#quit-btn, #style-btn, #sfx-btn, #arc-btn, #whip-btn) {
   position: static;
 }
 #screen.phone #more-levels {
@@ -3131,6 +3131,15 @@ button:disabled {
   border-color: var(--red);
   opacity: 0.85;
 }
+#arc-btn[data-on=true] {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+#arc-btn[data-on=false] {
+  color: var(--ink-dim);
+  border-color: var(--ink-dim);
+  opacity: 0.85;
+}
 #whip-btn[data-on=true] {
   color: var(--gold);
   border-color: var(--gold);
@@ -5088,6 +5097,7 @@ table.worlds-card tr.you-row td {
       <button type="button" id="quit-btn" class="chip-btn" title="Back to the clubhouse">CLUBHOUSE <kbd>ESC</kbd></button>
       <button type="button" id="style-btn" class="chip-btn" title="Switch visual style between Sunlit Hi-Bit and Classic 1975 (M)">HI-BIT <kbd>M</kbd></button>
       <button type="button" id="sfx-btn" class="chip-btn" title="Toggle sound effects (0)">SFX: ON <kbd>0</kbd></button>
+      <button type="button" id="arc-btn" class="chip-btn" title="Toggle preview flight arc on/off (L)">ARC: ON <kbd>L</kbd></button>
       <button type="button" id="whip-btn" class="chip-btn" title="Toggle Disc-Whip Pull &amp; Snap throw mode (Y)">WHIP: OFF</button>
     </div>
     <!-- CHEATS (off until switched on with the backquote key): get through it fast, still see it -->
@@ -26963,7 +26973,7 @@ table.worlds-card tr.you-row td {
   }
   var MATCH_REVEAL = 0.5;
   var isMatch = (round) => round.mode === "event" || round.mode === "home" && hasRival(round);
-  var previewReveal = (round) => round.skill ? round.skill.reveal ?? 1 : isMatch(round) && MECHANICS.hiddenLine ? MATCH_REVEAL : 1;
+  var previewReveal = (round) => round.hidePreviewArc ? 0.14 : round.skill ? round.skill.reveal ?? 1 : isMatch(round) && MECHANICS.hiddenLine ? MATCH_REVEAL : 1;
   function cutPath(points, frac) {
     if (!points?.length || frac >= 1) return points || [];
     let total = 0;
@@ -26996,7 +27006,7 @@ table.worlds-card tr.you-row td {
     if (round.phase !== "plan") return null;
     const disc = discOf(round), plan = round.plan, st = round.st;
     const aim = aimPoint(round), fromLie = releaseLie(round) || st.lie;
-    const key = [round.hole.id, fromLie.x, fromLie.y, disc.id, disc.wear.points.toFixed(1), JSON.stringify(disc.belief), plan.grip, plan.inverted ? 1 : 0, plan.aimDeg, plan.hyzerDeg, plan.effort, plan.launchDeg, plan.noseDeg, plan.stepOutFt || 0, aim.x, aim.y, +(round.wind?.vx || 0).toFixed(2), +(round.wind?.vy || 0).toFixed(2)].join("|");
+    const key = [round.hole.id, fromLie.x, fromLie.y, disc.id, disc.wear.points.toFixed(1), JSON.stringify(disc.belief), plan.grip, plan.inverted ? 1 : 0, plan.aimDeg, plan.hyzerDeg, plan.effort, plan.launchDeg, plan.noseDeg, plan.stepOutFt || 0, round.hidePreviewArc ? 1 : 0, aim.x, aim.y, +(round.wind?.vx || 0).toFixed(2), +(round.wind?.vy || 0).toFixed(2)].join("|");
     if (round.previewKey === key) return round.preview;
     const windShare = windRead(disc);
     const release = { effort: plan.effort, aim: plan.aimDeg, hyzerAngle: plan.hyzerDeg, launchAngle: plan.launchDeg, noseDeg: plan.noseDeg, grip: plan.grip, ...plan.inverted ? { inverted: true } : {} };
@@ -28907,9 +28917,15 @@ table.worlds-card tr.you-row td {
       hooks.onCheatBest?.();
       return { handled: true, preventDefault: false, intent: "cheat-best" };
     }
-    if (key === "l" && hooks.cheatsOn && !repeat) {
-      hooks.onToggleArcs?.();
-      return { handled: true, preventDefault: false, intent: "toggle-arcs" };
+    if (key === "l" && !repeat) {
+      if (hooks.cheatsOn) {
+        hooks.onToggleArcs?.();
+        return { handled: true, preventDefault: false, intent: "toggle-arcs" };
+      }
+      if (hooks.onTogglePreviewArc) {
+        hooks.onTogglePreviewArc();
+        return { handled: true, preventDefault: true, intent: "toggle-preview-arc" };
+      }
     }
     if (key === " " || key === "enter") {
       if (!repeat) {
@@ -77788,8 +77804,8 @@ void main() {
           ctx.lineWidth = px(1);
           ctx.stroke();
         }
-        line(preview.shownPoints, MAP.plan, 1.6, true);
-        if (preview.shownPoints?.length >= 2) {
+        line(preview.shownPoints, preview.reveal >= 1 ? MAP.plan : "rgba(224,242,254,0.8)", 1.6, true);
+        if (preview.reveal >= 1 && preview.shownPoints?.length >= 2) {
           const end = preview.shownPoints[preview.shownPoints.length - 1];
           const [ex, ey] = to(end.x, end.y);
           const col = round.plan?.grip === "forehand" ? "#63d2ff" : MAP.plan;
@@ -80193,6 +80209,35 @@ void main() {
       game.round.banner = { text: next ? "SOUND: ON" : "SOUND: MUTED", sub: "Press 0 anytime to toggle.", good: next, untilMs: (game.lastNow || 0) + 1400 };
     }
   }
+  var PREVIEW_ARC_KEY = "chain-reaction.preview-arc";
+  var previewArcOn = () => {
+    if (game.previewArc === void 0) {
+      try {
+        game.previewArc = localStorage.getItem(PREVIEW_ARC_KEY) !== "0";
+      } catch (_) {
+        game.previewArc = true;
+      }
+    }
+    return game.previewArc;
+  };
+  function togglePreviewArc() {
+    game.previewArc = !previewArcOn();
+    try {
+      localStorage.setItem(PREVIEW_ARC_KEY, game.previewArc ? "1" : "0");
+    } catch (_) {
+    }
+    hudCache.clear();
+    if (game.round) {
+      game.round.hidePreviewArc = !game.previewArc;
+      game.round.previewKey = "";
+      game.round.banner = {
+        text: game.previewArc ? "PREVIEW ARC: ON" : "PREVIEW ARC: OFF",
+        sub: game.previewArc ? "Full flight & landing arc shown (L to toggle)." : "Aim pointer only \u2014 read wind & disc numbers yourself (L to toggle).",
+        good: true,
+        untilMs: (game.lastNow || 0) + 1600
+      };
+    }
+  }
   function cycleThrowLevel() {
     const round = game.round;
     if (!canPickThrowLevel(round)) return;
@@ -80281,6 +80326,7 @@ void main() {
       onQuit: quitRound,
       onCheatBest: cheatBest,
       onToggleArcs: toggleArcs,
+      onTogglePreviewArc: togglePreviewArc,
       onCycleRenderStyle: cycleRenderStyle,
       onToggleSfx: toggleSfx,
       onToggleParkMap: toggleParkMap,
@@ -80465,7 +80511,7 @@ void main() {
           const pv = planPreview(round);
           const hWord = res.hyzerDeg === 0 ? "FLAT" : `${res.hyzerDeg > 0 ? "HYZ" : "ANH"} ${Math.abs(res.hyzerDeg)}\xB0`;
           rd.dataset.state = "live";
-          rd.textContent = `${hWord} \xB7 ${Math.round(res.effort * 100)}% \xB7 ${Math.round(pv?.carryFt || 0)} FT`;
+          rd.textContent = round.hidePreviewArc ? `${hWord} \xB7 ${Math.round(res.effort * 100)}%` : `${hWord} \xB7 ${Math.round(res.effort * 100)}% \xB7 ${Math.round(pv?.carryFt || 0)} FT`;
         }
       }
     });
@@ -80981,6 +81027,11 @@ void main() {
       ev.currentTarget.blur();
       toggleSfx();
     });
+    $("arc-btn").addEventListener("click", (ev) => {
+      ev.currentTarget.blur();
+      togglePreviewArc();
+      if (onPhone()) openMore(false);
+    });
     $("map-mode-btn")?.addEventListener("click", (ev) => {
       ev.currentTarget.blur();
       toggleParkMap();
@@ -81177,6 +81228,9 @@ void main() {
     const sfxOn = isSfxEnabled();
     put("sfx-btn", "html", `SFX: ${sfxOn ? "ON" : "OFF"} <kbd>0</kbd>`);
     put("sfx-btn", "data-on", String(sfxOn));
+    const arcOn = previewArcOn();
+    put("arc-btn", "html", `ARC: ${arcOn ? "ON" : "OFF"} <kbd>L</kbd>`);
+    put("arc-btn", "data-on", String(arcOn));
     const whipOn = throwLevel(round) === "whip";
     put("whip-btn", "html", `WHIP: ${whipOn ? "ON" : "OFF"}`);
     put("whip-btn", "data-on", String(whipOn));
@@ -81261,7 +81315,7 @@ void main() {
         } else {
           const pv = planPreview(round);
           const aimTag = round.plan.aimDeg === 0 ? "STRAIGHT" : `${Math.abs(round.plan.aimDeg)}\xB0 ${round.plan.aimDeg > 0 ? "R" : "L"}`;
-          rd.textContent = `${aimTag} \xB7 ${round.plan.launchDeg}\xB0 UP \xB7 ${Math.round(pv?.carryFt || 0)} FT`;
+          rd.textContent = round.hidePreviewArc ? `${aimTag} \xB7 ${round.plan.launchDeg}\xB0 UP` : `${aimTag} \xB7 ${round.plan.launchDeg}\xB0 UP \xB7 ${Math.round(pv?.carryFt || 0)} FT`;
         }
       }
     }
@@ -81591,6 +81645,7 @@ void main() {
     if (game.view === "round" && round) {
       round.lean = round.phase === "flight" && shows(round, "lean") ? (game.lean.right ? 1 : 0) - (game.lean.left ? 1 : 0) : 0;
       round.showArcs = arcsOn();
+      round.hidePreviewArc = !previewArcOn();
       tick(round, now, dt);
       while (round.sounds.length) playSfx(round.sounds.shift());
       if (round.records?.length) logPlay(round.records.splice(0));
@@ -81735,7 +81790,7 @@ three/build/three.module.js:
    *)
 */
 </script>
-<script>window.__BUILD__={"lane":"main","commit":"7fa521c","subject":"Unified DGV-style spatial pull-back throw & putt controller (zero clutter, zero timing power)","branch":"main","time":"2026-12-09T05:20:17.006Z","dirty":true};</script>
+<script>window.__BUILD__={"lane":"main","commit":"7b2dcc2","subject":"Add persistent ARC: ON/OFF [L] toggle for preview flight arc","branch":"main","time":"2026-12-09T05:25:07.730Z","dirty":true};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.
