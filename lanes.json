@@ -9,11 +9,11 @@
  },
  "main": {
   "lane": "main",
-  "commit": "50101c7",
-  "subject": "Fix global (-18 ft X, +7 ft Y) CHM-to-NAIP geodetic offset across Dash's Track + single-apex gap solver",
-  "branch": "main",
-  "time": "2026-12-09T08:05:27.956Z",
-  "dirty": true
+  "commit": "5e48bdd",
+  "subject": "Merge origin/main (Dash's Track 18-hole park & ground-truth) with exp/career-spine (REC->MPO career, Pro Shop & zero-RNG Power > Form)",
+  "branch": "exp/career-spine",
+  "time": "2026-12-09T08:53:27.947Z",
+  "dirty": false
  },
  "career-exp": {
   "lane": "career-exp",
