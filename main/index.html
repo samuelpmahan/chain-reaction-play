@@ -15870,7 +15870,7 @@ table.worlds-card tr.you-row td {
   var notesKnown = (disc) => MECHANICS.notes ? +(((disc.belief?.glide || 0) + (disc.belief?.turn || 0) + (disc.belief?.fade || 0)) / 3).toFixed(3) : 1;
   var SAVE_VERSION = 1;
   function newRecCareerPlayer({ name = "Park Regular", tempo = "standard", seed = 1983 } = {}) {
-    const bag = ["catch-lid-1975"].map((id) => {
+    const bag = ["chain-pin-2"].map((id) => {
       const d = makeDisc(id, seed);
       return { ...d, trust: 1, belief: { glide: 1, turn: 1, fade: 1, wind: 1 }, believed: d.effective };
     });
@@ -22012,7 +22012,7 @@ table.worlds-card tr.you-row td {
       course: "the-rec",
       region: "tx",
       name: "The REC Casual 9",
-      blurb: "Start with just a Classic Lid. Hyzer-flip #1, #3, #4 & #6 and scramble par on the rest.",
+      blurb: "Start with just a Chain Pin 2 putter (2|3|0|1). Throw straight lines on #1, #4 & #6 and scramble par on the rest.",
       holes: HOLES_9,
       windMph: [1, 3],
       windFromDeg: 180,
@@ -22020,7 +22020,7 @@ table.worlds-card tr.you-row td {
       rival: { id: "benny-park", name: "Benny Park", title: "shoots around +3 at the park", perHole: 0.36, swing: 0.65 },
       xpWin: 80,
       prize: "doorstop-4",
-      prizeBlurb: "Doorstop 4 (4 | 3 | 0 | 3) \u2014 overstable approach that flexes +20 ft past the Lid"
+      prizeBlurb: "Doorstop 4 (4 | 3 | 0 | 3) \u2014 overstable approach that flexes +25 ft past your starter putter"
     }),
     Object.freeze({
       id: "rec-park-challenge",
@@ -22106,7 +22106,7 @@ table.worlds-card tr.you-row td {
       <h2>THE REC CAREER &middot; McKINNEY TX</h2>
       <span class="sub">RATING <b>${rating}</b> &middot; LV ${player.level} (${pct2}% XP) &middot; ${player.rounds || 0} RD${(player.rounds || 0) === 1 ? "" : "S"} &middot; <button type="button" class="chip-btn" data-act="rec-reset" title="Wipe REC career save and start fresh at Level 1">START FRESH</button> <button type="button" class="chip-btn" data-act="title">TITLE</button></span>
     </div>
-    <p>Start with just a <b>Classic Lid</b> on an open 9-hole park with <b>Disc-Whip Pull &amp; Snap</b> (hold SPACE to pull power, release, tap at the golden hit point \u2014 zero RNG on pure). Win events to unlock Doorstop 4, Workhorse 5 &amp; Flipjack 7 as you level your arm.</p>
+    <p>Start with just a <b>Chain Pin 2</b> putter (2|3|0|1) on an open 9-hole park with <b>Disc-Whip Pull &amp; Snap</b> (hold SPACE to pull power, release, tap at the golden hit point \u2014 zero RNG on pure). Win events to unlock Doorstop 4, Workhorse 5 &amp; Flipjack 7 as you level your arm.</p>
     <div class="cols">
       <div class="col">
         <h3>YOUR PRO ${player.points > 0 ? `<span class="tag gold">${player.points} PT${player.points === 1 ? "" : "S"} TO SPEND</span>` : ""}</h3>
@@ -79182,7 +79182,7 @@ void main() {
   // src/game/main.mjs
   var DEMO_ONLY = typeof __DEMO_ONLY__ !== "undefined" && __DEMO_ONLY__;
   var SAVE_KEY = "chain-reaction.midwest.v1";
-  var REC_SAVE_KEY = "chain-reaction.rec-career.v3";
+  var REC_SAVE_KEY = "chain-reaction.rec-career.v4";
   var $ = (id) => document.getElementById(id);
   function loadRecCareer() {
     try {
@@ -81039,7 +81039,7 @@ three/build/three.module.js:
    *)
 */
 </script>
-<script>window.__BUILD__={"lane":"main","commit":"36ee7b4","subject":"Remove player auto-aim: every tee and lie starts straight at 0 deg","branch":"main","time":"2026-12-09T02:25:30.626Z","dirty":true};</script>
+<script>window.__BUILD__={"lane":"main","commit":"3fe437d","subject":"Start REC career with straight Chain Pin 2 (2|3|0|1) putter","branch":"main","time":"2026-12-09T02:42:39.004Z","dirty":true};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.

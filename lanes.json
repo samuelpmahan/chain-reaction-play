@@ -9,10 +9,10 @@
  },
  "main": {
   "lane": "main",
-  "commit": "36ee7b4",
-  "subject": "Remove player auto-aim: every tee and lie starts straight at 0 deg",
+  "commit": "3fe437d",
+  "subject": "Start REC career with straight Chain Pin 2 (2|3|0|1) putter",
   "branch": "main",
-  "time": "2026-12-09T02:25:30.626Z",
+  "time": "2026-12-09T02:42:39.004Z",
   "dirty": true
  }
 }
