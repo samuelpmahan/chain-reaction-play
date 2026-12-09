@@ -23852,6 +23852,46 @@ table.worlds-card tr.you-row td {
     { id: "d3-lw-5", x: -34, y: 140, heightFt: 34, trunkRadiusFt: 0.72, canopyRadiusFt: 12.5, canopyBaseZFt: 8, species: "txoak", force: true },
     { id: "d3-lw-6", x: -26, y: 166, heightFt: 32, trunkRadiusFt: 0.68, canopyRadiusFt: 12, canopyBaseZFt: 8, species: "txoak", force: true }
   ];
+  var DASH_ELEVATION = unpackGrid(ELEVATION3);
+  var DASH_COVER = unpackGrid(COVER3);
+  var DASH_CANOPY = unpackGrid(CANOPY3);
+  var DASH_CANOPY_GRID = grid(DASH_CANOPY);
+  function solveCanopyGapRoute(tee, pin) {
+    const f = holeFrame(tee, pin);
+    const len = Math.hypot(pin[0] - tee[0], pin[1] - tee[1]);
+    if (len < 70) return [tee, pin];
+    let midMax = 0;
+    for (let frac = 0.25; frac <= 0.8; frac += 0.14) {
+      midMax = Math.max(midMax, DASH_CANOPY_GRID.sample(...f.toCourse([0, len * frac])) || 0);
+    }
+    if (midMax < 12) return [tee, pin];
+    const xs = [];
+    for (let x = -34; x <= 34; x += 4) xs.push(x);
+    const st = [0.34, 0.64].map((t) => t * len);
+    const sampleBand = (hx, hy) => {
+      const a = DASH_CANOPY_GRID.sample(...f.toCourse([hx, hy])) || 0;
+      const b = DASH_CANOPY_GRID.sample(...f.toCourse([hx - 5, hy])) || 0;
+      const c = DASH_CANOPY_GRID.sample(...f.toCourse([hx + 5, hy])) || 0;
+      return a * 0.55 + (b + c) * 0.225;
+    };
+    let best = Infinity;
+    let bestPair = [0, 0];
+    for (const x1 of xs) {
+      const c1 = sampleBand(x1, st[0]);
+      for (const x2 of xs) {
+        const c2 = sampleBand(x2, st[1]);
+        const cost = c1 + c2 + Math.abs(x1) * 0.28 + Math.abs(x2) * 0.28 + Math.abs(x2 - x1) * 0.24;
+        if (cost < best) {
+          best = cost;
+          bestPair = [x1, x2];
+        }
+      }
+    }
+    if (Math.max(Math.abs(bestPair[0]), Math.abs(bestPair[1])) < 8) return [tee, pin];
+    const p1 = f.toCourse([bestPair[0], st[0]]).map((v) => +v.toFixed(1));
+    const p2 = f.toCourse([bestPair[1], st[1]]).map((v) => +v.toFixed(1));
+    return [tee, p1, p2, pin];
+  }
   var DASHS_TRACK = Object.freeze({
     id: "dashs-track",
     name: "Dash's Track (Frisco, TX)",
@@ -23866,11 +23906,11 @@ table.worlds-card tr.you-row td {
     alignTreetops: false,
     detectUtilities: false,
     proceduralLandmarks: false,
-    forest: { species: { txoak: 1 }, maple: false, clearHalfFt: 13 },
+    forest: { species: { txoak: 1 }, maple: false, clearHalfFt: 8.5, realInLane: { surgical: true, teeFt: 15, padHalfFt: 7, basketRadiusFt: 8.5 } },
     extra: { seatacStudy: false, photoStudy: false },
-    elevation: unpackGrid(ELEVATION3),
-    cover: unpackGrid(COVER3),
-    canopy: unpackGrid(CANOPY3),
+    elevation: DASH_ELEVATION,
+    cover: DASH_COVER,
+    canopy: DASH_CANOPY,
     treetops: TREETOPS3,
     holes: bundle_default3.holes.map((h) => {
       const tee = h.tee.slice(0, 2);
@@ -23878,9 +23918,8 @@ table.worlds-card tr.you-row td {
       const dz = h.elevationChangeFt || 0;
       const slopeStr = Math.abs(dz) < 2 ? "flat" : dz > 0 ? `+${Math.round(dz)} ft uphill` : `${Math.round(dz)} ft downhill`;
       let fairwayLine = h.line.map((p) => p.slice(0, 2));
-      if (h.number === 3) {
-        const f3 = holeFrame(tee, pinA);
-        fairwayLine = [tee, f3.toCourse([-23, 108]).map((v) => +v.toFixed(1)), pinA];
+      if (fairwayLine.length === 2) {
+        fairwayLine = solveCanopyGapRoute(tee, pinA);
       }
       return {
         number: h.number,
@@ -24605,19 +24644,22 @@ table.worlds-card tr.you-row td {
   var DASH_BOUNDS = Object.freeze({ minX: -820, maxX: 280, minY: -1380, maxY: -80 });
   var DASH_CREEK_LINE = Object.freeze(
     [
-      [130, -110],
+      [135, -110],
       [105, -230],
       [65, -350],
-      [8, -455],
-      [-22, -555],
-      [12, -650],
-      [-75, -750],
-      [-105, -855],
-      [-145, -955],
-      [-295, -1055],
-      [-418, -1155],
-      [-442, -1255],
-      [-485, -1370]
+      [20, -450],
+      [-5, -530],
+      [10, -610],
+      [-35, -690],
+      [-40, -770],
+      [-90, -850],
+      [-165, -930],
+      [-160, -1010],
+      [-190, -1090],
+      [-215, -1170],
+      [-240, -1250],
+      [-265, -1330],
+      [-300, -1400]
     ].map((p) => Object.freeze(p))
   );
   var ELEV_FALLBACK_FT = 556;
@@ -25167,12 +25209,12 @@ table.worlds-card tr.you-row td {
   }
   function inDashClearLane(x, y, parkHoles, holeFrames) {
     for (const h of parkHoles) {
-      if (Math.hypot(x - h.tee.x, y - h.tee.y) < 14 || Math.hypot(x - h.pin.x, y - h.pin.y) < 10) return true;
+      if (Math.hypot(x - h.tee.x, y - h.tee.y) < 13.5 || Math.hypot(x - h.pin.x, y - h.pin.y) < 9.5) return true;
       const [hx, hy] = holeFrames.get(h.number).toHole([x, y]);
-      if (Math.abs(hx) <= 8.5 && hy >= -8 && hy <= 20) return true;
+      if (Math.abs(hx) <= 7.5 && hy >= -8 && hy <= 16) return true;
       const pts = h.route || [];
       for (let i = 0; i < pts.length - 1; i += 1) {
-        if (distToSegment2D(x, y, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]) < 10.5) return true;
+        if (distToSegment2D(x, y, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]) < 8.2) return true;
       }
     }
     return false;
@@ -25281,7 +25323,6 @@ table.worlds-card tr.you-row td {
       appendBgTree(`dash-lidar-${i / 5}`, Number(tops[i]), Number(tops[i + 1]), Number(tops[i + 2]), Number(tops[i + 3]), null, "txoak", null);
     }
     const canGrid = grid(DASHS_TRACK.canopy);
-    const covGrid = grid(DASHS_TRACK.cover);
     const fillStep = 17;
     let fillIdx = 0;
     for (let gy = DASH_BOUNDS.minY - 60; gy <= DASH_BOUNDS.maxY + 40; gy += fillStep) {
@@ -25291,16 +25332,15 @@ table.worlds-card tr.you-row td {
         const jy = ((seed >> 8 & 255) / 255 - 0.5) * 11;
         const x = gx + jx, y = gy + jy;
         const chm = canGrid.sample(x, y) || 0;
-        const cov = covGrid.sample(x, y) || 0;
-        if (chm < 9 && cov < 0.65) continue;
-        const hFt = chm >= 9 ? Math.max(12, Math.min(44, chm * (0.85 + (seed >> 16 & 63) / 63 * 0.25))) : 16 + (seed >> 16 & 15);
+        if (chm < 10) continue;
+        const hFt = Math.max(12, Math.min(44, chm * (0.85 + (seed >> 16 & 63) / 63 * 0.25)));
         const sp = hFt < 16 || (seed >> 22 & 7) === 0 ? "txscrub" : "txoak";
         appendBgTree(`dash-chm-${fillIdx++}`, x, y, hFt, null, null, sp, null, 11.5);
       }
     }
     const instances = merged.map(({ _hasPhotoLean, ...rest }) => rest);
     const baskets = parkHoles.map((h) => ({ holeNumber: h.number, x: h.pin.x, y: h.pin.y, z: h.pin.z, kind: "basket" }));
-    const creekPoly = polylineToRibbonPoly(DASH_CREEK_LINE, 9);
+    const creekPoly = polylineToRibbonPoly(DASH_CREEK_LINE, 3.8);
     const hole1 = parkHoles[0];
     const turfPalette = {
       fairway: [...NORTH_TEXAS_TURF_PALETTE.fairway],
@@ -25533,8 +25573,8 @@ table.worlds-card tr.you-row td {
     };
     const floorGround = [];
     if (pId === "dashs-track") {
-      emitRibbonQuads(DASH_CREEK_LINE, 15, 34, 23, "tx-limestone", 0.01);
-      emitRibbonQuads(DASH_CREEK_LINE, 8.5, 34, 22, "tx-creek", 0.03);
+      emitRibbonQuads(DASH_CREEK_LINE, 5.5, 34, 23, "tx-limestone", 0.01);
+      emitRibbonQuads(DASH_CREEK_LINE, 3.2, 34, 22, "tx-creek", 0.03);
       for (const ph of park.parkHoles || []) {
         if (ph.number === 1) {
           const h1f = parkToHoleTransform(park, 1);
@@ -77914,10 +77954,10 @@ void main() {
       ctx.lineJoin = "round";
       path(ctx, park.creek, toPark);
       ctx.strokeStyle = "rgba(201, 193, 174, 0.72)";
-      ctx.lineWidth = Math.max(px(3.2), 26 * scale);
+      ctx.lineWidth = Math.max(px(2), 11 * scale);
       ctx.stroke();
       ctx.strokeStyle = "#3b7a91";
-      ctx.lineWidth = Math.max(px(1.8), 15 * scale);
+      ctx.lineWidth = Math.max(px(1.1), 6.5 * scale);
       ctx.stroke();
       ctx.restore();
     }
@@ -82198,7 +82238,7 @@ three/build/three.module.js:
    *)
 */
 </script>
-<script>window.__BUILD__={"lane":"main","commit":"2c68e97","subject":"Fix Dash's Track H3 dogleg-right woods & guardian tree (from tee-pad photo + 1m CHM gap)","branch":"main","time":"2026-12-09T07:38:19.136Z","dirty":true};</script>
+<script>window.__BUILD__={"lane":"main","commit":"4078903","subject":"Global Dash's Track fixes: narrow dry eastern creek, CHM-only woods, automatic CHM canopy-gap routes, and 18-hole invariants","branch":"main","time":"2026-12-09T07:49:30.265Z","dirty":true};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.

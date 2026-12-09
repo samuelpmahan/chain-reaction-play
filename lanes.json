@@ -9,10 +9,10 @@
  },
  "main": {
   "lane": "main",
-  "commit": "2c68e97",
-  "subject": "Fix Dash's Track H3 dogleg-right woods & guardian tree (from tee-pad photo + 1m CHM gap)",
+  "commit": "4078903",
+  "subject": "Global Dash's Track fixes: narrow dry eastern creek, CHM-only woods, automatic CHM canopy-gap routes, and 18-hole invariants",
   "branch": "main",
-  "time": "2026-12-09T07:38:19.136Z",
+  "time": "2026-12-09T07:49:30.265Z",
   "dirty": true
  },
  "career-exp": {
