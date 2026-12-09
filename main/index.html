@@ -667,7 +667,7 @@ html[data-layout=wide] {
   right: var(--R);
   top: calc(var(--T) + 52px);
 }
-#screen.phone #hud:has(#more[data-open=true]) :is(#hole-plate, #foot, #practice-strip, #map-touch, #minimap, #map-mode-btn, #look-chip, #line-chip, #grip-ctl, #shot-mode-ctl, #putt-mode-ctl, #aim-ctl, #nose-ctl, #putt-aim-ctl, #replay-bar) {
+#screen.phone #hud:has(#more[data-open=true]) :is(#hole-plate, #foot, #practice-strip, #map-touch, #minimap, #map-mode-btn, #look-chip, #line-chip, #grip-ctl, #shot-mode-ctl, #putt-mode-ctl, #putt-step-ctl, #aim-ctl, #nose-ctl, #putt-aim-ctl, #replay-bar) {
   visibility: hidden;
 }
 #screen.phone :is(#minimap, #map-touch) {
@@ -812,7 +812,7 @@ html[data-layout=wide] {
 #screen.phone #hud:has(#map-mode-btn:not([hidden])) #grip-ctl {
   top: calc(var(--T) + 308px);
 }
-#screen.phone :is(#grip-ctl, #step-ctl, #shot-mode-ctl, #putt-mode-ctl) button {
+#screen.phone :is(#grip-ctl, #step-ctl, #shot-mode-ctl, #putt-mode-ctl, #putt-step-ctl) button {
   background: none;
   border: 0;
   min-height: var(--tap);
@@ -850,6 +850,16 @@ html[data-layout=wide] {
   width: 104px;
   min-height: 46px;
   z-index: 3;
+}
+#screen.phone #putt-step-ctl {
+  right: var(--R);
+  bottom: calc(var(--B) + 162px);
+  width: 104px;
+  min-height: 46px;
+  z-index: 3;
+}
+#screen.phone #putt-step-ctl[data-blocked=true] {
+  border-color: var(--gold);
 }
 #screen.phone :is(#aim-ctl, #putt-aim-ctl) {
   left: 50%;
@@ -1513,6 +1523,12 @@ html[data-layout=wide] {
 #screen[data-layout=wide] #putt-mode-ctl {
   right: calc(var(--R) + 88px);
   top: calc(var(--T) + 52px);
+  bottom: auto;
+  width: 96px;
+}
+#screen[data-layout=wide] #putt-step-ctl {
+  right: calc(var(--R) + 88px);
+  top: calc(var(--T) + 104px);
   bottom: auto;
   width: 96px;
 }
@@ -2586,6 +2602,14 @@ button:disabled {
 }
 #screen:not(.phone) #power-ctl .ctl-label,
 #screen:not(.phone) #power-ctl output {
+  color: var(--gold);
+  font-weight: 800;
+}
+#putt-step-ctl[data-blocked=true] {
+  border-color: var(--gold);
+  background: rgba(44, 34, 16, 0.92);
+}
+#putt-step-ctl[data-blocked=true] button {
   color: var(--gold);
   font-weight: 800;
 }
@@ -4862,6 +4886,7 @@ table.worlds-card tr.you-row td {
     <section id="putt-bar" class="panel" hidden>
       <div class="ctl" id="putt-aim-ctl"><span class="ctl-label">AIM <kbd>A</kbd><kbd>D</kbd></span><button type="button" data-adj="putt:-1" aria-label="Aim left">&#9668;</button><input type="range" id="putt-aim-slider" class="desk-slider" min="-100" max="100" step="1" value="0" title="Drag to aim putt left/right (double-click to center)" aria-label="Putt aim left or right"><output id="putt-aim-out" title="Double-click to center">CENTER</output><button type="button" data-adj="putt:1" aria-label="Aim right">&#9658;</button></div>
       <div class="ctl" id="putt-tempo-ctl"><span class="ctl-label">TEMPO <kbd>C</kbd></span><button type="button" id="putt-tempo-btn" class="ctl-wide">STANDARD</button></div>
+      <div class="ctl" id="putt-step-ctl" hidden><span class="ctl-label">STANCE <kbd>B</kbd></span><button type="button" id="putt-step-btn" class="ctl-wide" title="Straddle / lean left or right around a trunk (B)">CENTER</button></div>
       <div class="ctl" id="putt-mode-ctl" hidden><span class="ctl-label">MODE <kbd>J</kbd></span><button type="button" id="putt-mode-btn" class="ctl-wide" title="Switch to Throw mode (J)">TO THROW</button></div>
       <div id="putt-readout"></div>
       <button type="button" id="putt-btn" class="go-btn">PUTT <kbd>SPACE</kbd></button>
@@ -26534,14 +26559,28 @@ table.worlds-card tr.you-row td {
     return round.card.reduce((sum, row) => ({ you: sum.you + row.you, rival: sum.rival + (row.rival ?? 0), par: sum.par + row.par }), { you: 0, rival: 0, par: 0 });
   }
   var STEP_OUT_FT = 3;
-  var canStepOut = (round) => Boolean(round && round.phase === "plan" && (round.st?.strokes || 0) > 0);
+  var canStepOut = (round) => Boolean(round && (round.phase === "plan" || round.phase === "putt-plan") && (round.st?.strokes || 0) > 0);
   function releaseLie(round) {
     const lie = round?.st?.lie;
     const off = (round?.st?.strokes || 0) > 0 ? round?.plan?.stepOutFt || 0 : 0;
     if (!lie || !off) return lie;
-    const target = aimPoint(round);
+    const target = isPutting(round) ? round.hole.target : aimPoint(round);
     const dx = target.x - lie.x, dy = target.y - lie.y, len = Math.hypot(dx, dy) || 1;
     return { x: +(lie.x + dy / len * off).toFixed(2), y: +(lie.y - dx / len * off).toFixed(2) };
+  }
+  function puttTrunkBlocked(round) {
+    if (!round || round.phase !== "putt-plan" || !round.hole?.trees?.length) return false;
+    const a = releaseLie(round) || round.st?.lie, b = round.hole.target;
+    if (!a || !b) return false;
+    const dx = b.x - a.x, dy = b.y - a.y, len2 = dx * dx + dy * dy;
+    if (len2 < 4) return false;
+    for (const tr of round.hole.trees) {
+      const t = ((tr.x - a.x) * dx + (tr.y - a.y) * dy) / len2;
+      if (t <= 0.04 || t >= 0.96) continue;
+      const d = Math.hypot(tr.x - (a.x + dx * t), tr.y - (a.y + dy * t));
+      if (d < (tr.trunkRadiusFt || 0.95) + 0.55) return true;
+    }
+    return false;
   }
   function cycleStepOut(round) {
     if (!canStepOut(round)) return false;
@@ -27426,6 +27465,7 @@ table.worlds-card tr.you-row td {
   }
   function arriveAtLie(round) {
     round.anchorLie = round.st.lie;
+    round.plan.stepOutFt = 0;
     if (round.st.distanceToTargetFt <= CIRCLE_TWO_FEET) {
       round.plan.discId = putterOf(round).id;
       round.puttAimFt = 0.25;
@@ -27495,8 +27535,10 @@ table.worlds-card tr.you-row td {
     const puttingStat = round.player?.stats?.putting ?? 5;
     const rookieWobble = round.noScatter ? 0 : clamp18((6 - puttingStat) / 5, 0, 1);
     const spreadContext = rookieWobble > 0 ? { factor: formPuttFactor(puttSpreadFactor(round.player.stats, rawPressure(round)), formOf(round)) * rookieWobble * (pitchOut(round) ? PITCH_OUT.spreadMul : 1) } : null;
+    const fromLie = releaseLie(round) || round.st.lie;
+    const puttFeet = dist5(fromLie, round.hole.target);
     const flatResult = simulatePutt({
-      distanceFt: feet2,
+      distanceFt: puttFeet,
       style: "lob",
       aimOffsetFt: round.puttAimFt + timingAimOffsetFt,
       heightTargetFt: 2.85,
@@ -27508,14 +27550,14 @@ table.worlds-card tr.you-row td {
       treesBetween: round.hole.trees,
       targetKind: round.hole.target.kind,
       target: round.hole.target,
-      lie: round.st.lie,
+      lie: fromLie,
       seed: round.shotSeed,
       spreadContext,
       revealPct: 100
     });
-    const result = slopePuttResult(flatResult, slope, round.st.lie, round.hole.target);
+    const result = slopePuttResult(flatResult, slope, fromLie, round.hole.target);
     const applied = applyPuttToHoleState(round.st, result, { waterPermadeath: false });
-    round.lastLieBefore = { x: round.st.lie.x, y: round.st.lie.y };
+    round.lastLieBefore = { x: fromLie.x, y: fromLie.y };
     round.flight = {
       kind: "putt",
       disc,
@@ -27524,13 +27566,13 @@ table.worlds-card tr.you-row td {
       powerFrac,
       onPace,
       slope,
-      fromFt: feet2,
+      fromFt: puttFeet,
       timingTag,
       tense: situationPressure(round) >= TENSE_PRESSURE,
-      lieBefore: { x: round.st.lie.x, y: round.st.lie.y },
+      lieBefore: { x: fromLie.x, y: fromLie.y },
       points: applied.shot.points,
       startMs: nowMs,
-      durationMs: clamp18(feet2 * 11, 360, 700)
+      durationMs: clamp18(puttFeet * 11, 360, 700)
     };
     round.phase = "putt-flight";
     round.sounds.push("snap");
@@ -28029,7 +28071,7 @@ table.worlds-card tr.you-row td {
     const showLanded = !replaying && round.phase === "debrief" && round.landedLie;
     const holedOut = round.phase === "hole-done";
     const lineTo = f?.kind === "throw" ? f.aim : replaying ? round.lastThrow.aim : showLanded ? round.debrief.aim : putting || holedOut ? null : aimPoint(round);
-    const activeLie = !f && !replaying && !showLanded && round.phase === "plan" && (round.plan?.stepOutFt || 0) !== 0 ? releaseLie(round) || round.anchorLie : round.anchorLie;
+    const activeLie = !f && !replaying && !showLanded && (round.phase === "plan" || round.phase === "putt-plan") && (round.plan?.stepOutFt || 0) !== 0 ? releaseLie(round) || round.anchorLie : round.anchorLie;
     const anchorLie = standOn(replaying ? round.lastThrow.lieBefore : showLanded ? round.debrief.lieBefore : activeLie);
     const lookAt = cameraLook(round, replaying ? round.lastThrow.lieBefore : showLanded ? round.debrief.lieBefore : activeLie, lineTo, putting || holedOut);
     let liveFlight = null;
@@ -28707,6 +28749,7 @@ table.worlds-card tr.you-row td {
     if (round.phase === "putt-plan") {
       if (key === "arrowleft" || key === "a") adjustRound(round, "putt", -1, { shiftKey });
       else if (key === "arrowright" || key === "d") adjustRound(round, "putt", 1, { shiftKey });
+      else if (!repeat && key === "b") cycleStepOut(round);
       else if (!repeat && key === "c") hooks.onCycleTempo?.();
       else return NOOP;
       return { handled: true, preventDefault: true, intent: `putt:${key}` };
@@ -76886,8 +76929,8 @@ void main() {
     return finalScene;
   }
   var PREVIEW_OVERLAY = /* @__PURE__ */ new WeakMap();
-  var lastLandingHandle = null;
-  var sceneLandingHandle = () => lastLandingHandle;
+  var lastArcHandles = null;
+  var sceneArcHandles = () => lastArcHandles;
   var planeClock = createPlaneClock({ seed: (Date.now() ^ 1597463007) >>> 0 });
   var heardPass = -1;
   var atPineLanding = (hole3) => hole3?.biome === "pnw" && (/^pnw-\d/.test(String(hole3.id)) || hole3.seatacStudy === true);
@@ -76910,7 +76953,7 @@ void main() {
     const moving = round.phase !== "plan" && round.phase !== "putt-plan" && round.phase !== "debrief" && round.phase !== "hole-done" || Boolean(rep?.active && rep.playing) || atPineLanding(round.hole) && Boolean(shadowAt(passAt(planeClock.seed, planeClock.at(nowMs))));
     if (round.phase === "plan") planPreview(round);
     const repKey = rep?.active ? `|R${rep.index}:${rep.cam}:${round.replayVectors !== false ? 1 : 0}` : "";
-    const slot = `${renderEra}|${round.hole?.id || ""}|${round.phase}|${Math.floor(nowMs / (moving ? 16 : 110))}|${round.previewKey}|${round.puttAimFt}|${round.lookDeg || 0}|${round.camView || "tee"}|${round.sculptingLanding ? 1 : 0}|${canvas.clientWidth}x${canvas.clientHeight}${repKey}`;
+    const slot = `${renderEra}|${round.hole?.id || ""}|${round.phase}|${Math.floor(nowMs / (moving ? 16 : 110))}|${round.previewKey}|${round.puttAimFt}|${round.plan?.stepOutFt || 0}|${round.lookDeg || 0}|${round.camView || "tee"}|${round.sculptingLanding ? 1 : 0}|${round.sculptingBend ? 1 : 0}|${canvas.clientWidth}x${canvas.clientHeight}${repKey}`;
     if (!force && slot === lastSlot) return;
     lastSlot = slot;
     if (renderEra === "pixel3d" || renderEra === "smooth3d") {
@@ -79974,24 +80017,42 @@ void main() {
       const btn = ev.target.closest("button");
       if (btn) btn.blur();
     });
-    const drag = { id: null, x: 0, y: 0, applied: 0, appliedY: 0, startEffort: 1, vertUnlocked: false, kind: "" };
-    const hitLandingRing = (ev) => {
-      const h = sceneLandingHandle();
-      if (!h) return false;
+    const drag = { id: null, x: 0, y: 0, applied: 0, appliedY: 0, startEffort: 1, startHyzer: 0, startLaunch: 9, vertUnlocked: false, kind: "" };
+    const hitSceneHandle = (ev, handle, desktopR = 34, phoneR = 46) => {
+      if (!handle) return false;
       const rect2 = $("scene").getBoundingClientRect();
-      const px = rect2.left + h.xNorm * rect2.width, py = rect2.top + h.yNorm * rect2.height;
-      return Math.hypot(ev.clientX - px, ev.clientY - py) <= (onPhone() ? 48 : 34);
+      const px = rect2.left + handle.xNorm * rect2.width, py = rect2.top + handle.yNorm * rect2.height;
+      return Math.hypot(ev.clientX - px, ev.clientY - py) <= (onPhone() ? phoneR : desktopR);
     };
+    $("scene").addEventListener("contextmenu", (ev) => {
+      if (game.view === "round" && game.round?.phase === "plan") ev.preventDefault();
+    });
+    $("scene").addEventListener("wheel", (ev) => {
+      const round = game.round;
+      if (onPhone() || game.view !== "round" || !round || round.phase !== "plan") return;
+      if (!ev.deltaY) return;
+      ev.preventDefault();
+      const dir = ev.deltaY < 0 ? 1 : -1;
+      if (ev.shiftKey && shows(round, "nose")) adjust("nose", dir);
+      else if (shows(round, "angle")) adjust("hyzer", dir);
+    }, { passive: false });
     $("scene").addEventListener("pointerdown", (ev) => {
       const round = game.round;
-      if (game.view !== "round" || !round || ev.button > 0) return;
-      const grabLanding = round.phase === "plan" && !game.lookMode && shows(round, "aim") && hitLandingRing(ev);
-      const kind = round.phase === "plan" && game.lookMode && shows(round, "look") ? "look" : grabLanding ? "landing" : round.phase === "plan" && shows(round, "aim") ? "aim" : round.phase === "putt-plan" ? "putt" : "";
+      if (game.view !== "round" || !round || ev.button !== 0 && ev.button !== 2) return;
+      const handles = sceneArcHandles();
+      const rightBend = ev.button === 2 && round.phase === "plan" && shows(round, "angle");
+      const grabBend = rightBend || ev.button === 0 && round.phase === "plan" && !game.lookMode && shows(round, "angle") && hitSceneHandle(ev, handles?.mid, 30, 42);
+      const grabLanding = !grabBend && ev.button === 0 && round.phase === "plan" && !game.lookMode && shows(round, "aim") && hitSceneHandle(ev, handles?.landing, 34, 48);
+      const kind = grabBend ? "bend" : ev.button === 0 && round.phase === "plan" && game.lookMode && shows(round, "look") ? "look" : grabLanding ? "landing" : ev.button === 0 && round.phase === "plan" && shows(round, "aim") ? "aim" : ev.button === 0 && round.phase === "putt-plan" ? "putt" : "";
       if (!kind) return;
-      Object.assign(drag, { id: ev.pointerId, x: ev.clientX, y: ev.clientY, applied: 0, appliedY: 0, startEffort: round.plan?.effort ?? 1, vertUnlocked: false, kind });
+      Object.assign(drag, { id: ev.pointerId, x: ev.clientX, y: ev.clientY, applied: 0, appliedY: 0, startEffort: round.plan?.effort ?? 1, startHyzer: round.plan?.hyzerDeg ?? 0, startLaunch: round.plan?.launchDeg ?? 9, vertUnlocked: false, kind });
       if (kind === "landing") {
         round.sculptingLanding = true;
         $("scene").style.cursor = "grabbing";
+      }
+      if (kind === "bend") {
+        round.sculptingBend = true;
+        $("scene").style.cursor = "ew-resize";
       }
       try {
         ev.currentTarget.setPointerCapture(ev.pointerId);
@@ -80003,7 +80064,8 @@ void main() {
       const round = game.round;
       if (drag.id !== ev.pointerId) {
         if (!onPhone() && game.view === "round" && round?.phase === "plan" && !game.lookMode) {
-          $("scene").style.cursor = hitLandingRing(ev) ? "grab" : "";
+          const handles = sceneArcHandles();
+          $("scene").style.cursor = hitSceneHandle(ev, handles?.mid, 30, 42) ? "ew-resize" : hitSceneHandle(ev, handles?.landing, 34, 48) ? "grab" : "";
         }
         return;
       }
@@ -80012,6 +80074,19 @@ void main() {
       if (drag.kind !== "putt" && phase !== "plan" || drag.kind === "putt" && phase !== "putt-plan") {
         drag.id = null;
         round.sculptingLanding = false;
+        round.sculptingBend = false;
+        return;
+      }
+      if (drag.kind === "bend") {
+        const dx = ev.clientX - drag.x, dy = drag.y - ev.clientY;
+        const startBank = hyzerToBankDeg(drag.startHyzer, round.plan.grip);
+        const hyzerDeg = sliderToHyzer(startBank + dx * 0.42, round.plan.grip, PLAN_LIMITS.hyzerDeg);
+        const patch = { hyzerDeg };
+        if (shows(round, "height")) {
+          if (!drag.vertUnlocked && Math.abs(dy) >= 14) drag.vertUnlocked = true;
+          if (drag.vertUnlocked) patch.launchDeg = drag.startLaunch + Math.round(dy / 9);
+        }
+        adjustPlan(round, patch);
         return;
       }
       const aimKind = drag.kind === "landing" ? "aim" : drag.kind;
@@ -80223,7 +80298,10 @@ void main() {
     for (const type of ["pointerup", "pointercancel"]) $("scene").addEventListener(type, (ev) => {
       if (drag.id === ev.pointerId) {
         drag.id = null;
-        if (game.round) game.round.sculptingLanding = false;
+        if (game.round) {
+          game.round.sculptingLanding = false;
+          game.round.sculptingBend = false;
+        }
         $("scene").style.cursor = "";
       }
     });
@@ -80262,7 +80340,7 @@ void main() {
       toggleLine();
       ev.currentTarget.blur();
     });
-    $("step-btn").addEventListener("click", (ev) => {
+    for (const id of ["step-btn", "putt-step-btn"]) $(id).addEventListener("click", (ev) => {
       if (game.round) cycleStepOut(game.round);
       ev.currentTarget.blur();
     });
@@ -80953,6 +81031,14 @@ void main() {
     }
     if (phase === "putt-plan") {
       const feet2 = Math.round(round.st.distanceToTargetFt), aim = round.puttAimFt;
+      const stepOk = canStepOut(round);
+      const blocked = puttTrunkBlocked(round);
+      put("putt-step-ctl", "hidden", !stepOk);
+      if (stepOk) {
+        const sOff = round.plan.stepOutFt || 0;
+        put("putt-step-btn", "text", sOff < 0 ? "LEAN L" : sOff > 0 ? "LEAN R" : "CENTER");
+        put("putt-step-ctl", "data-blocked", String(blocked));
+      }
       put("putt-mode-ctl", "hidden", !canToggleShotMode(round));
       put("putt-aim-out", "text", Math.abs(aim) < 0.01 ? "CENTER" : `${Math.abs(aim).toFixed(2)} FT ${aim > 0 ? "RIGHT" : "LEFT"}`);
       const pAimVal = String(puttToCurveTick(aim));
@@ -80961,7 +81047,8 @@ void main() {
       const slope = puttSlope2(round), onPace = Math.round(puttOnPace(round) * 100);
       const lay = slope ? ` <em>${slope.words}</em>` : "";
       const putter = putterOf(round);
-      put("putt-readout", "html", phone ? `<span class="k">THE PUTT</span><span><b>${feet2} FT</b> &middot; PRESS AT <b>${onPace}%</b>${slope ? ` &middot; ${String(slope.words).toUpperCase()}` : ""}</span><span class="nm"><i class="dot" style="background:${putter.color}"></i>${putter.name}</span>` : `<em>${feet2} ft</em>${lay} &middot; press at <em>${onPace}%</em>`);
+      const trunkWarn = blocked ? phone ? ' &middot; <b style="color:#ffa493">TRUNK \xB7 STRADDLE</b>' : ' &middot; <b style="color:#ffa493">TRUNK IN LINE (B TO STRADDLE)</b>' : "";
+      put("putt-readout", "html", phone ? `<span class="k">THE PUTT</span><span><b>${feet2} FT</b> &middot; PRESS AT <b>${onPace}%</b>${slope ? ` &middot; ${String(slope.words).toUpperCase()}` : ""}${trunkWarn}</span><span class="nm"><i class="dot" style="background:${putter.color}"></i>${putter.name}</span>` : `<em>${feet2} ft</em>${lay} &middot; press at <em>${onPace}%</em>${trunkWarn}`);
     }
     if (inMeter) {
       const m = round.meter;
@@ -81243,7 +81330,7 @@ three/build/three.module.js:
    *)
 */
 </script>
-<script>window.__BUILD__={"lane":"main","commit":"3d779cb","subject":"Direct 1+2 sculpt controls: grab fairway landing ring, minimap, and live 3D disc (zero timing power)","branch":"main","time":"2026-12-09T04:15:30.065Z","dirty":true};</script>
+<script>window.__BUILD__={"lane":"main","commit":"23b99dc","subject":"Add mid-arc hyzer bend handle, right-drag/wheel tilt, and putt straddle step-out","branch":"main","time":"2026-12-09T04:46:24.967Z","dirty":true};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.
