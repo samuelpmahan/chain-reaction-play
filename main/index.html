@@ -2672,25 +2672,34 @@ button:disabled {
 }
 #screen[data-pull=on]:not(.phone) #plan-bar {
   width: auto;
-  max-width: calc(100% - 280px);
+  max-width: calc(100% - 250px);
   left: var(--gap);
   transform: none;
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
   padding: 6px 8px;
 }
 #screen[data-pull=on]:not(.phone) #plan-controls {
-  display: contents;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
 }
 #screen[data-pull=on]:not(.phone) #bag-chips {
-  width: auto;
-  flex: 0 1 auto;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 #screen[data-pull=on]:not(.phone) .disc-chip {
-  flex: 0 0 auto;
-  min-width: 118px;
+  flex: 1 1 0;
+  min-width: 74px;
+  max-width: 148px;
+  padding: 4px 6px;
+}
+#screen[data-pull=on]:not(.phone) #plan-readout {
+  grid-column: 1 / -1;
+  margin-top: 0;
 }
 #screen[data-pull=on]:not(.phone) #putt-bar {
   left: var(--gap);
@@ -24513,6 +24522,24 @@ table.worlds-card tr.you-row td {
   // src/world/park-world.mjs
   var PARK_BOUNDS = Object.freeze({ minX: -410, maxX: 410, minY: -410, maxY: 470 });
   var FOREST_BOX = Object.freeze({ minX: -400, maxX: 410, minY: -400, maxY: 465 });
+  var DASH_BOUNDS = Object.freeze({ minX: -820, maxX: 280, minY: -1380, maxY: -80 });
+  var DASH_CREEK_LINE = Object.freeze(
+    [
+      [130, -110],
+      [105, -230],
+      [65, -350],
+      [8, -455],
+      [-22, -555],
+      [12, -650],
+      [-75, -750],
+      [-105, -855],
+      [-145, -955],
+      [-295, -1055],
+      [-418, -1155],
+      [-442, -1255],
+      [-485, -1370]
+    ].map((p) => Object.freeze(p))
+  );
   var ELEV_FALLBACK_FT = 556;
   var TEE_PAD_WIDTH_FT = 5;
   var TEE_PAD_LENGTH_FT = 10;
@@ -24570,7 +24597,9 @@ table.worlds-card tr.you-row td {
     water: Object.freeze(["#2e5a6b", "#568894"])
   });
   var parkWorldCache = /* @__PURE__ */ new Map();
+  var dashWorldCache = /* @__PURE__ */ new Map();
   var parkMapDataCache = null;
+  var dashMapDataCache = null;
   function normalizeDayOfYear(dayOfYear) {
     return Number.isFinite(dayOfYear) ? ((dayOfYear - 1) % 365 + 365) % 365 + 1 : DEFAULT_DAY_OF_YEAR;
   }
@@ -24769,11 +24798,14 @@ table.worlds-card tr.you-row td {
       feature
     };
   }
-  function isParkHole(hole3) {
-    return String(hole3?.id || "").startsWith("tx-rec-");
-  }
   function parkIdForHole(hole3) {
-    return isParkHole(hole3) ? "the-rec" : null;
+    const id = String(hole3?.id || "");
+    if (id.startsWith("tx-rec-")) return "the-rec";
+    if (id.startsWith("tx-dash-")) return "dashs-track";
+    return null;
+  }
+  function isParkHole(hole3) {
+    return parkIdForHole(hole3) !== null;
   }
   function buildRecParkWorld({ dayOfYear = DEFAULT_DAY_OF_YEAR } = {}) {
     const doy = normalizeDayOfYear(dayOfYear);
@@ -25046,6 +25078,157 @@ table.worlds-card tr.you-row td {
       atmosphere: buildNorthTexasAtmosphere(doy, phenology)
     };
   }
+  function buildDashParkWorld({ dayOfYear = DEFAULT_DAY_OF_YEAR } = {}) {
+    const doy = normalizeDayOfYear(dayOfYear);
+    const phenology = evaluatePhenology("north-texas", doy);
+    const elevGrid = grid(DASHS_TRACK.elevation);
+    const heightAt3 = (cx, cy) => {
+      const z = elevGrid.sample(cx, cy);
+      return Number.isFinite(z) ? z : 566;
+    };
+    const parkHoles = [];
+    const teePads2 = [];
+    const holeFrames = /* @__PURE__ */ new Map();
+    const holeTreeCandidates = [];
+    for (const spec of DASHS_TRACK.holes) {
+      const n = spec.number;
+      const tx = spec.tees.main[0], ty = spec.tees.main[1];
+      const px = spec.pins.A[0], py = spec.pins.A[1];
+      const frame2 = holeFrame([tx, ty], [px, py]);
+      const dx = px - tx, dy = py - ty, dist7 = Math.hypot(dx, dy) || 1;
+      const fx = dx / dist7, fy = dy / dist7;
+      const tz = heightAt3(tx, ty), pz = heightAt3(px, py);
+      const builtHole = dashsTrackHole(n);
+      const rawOutline = builtHole?.bounds?.outline || builtHole?.outline || [];
+      const outline = ensureCCW(
+        rawOutline.map((p) => {
+          const pt = toPt2D(p);
+          if (!pt) return null;
+          const [cx, cy] = frame2.toCourse(pt);
+          return [+cx.toFixed(2), +cy.toFixed(2)];
+        }).filter(Boolean)
+      );
+      const interiorRoute = Array.isArray(builtHole?.route) ? builtHole.route.map((p) => {
+        const pt = toPt2D(p);
+        return pt ? frame2.toCourse(pt).map((v) => +v.toFixed(2)) : null;
+      }).filter(Boolean) : [];
+      const route = [[+tx.toFixed(2), +ty.toFixed(2)], ...interiorRoute, [+px.toFixed(2), +py.toFixed(2)]];
+      const teePad = buildTeePadPoly(tx, ty, fx, fy);
+      teePads2.push(teePad);
+      holeFrames.set(n, frame2);
+      for (const tr of builtHole?.trees || []) {
+        if (!Number.isFinite(tr?.x) || !Number.isFinite(tr?.y)) continue;
+        const [cx, cy] = frame2.toCourse([tr.x, tr.y]);
+        holeTreeCandidates.push({
+          id: tr.id || `dash-h${n}-${holeTreeCandidates.length}`,
+          species: tr.species || "txoak",
+          x: cx,
+          y: cy,
+          heightFt: tr.heightFt,
+          radiusFt: tr.canopyRadiusFt,
+          trunkRadiusFt: tr.trunkRadiusFt,
+          canopyBaseZFt: tr.canopyBaseZFt
+        });
+      }
+      parkHoles.push({
+        number: n,
+        par: spec.par ?? 3,
+        lengthFt: +dist7.toFixed(1),
+        tee: { x: +tx.toFixed(2), y: +ty.toFixed(2), z: +tz.toFixed(2) },
+        pin: { x: +px.toFixed(2), y: +py.toFixed(2), z: +pz.toFixed(2) },
+        fx: +fx.toFixed(6),
+        fy: +fy.toFixed(6),
+        yawRad: +Math.atan2(fx, fy).toFixed(6),
+        outline,
+        route,
+        teePad
+      });
+    }
+    const merged = [];
+    for (const c of holeTreeCandidates) {
+      if (merged.some((m) => Math.hypot(m.x - c.x, m.y - c.y) <= 3)) continue;
+      const inst = makeInstance({ ...c, heightAt: heightAt3 });
+      if (inst) merged.push(inst);
+    }
+    const { stems } = courseForest(DASHS_TRACK, (p) => p);
+    const appendBgTree = (id, x, y, hFt, crownRadiusFt, trunkRadiusFt, species, crown) => {
+      if (!Number.isFinite(x) || !Number.isFinite(y) || hFt < 7) return;
+      if (x < DASH_BOUNDS.minX - 180 || x > DASH_BOUNDS.maxX + 180 || y < DASH_BOUNDS.minY - 180 || y > DASH_BOUNDS.maxY + 180) return;
+      for (const h of parkHoles) {
+        if (Math.hypot(x - h.tee.x, y - h.tee.y) < 16 || Math.hypot(x - h.pin.x, y - h.pin.y) < 11) return;
+        const [hx, hy] = holeFrames.get(h.number).toHole([x, y]);
+        if (Math.abs(hx) <= 8 && hy >= -8 && hy <= 18) return;
+      }
+      if (merged.some((m) => Math.hypot(m.x - x, m.y - y) <= 4.5)) return;
+      const isScrub = hFt < 15;
+      const inst = makeInstance({
+        id,
+        species: isScrub ? "txscrub" : species || "txoak",
+        x,
+        y,
+        heightAt: heightAt3,
+        heightFt: hFt,
+        radiusFt: crownRadiusFt || (isScrub ? Math.max(4, hFt * 0.42) : Math.max(9, Math.min(20, hFt * 0.36))),
+        trunkRadiusFt: trunkRadiusFt || (isScrub ? 0.35 : Math.max(0.65, Math.min(1.45, hFt * 0.028))),
+        crown
+      });
+      if (inst) merged.push(inst);
+    };
+    for (let i = 0; i < stems.length; i += 1) {
+      const s = stems[i];
+      if (!s) continue;
+      appendBgTree(`dash-forest-${i}`, s.x, s.y, s.heightFt, s.canopyRadiusFt, s.trunkRadiusFt, s.species, s.crown);
+    }
+    const tops = Array.isArray(DASHS_TRACK.treetops) ? DASHS_TRACK.treetops : [];
+    for (let i = 0; i + 4 < tops.length; i += 5) {
+      appendBgTree(`dash-lidar-${i / 5}`, Number(tops[i]), Number(tops[i + 1]), Number(tops[i + 2]), Number(tops[i + 3]), null, "txoak", null);
+    }
+    const instances = merged.map(({ _hasPhotoLean, ...rest }) => rest);
+    const baskets = parkHoles.map((h) => ({ holeNumber: h.number, x: h.pin.x, y: h.pin.y, z: h.pin.z, kind: "basket" }));
+    const creekPoly = polylineToRibbonPoly(DASH_CREEK_LINE, 9);
+    const hole1 = parkHoles[0];
+    const turfPalette = {
+      fairway: [...NORTH_TEXAS_TURF_PALETTE.fairway],
+      rough: [...NORTH_TEXAS_TURF_PALETTE.rough],
+      dormant: NORTH_TEXAS_TURF_PALETTE.dormant,
+      leafLitter: [...NORTH_TEXAS_TURF_PALETTE.leafLitter],
+      soil: NORTH_TEXAS_TURF_PALETTE.soil,
+      rock: NORTH_TEXAS_TURF_PALETTE.rock,
+      concrete: NORTH_TEXAS_TURF_PALETTE.concrete,
+      water: [...NORTH_TEXAS_TURF_PALETTE.water]
+    };
+    return {
+      id: "dashs-track-park",
+      parkId: "dashs-track",
+      regionId: "north-texas",
+      dayOfYear: doy,
+      phenology,
+      bounds: { ...DASH_BOUNDS },
+      terrain: {
+        heightAt: heightAt3,
+        fairwayOutline: [[DASH_BOUNDS.minX, DASH_BOUNDS.minY], [DASH_BOUNDS.maxX, DASH_BOUNDS.minY], [DASH_BOUNDS.maxX, DASH_BOUNDS.maxY], [DASH_BOUNDS.minX, DASH_BOUNDS.maxY]],
+        fairwayPolys: parkHoles.map((h) => h.outline),
+        concretePolys: [...teePads2],
+        asphaltPolys: [],
+        dirtPolys: [],
+        waterPolys: creekPoly ? [creekPoly] : [],
+        bramblePolys: [],
+        skipZones: [],
+        surface: "grass",
+        turfPalette
+      },
+      walls: [],
+      corridors: [],
+      tee: { ...hole1.tee },
+      target: { ...hole1.pin },
+      baskets,
+      parkHoles,
+      creek: DASH_CREEK_LINE.map(([x, y]) => [x, y]),
+      sidewalks: {},
+      instances,
+      atmosphere: buildNorthTexasAtmosphere(doy, phenology)
+    };
+  }
   function getRecParkWorld({ dayOfYear = DEFAULT_DAY_OF_YEAR } = {}) {
     const doy = normalizeDayOfYear(dayOfYear);
     let world = parkWorldCache.get(doy);
@@ -25054,6 +25237,21 @@ table.worlds-card tr.you-row td {
       parkWorldCache.set(doy, world);
     }
     return world;
+  }
+  function getDashParkWorld({ dayOfYear = DEFAULT_DAY_OF_YEAR } = {}) {
+    const doy = normalizeDayOfYear(dayOfYear);
+    let world = dashWorldCache.get(doy);
+    if (!world) {
+      world = buildDashParkWorld({ dayOfYear: doy });
+      dashWorldCache.set(doy, world);
+    }
+    return world;
+  }
+  function getParkWorldForHole(hole3, opts = {}) {
+    const id = parkIdForHole(hole3);
+    if (id === "dashs-track") return getDashParkWorld(opts);
+    if (id === "the-rec") return getRecParkWorld(opts);
+    return null;
   }
   function parkToHoleTransform(parkWorld, holeNumber) {
     const h = parkWorld?.parkHoles?.find((x) => x.number === holeNumber);
@@ -25096,10 +25294,9 @@ table.worlds-card tr.you-row td {
       holeToPark2D
     };
   }
-  function getRecParkMapData() {
-    if (parkMapDataCache) return parkMapDataCache;
-    const world = getRecParkWorld();
-    parkMapDataCache = {
+  function buildParkMapDataFromWorld(world) {
+    return {
+      parkId: world.parkId,
       bounds: { ...world.bounds },
       holes: world.parkHoles.map((h) => ({
         number: h.number,
@@ -25113,6 +25310,7 @@ table.worlds-card tr.you-row td {
         route: h.route
       })),
       sidewalks: world.sidewalks,
+      creek: world.creek || null,
       trees: world.instances.map((t) => ({
         id: t.id,
         prefab: t.prefab,
@@ -25124,15 +25322,28 @@ table.worlds-card tr.you-row td {
       })),
       brambles: world.terrain.bramblePolys
     };
+  }
+  function getRecParkMapData() {
+    if (!parkMapDataCache) parkMapDataCache = buildParkMapDataFromWorld(getRecParkWorld());
     return parkMapDataCache;
+  }
+  function getParkMapDataForHole(hole3) {
+    const id = parkIdForHole(hole3);
+    if (id === "dashs-track") {
+      if (!dashMapDataCache) dashMapDataCache = buildParkMapDataFromWorld(getDashParkWorld());
+      return dashMapDataCache;
+    }
+    return getRecParkMapData();
   }
   var rec25DCache = /* @__PURE__ */ new Map();
   function getRecPark25DContext(hole3) {
-    if (!isParkHole(hole3)) return null;
-    const holeNum = Math.max(1, Math.min(9, Number(hole3?.number) || 1));
-    const cacheKey = `${hole3.id || holeNum}|${hole3.trees?.length || 0}`;
+    const pId = parkIdForHole(hole3);
+    if (!pId) return null;
+    const maxHole = pId === "dashs-track" ? 18 : 9;
+    const holeNum = Math.max(1, Math.min(maxHole, Number(hole3?.number) || 1));
+    const cacheKey = `${pId}|${hole3.id || holeNum}|${hole3.trees?.length || 0}`;
     if (rec25DCache.has(cacheKey)) return rec25DCache.get(cacheKey);
-    const park = getRecParkWorld();
+    const park = pId === "dashs-track" ? getDashParkWorld() : getRecParkWorld();
     const xf = parkToHoleTransform(park, holeNum);
     const gAt = typeof hole3?.heightAt === "function" ? hole3.heightAt : (hx, hy) => {
       const [cx, cy] = xf.holeToPark2D(hx, hy);
@@ -25206,10 +25417,15 @@ table.worlds-card tr.you-row td {
       }
     };
     const floorGround = [];
-    emitRibbonQuads(US75_WEST_ROAD2, 16, 36, 22, "tx-asphalt", 0.02);
-    emitRibbonQuads(PARK_SIDEWALK_MAIN2, 3.8, 22, 23, "tx-concrete", 0.04);
-    emitRibbonQuads(PARK_SIDEWALK_NORTH_SPUR2, 3.5, 22, 23, "tx-concrete", 0.04);
-    emitRibbonQuads(PARK_SIDEWALK_EAST_SPUR2, 3.2, 22, 23, "tx-concrete", 0.04);
+    if (pId === "dashs-track") {
+      emitRibbonQuads(DASH_CREEK_LINE, 15, 34, 23, "tx-limestone", 0.01);
+      emitRibbonQuads(DASH_CREEK_LINE, 8.5, 34, 22, "tx-creek", 0.03);
+    } else {
+      emitRibbonQuads(US75_WEST_ROAD2, 16, 36, 22, "tx-asphalt", 0.02);
+      emitRibbonQuads(PARK_SIDEWALK_MAIN2, 3.8, 22, 23, "tx-concrete", 0.04);
+      emitRibbonQuads(PARK_SIDEWALK_NORTH_SPUR2, 3.5, 22, 23, "tx-concrete", 0.04);
+      emitRibbonQuads(PARK_SIDEWALK_EAST_SPUR2, 3.2, 22, 23, "tx-concrete", 0.04);
+    }
     for (const ph of park.parkHoles || []) {
       const pad = buildTeePadPoly(ph.tee.x, ph.tee.y, ph.fx, ph.fy);
       floorGround.push({
@@ -25250,7 +25466,7 @@ table.worlds-card tr.you-row td {
         holeNum,
         par: hole3.par ?? 3,
         lengthFt: Math.round(xf.hole.lengthFt),
-        name: `The REC #${holeNum}`,
+        name: pId === "dashs-track" ? `Dash's Track #${holeNum}` : `The REC #${holeNum}`,
         x: -7.8,
         y: 6.8,
         z: +gAt(-7.8, 6.8).toFixed(2),
@@ -28208,7 +28424,7 @@ table.worlds-card tr.you-row td {
     const view = round.camView || "tee";
     if (view === "tee") return null;
     if (view === "park" && isParkHole(round?.hole)) {
-      const parkWorld = getRecParkWorld();
+      const parkWorld = getParkWorldForHole(round.hole);
       const xf = parkToHoleTransform(parkWorld, round.hole.number || 1);
       const orbitRad = ((round.lookDeg || 0) - 22) * Math.PI / 180;
       const centerParkX = -25;
@@ -34585,6 +34801,16 @@ table.worlds-card tr.you-row td {
     if (ring3.hibitKind === "tx-asphalt") {
       surf.poly(poly2, fog("#4b515b"), 0.98);
       surf.strokePoly(poly2, fog("#9e9788"), 1, 0.55);
+      return;
+    }
+    if (ring3.hibitKind === "tx-limestone") {
+      surf.poly(poly2, fog("#c9c1ae"), 0.94);
+      surf.strokePoly(poly2, fog("#9c927d"), 1, 0.55);
+      return;
+    }
+    if (ring3.hibitKind === "tx-creek") {
+      surf.poly(poly2, fog("#3b7a91"), 0.96);
+      surf.strokePoly(poly2, fog("#7cb8c9"), 1, 0.65);
       return;
     }
     if (ring3.hibitKind === "needle-apron") {
@@ -76738,12 +76964,13 @@ void main() {
       const key = computeHoleCacheKey(hole3, round);
       if (key === cachedHoleKey && cachedWorld) return cachedWorld;
       const parkId = parkIdForHole(hole3);
-      if (parkId === "the-rec") {
+      if (parkId === "the-rec" || parkId === "dashs-track") {
         const doy = round?.dayOfYear ?? hole3?.dayOfYear ?? DEFAULT_DAY_OF_YEAR;
-        const holeNum = Math.max(1, Math.min(9, Number(hole3?.number) || 1));
+        const maxHole = parkId === "dashs-track" ? 18 : 9;
+        const holeNum = Math.max(1, Math.min(maxHole, Number(hole3?.number) || 1));
         if (cachedParkId !== parkId || cachedParkDoy !== doy || !cachedParkWorld) {
           disposeStaticHole();
-          const parkWorld = getRecParkWorld({ dayOfYear: doy });
+          const parkWorld = getParkWorldForHole(hole3, { dayOfYear: doy });
           const terrain2 = buildTerrainGroup(parkWorld);
           const flora2 = buildFloraAndPropsGroup({ ...parkWorld, activeHoleNumber: holeNum });
           const sky2 = buildSkyAndHorizon(parkWorld.atmosphere);
@@ -77126,10 +77353,11 @@ void main() {
       const viewAnchor = inputs.ui.followCam ? { x: inputs.ui.followCam.eyeX, y: inputs.ui.followCam.eyeY } : inputs.ui.cameraAnchorLie;
       const ax = viewAnchor?.x ?? 0, ay = viewAnchor?.y ?? 0;
       const dx = disc?.x ?? ax, dy = disc?.y ?? ay;
-      const parkTrees = park25d.trees.filter((t) => Math.hypot(t.x - ax, t.y - ay) <= 680 || Math.hypot(t.x - dx, t.y - dy) <= 520);
+      const parkTrees = park25d.trees.filter((t) => Math.hypot(t.x - ax, t.y - ay) <= 780 || Math.hypot(t.x - dx, t.y - dy) <= 540);
       hole3 = renderHole({
         ...hole3,
         fields: [],
+        hills: [],
         floorGround: park25d.floorGround,
         landmarkWalls: [...hole3.landmarkWalls || [], ...park25d.landmarkWalls]
       }, parkTrees);
@@ -77361,9 +77589,12 @@ void main() {
   function mapFrame(hole3, w, h, focus = null, parkMode = false) {
     const b = hole3.bounds, target = hole3.target;
     if (parkMode && isParkHole(hole3)) {
-      const parkWorld = getRecParkWorld();
+      const parkWorld = getParkWorldForHole(hole3);
       const xf = parkToHoleTransform(parkWorld, hole3.number || 1);
-      const minX2 = -382, maxX2 = 342, minY2 = -345, maxY2 = 425;
+      const pb = parkWorld.bounds || { minX: -382, maxX: 342, minY: -345, maxY: 425 };
+      const isRec = parkWorld.parkId === "the-rec";
+      const minX2 = isRec ? -382 : pb.minX + 35, maxX2 = isRec ? 342 : pb.maxX - 35;
+      const minY2 = isRec ? -345 : pb.minY + 35, maxY2 = isRec ? 425 : pb.maxY - 35;
       const scale2 = Math.min(w / (maxX2 - minX2), h / (maxY2 - minY2));
       const ox2 = w / 2 - (minX2 + maxX2) / 2 * scale2;
       const oy2 = h - (h - (maxY2 - minY2) * scale2) / 2 + minY2 * scale2;
@@ -77396,7 +77627,7 @@ void main() {
         return { x: f0.x + lx * uy + ly * ux, y: f0.y - lx * ux + ly * uy };
       };
       const parkExtra2 = isParkHole(hole3) ? (() => {
-        const xf = parkToHoleTransform(getRecParkWorld(), hole3.number || 1);
+        const xf = parkToHoleTransform(getParkWorldForHole(hole3), hole3.number || 1);
         return { xf, toPark: (cx, cy) => {
           const [hx, hy] = xf.parkToHole2D(cx, cy);
           return to2(hx, hy);
@@ -77440,7 +77671,7 @@ void main() {
       return { x: hole3.tee.x + lx * uy + ly * ux, y: hole3.tee.y - lx * ux + ly * uy };
     };
     const parkExtra = isParkHole(hole3) ? (() => {
-      const xf = parkToHoleTransform(getRecParkWorld(), hole3.number || 1);
+      const xf = parkToHoleTransform(getParkWorldForHole(hole3), hole3.number || 1);
       return { xf, toPark: (cx, cy) => {
         const [hx, hy] = xf.parkToHole2D(cx, cy);
         return to(hx, hy);
@@ -77451,8 +77682,8 @@ void main() {
   function drawRecParkUnderlay(ctx, w, h, dpr, hole3, frame2) {
     const { scale, toPark, parkMode } = frame2;
     const px = (n) => n * dpr;
-    const parkWorld = getRecParkWorld();
-    const park = getRecParkMapData();
+    const parkWorld = getParkWorldForHole(hole3);
+    const park = getParkMapDataForHole(hole3);
     ctx.fillStyle = "#253f1f";
     ctx.fillRect(0, 0, w, h);
     const lawnPoly = parkWorld.terrain.fairwayOutline;
@@ -77514,6 +77745,19 @@ void main() {
     drawWalk(park.sidewalks?.main, 7.6);
     drawWalk(park.sidewalks?.northSpur, 7);
     drawWalk(park.sidewalks?.eastSpur, 6.4);
+    if (park.creek?.length >= 2) {
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      path(ctx, park.creek, toPark);
+      ctx.strokeStyle = "rgba(201, 193, 174, 0.72)";
+      ctx.lineWidth = Math.max(px(3.2), 26 * scale);
+      ctx.stroke();
+      ctx.strokeStyle = "#3b7a91";
+      ctx.lineWidth = Math.max(px(1.8), 15 * scale);
+      ctx.stroke();
+      ctx.restore();
+    }
     for (const poly2 of park.brambles || []) {
       path(ctx, poly2, toPark);
       ctx.closePath();
@@ -80177,9 +80421,10 @@ void main() {
     const round = game.round;
     if (!round || !isParkHole(round.hole)) return false;
     round.parkMapMode = !round.parkMapMode;
+    const parkSub = parkIdForHole(round.hole) === "dashs-track" ? "All 18 holes in B.F. Phillips Park \xB7 TAB to zoom back." : "All 9 holes in one McKinney park \xB7 TAB to zoom back.";
     round.banner = {
       text: round.parkMapMode ? "MAP: WHOLE PARK" : "MAP: HOLE FOCUS",
-      sub: round.parkMapMode ? "All 9 holes in one McKinney park \xB7 TAB to zoom back." : "Zoomed to active hole inside the park \xB7 TAB for whole park.",
+      sub: round.parkMapMode ? parkSub : "Zoomed to active hole inside the park \xB7 TAB for whole park.",
       good: true,
       untilMs: (game.lastNow || 0) + 1500
     };
@@ -81790,7 +82035,7 @@ three/build/three.module.js:
    *)
 */
 </script>
-<script>window.__BUILD__={"lane":"main","commit":"7b2dcc2","subject":"Add persistent ARC: ON/OFF [L] toggle for preview flight arc","branch":"main","time":"2026-12-09T05:25:07.730Z","dirty":true};</script>
+<script>window.__BUILD__={"lane":"main","commit":"ba9cf85","subject":"Elevate Dash's Track to unified 18-hole B.F. Phillips continuous park + fix 7-disc plan bar","branch":"main","time":"2026-12-09T06:49:22.920Z","dirty":true};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.
