@@ -9,10 +9,10 @@
  },
  "main": {
   "lane": "main",
-  "commit": "23b99dc",
-  "subject": "Add mid-arc hyzer bend handle, right-drag/wheel tilt, and putt straddle step-out",
+  "commit": "7fa521c",
+  "subject": "Unified DGV-style spatial pull-back throw & putt controller (zero clutter, zero timing power)",
   "branch": "main",
-  "time": "2026-12-09T04:46:24.967Z",
+  "time": "2026-12-09T05:20:17.006Z",
   "dirty": true
  }
 }
