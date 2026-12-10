@@ -948,12 +948,43 @@ html[data-layout=wide] {
 #screen.phone[data-pull=on] #hold-bar {
   right: var(--R);
   left: auto;
-  bottom: calc(var(--B) + 158px);
+  bottom: calc(var(--B) + 168px);
   transform: none;
   width: auto;
+  padding: 0;
+  gap: 8px;
+  z-index: 16;
+}
+#screen.phone[data-pull=on] .hold-readout-col {
+  min-width: 82px;
+  padding: 7px 8px;
+}
+#screen.phone[data-pull=on] #hold-bar-val {
+  font-size: 18px;
+}
+#screen.phone[data-pull=on] #hold-bar-sub {
+  font-size: 11px;
+  max-width: 96px;
 }
 #screen.phone[data-pull=on] #hold-track {
-  height: 136px;
+  width: 42px;
+  height: clamp(235px, 38vh, 330px);
+}
+#screen.phone[data-pull=on] #hold-scale {
+  font-size: 11px;
+}
+#screen.phone[data-pull=on] #flight-facts {
+  right: calc(var(--R) + 142px);
+  gap: 6px;
+  padding: 5px 8px;
+  grid-template-columns: repeat(4, minmax(0, auto));
+}
+#screen.phone[data-pull=on] #flight-facts b {
+  font-size: 11px;
+}
+#screen.phone[data-pull=on] #flight-facts small {
+  margin-left: 2px;
+  font-size: 9px;
 }
 #screen.phone[data-pull=on] #plan-lands {
   left: var(--L);
@@ -1025,6 +1056,10 @@ html[data-layout=wide] {
   left: auto;
   bottom: calc(var(--B) + 104px);
   transform: none;
+}
+#screen[data-layout=wide][data-pull=on] #hold-track {
+  width: 38px;
+  height: clamp(190px, 54vh, 260px);
 }
 #screen[data-layout=wide][data-pull=on] #plan-lands {
   left: var(--L);
@@ -2473,53 +2508,58 @@ button:disabled {
 }
 #hold-bar {
   position: absolute;
-  right: var(--gap);
-  bottom: calc(var(--gap) + 114px);
-  left: auto;
+  left: calc(50% + clamp(135px, 14vw, 215px));
+  right: auto;
+  bottom: clamp(120px, 17vh, 170px);
   transform: none;
   width: auto;
-  z-index: 12;
+  z-index: 16;
   display: flex;
-  align-items: stretch;
-  gap: 9px;
-  padding: 8px 9px;
-  background: rgba(11, 16, 30, 0.94);
-  border: 2px solid var(--edge);
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  background: transparent;
+  border: 0;
   border-radius: 0;
-  box-shadow: 0 4px 0 #050810;
-  pointer-events: auto;
+  box-shadow: none;
+  pointer-events: none;
 }
 #hold-bar[hidden] {
   display: none;
 }
-#hold-bar[data-state=pace] {
-  border-color: var(--green);
-  box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.25), 0 4px 0 #050810;
-}
-#hold-bar[data-state=warn] {
-  border-color: #ff9f43;
-}
-#hold-bar[data-state=cancel] {
-  border-color: var(--red);
-}
 .hold-readout-col {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
   align-items: flex-end;
-  min-width: 84px;
+  min-width: 104px;
   gap: 6px;
   text-align: right;
+  padding: 9px 11px;
+  background: rgba(9, 14, 28, 0.92);
+  border: 2.5px solid var(--edge);
+  box-shadow: 0 4px 0 #050810;
+  pointer-events: auto;
+}
+#hold-bar[data-state=pace] .hold-readout-col {
+  border-color: var(--green);
+  box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.35), 0 4px 0 #050810;
+}
+#hold-bar[data-state=warn] .hold-readout-col {
+  border-color: #ff9f43;
+}
+#hold-bar[data-state=cancel] .hold-readout-col {
+  border-color: var(--red);
 }
 #hold-bar-val {
   font-family: var(--pixel);
-  font-size: max(15px, calc(var(--px) * 4.6));
+  font-size: clamp(18px, 2vw, 26px);
   color: var(--gold);
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
+  text-shadow: 0 3px 0 #050810;
 }
 #hold-bar[data-state=pace] #hold-bar-val {
-  color: var(--green);
+  color: #86efac;
 }
 #hold-bar[data-state=warn] #hold-bar-val {
   color: #ffbe76;
@@ -2529,15 +2569,15 @@ button:disabled {
 }
 #hold-bar-sub {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: clamp(11px, 1.05vw, 14px);
   font-weight: 800;
   color: var(--ink);
-  letter-spacing: 0.03em;
-  max-width: 112px;
+  letter-spacing: 0.04em;
+  max-width: 126px;
   line-height: 1.25;
 }
 #hold-bar[data-state=pace] #hold-bar-sub {
-  color: var(--green);
+  color: #86efac;
 }
 #hold-bar[data-state=warn] #hold-bar-sub {
   color: #ffbe76;
@@ -2546,7 +2586,7 @@ button:disabled {
   color: #ffa493;
 }
 #hold-bar-cancel {
-  padding: 3px 6px;
+  padding: 3px 7px;
   font-size: 9px;
   font-family: var(--mono);
   font-weight: 800;
@@ -2555,7 +2595,22 @@ button:disabled {
 #hold-meter-col {
   display: flex;
   align-items: stretch;
-  gap: 4px;
+  gap: 6px;
+  padding: 6px 7px;
+  background: rgba(9, 14, 28, 0.90);
+  border: 2.5px solid var(--edge);
+  box-shadow: 0 5px 0 #050810, 0 0 20px rgba(0, 0, 0, 0.45);
+  pointer-events: auto;
+}
+#hold-bar[data-state=pace] #hold-meter-col {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.35), 0 5px 0 #050810;
+}
+#hold-bar[data-state=warn] #hold-meter-col {
+  border-color: #ff9f43;
+}
+#hold-bar[data-state=cancel] #hold-meter-col {
+  border-color: var(--red);
 }
 #hold-scale {
   display: flex;
@@ -2563,26 +2618,26 @@ button:disabled {
   justify-content: space-between;
   align-items: flex-end;
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 800;
   color: var(--ink-dim);
   line-height: 1;
-  padding: 1px 0;
+  padding: 2px 0;
 }
 #hold-track {
   position: relative;
-  width: 22px;
-  height: 158px;
+  width: clamp(36px, 3vw, 48px);
+  height: clamp(260px, 44vh, 410px);
   border-radius: 0;
   background:
     repeating-linear-gradient(
       0deg,
       transparent 0,
-      transparent calc(20% - 1px),
-      rgba(246, 239, 217, 0.14) calc(20% - 1px),
-      rgba(246, 239, 217, 0.14) 20%),
-    #060a14;
-  border: 2px solid rgba(246, 239, 217, 0.55);
+      transparent calc(10% - 1px),
+      rgba(246, 239, 217, 0.14) calc(10% - 1px),
+      rgba(246, 239, 217, 0.14) 10%),
+    #050912;
+  border: 2.5px solid rgba(246, 239, 217, 0.72);
   overflow: hidden;
 }
 #hold-overreach {
@@ -2595,9 +2650,9 @@ button:disabled {
   background:
     repeating-linear-gradient(
       135deg,
-      rgba(255, 159, 67, 0.42) 0 5px,
-      rgba(255, 107, 107, 0.22) 5px 10px);
-  border-bottom: 2px dashed rgba(255, 159, 67, 0.9);
+      rgba(255, 159, 67, 0.45) 0 7px,
+      rgba(255, 107, 107, 0.24) 7px 14px);
+  border-bottom: 3px dashed rgba(255, 159, 67, 0.95);
 }
 #hold-cap-mask {
   position: absolute;
@@ -2609,9 +2664,9 @@ button:disabled {
   background:
     repeating-linear-gradient(
       135deg,
-      rgba(148, 163, 184, 0.28) 0 4px,
-      rgba(15, 23, 42, 0.78) 4px 8px);
-  border-bottom: 2px solid var(--red);
+      rgba(148, 163, 184, 0.30) 0 6px,
+      rgba(15, 23, 42, 0.80) 6px 12px);
+  border-bottom: 3px solid var(--red);
 }
 #hold-putt-band {
   position: absolute;
@@ -2619,9 +2674,10 @@ button:disabled {
   right: 0;
   pointer-events: none;
   z-index: 1;
-  background: rgba(74, 222, 128, 0.36);
-  border-top: 2px solid var(--green);
-  border-bottom: 2px solid var(--green);
+  background: rgba(74, 222, 128, 0.44);
+  border-top: 3px solid #86efac;
+  border-bottom: 3px solid #86efac;
+  box-shadow: inset 0 0 12px rgba(74, 222, 128, 0.45);
 }
 #hold-fill {
   position: absolute;
@@ -2635,48 +2691,48 @@ button:disabled {
     repeating-linear-gradient(
       0deg,
       rgba(0, 0, 0, 0.22) 0 2px,
-      transparent 2px 6px),
+      transparent 2px 8px),
     linear-gradient(
       0deg,
       var(--sky),
       var(--gold));
-  border-top: 2px solid #fff;
+  border-top: 3px solid #fff;
 }
 #hold-bar[data-state=pace] #hold-fill {
   background:
     repeating-linear-gradient(
       0deg,
-      rgba(0, 0, 0, 0.18) 0 2px,
-      transparent 2px 6px),
+      rgba(0, 0, 0, 0.16) 0 2px,
+      transparent 2px 8px),
     linear-gradient(
       0deg,
       #22c55e,
-      #86efac);
+      #bbf7d0);
 }
 #hold-bar[data-state=warn] #hold-fill {
   background:
     repeating-linear-gradient(
       0deg,
       rgba(0, 0, 0, 0.18) 0 2px,
-      transparent 2px 6px),
+      transparent 2px 8px),
     linear-gradient(
       0deg,
       var(--gold),
       #ff8a3d);
 }
 #hold-bar[data-state=cancel] #hold-fill {
-  background: rgba(255, 107, 107, 0.7);
+  background: rgba(255, 107, 107, 0.72);
 }
 #hold-tick {
   position: absolute;
-  left: -1px;
-  right: -1px;
-  height: 3px;
-  margin-bottom: -1.5px;
+  left: -2px;
+  right: -2px;
+  height: 4px;
+  margin-bottom: -2px;
   z-index: 3;
   pointer-events: none;
   background: #ffffff;
-  box-shadow: 0 0 4px rgba(0, 0, 0, 0.95);
+  box-shadow: 0 0 6px rgba(0, 0, 0, 0.95), 0 0 4px #ffffff;
 }
 #shot-corner {
   position: absolute;
@@ -39750,8 +39806,8 @@ table.worlds-card tr.you-row td {
     // softest touch chip when releasing right past tapCancelMs
     puttMinFt: 3,
     // softest tap-in start after tapCancelMs
-    puttMinMaxFt: 30,
-    // close putts zoom the gauge in to 30 ft so the green chain band is big & clear
+    puttMinMaxFt: 25,
+    // close putts zoom tightly (25-40 ft scale) so the green chain band is tall & unmistakable
     puttBaseRateFtPerS: 12,
     // calm base speed on close putts (scales smoothly with distance & putting skill)
     cancelDragPx: 76
@@ -39763,6 +39819,15 @@ table.worlds-card tr.you-row td {
     const baseRate = HOLD_SPEC.puttBaseRateFtPerS + clamp27(dist8 - 8, 0, 52) * 0.56;
     const skillCalm = 1.12 - 0.24 * skill;
     return +(baseRate * skillCalm).toFixed(2);
+  }
+  function puttCoyoteSpec(distFt = 25, puttingSkill = 5) {
+    const dist8 = Math.max(4, Number(distFt) || 20);
+    const distClose = 1 - clamp27((dist8 - 12) / 36, 0, 1);
+    const skill = clamp27(((Number(puttingSkill) || 5) - 1) / 9, 0, 1);
+    return {
+      dwellMs: Math.round((78 + 52 * distClose) * (0.85 + 0.3 * skill)),
+      graceMs: Math.round(62 + 38 * distClose + 22 * skill)
+    };
   }
   function holdDriveState({
     elapsedMs = 0,
@@ -39813,6 +39878,7 @@ table.worlds-card tr.you-row td {
     onPace = 1,
     makeHalf = 0.045,
     puttingSkill = 5,
+    forRelease = false,
     dragCancel = false,
     spec = HOLD_SPEC
   } = {}) {
@@ -39823,25 +39889,57 @@ table.worlds-card tr.you-row td {
     const skill = clamp27(((Number(puttingSkill) || 5) - 1) / 9, 0, 1);
     const targetFt = +(dist8 * pace).toFixed(2);
     const distClose = 1 - clamp27((dist8 - 12) / 36, 0, 1);
-    const minHalfFt = (1.15 + 1.25 * distClose) * (0.85 + 0.35 * skill);
+    const minHalfFt = (1.15 + 1.35 * distClose) * (0.85 + 0.35 * skill);
     const halfBandFt = +Math.max(minHalfFt, dist8 * half).toFixed(2);
-    const maxFt = Math.max(spec.puttMinMaxFt || 30, Math.ceil((targetFt * 1.6 + halfBandFt + 5) / 5) * 5);
+    const maxFt = Math.max(spec.puttMinMaxFt || 25, Math.ceil((targetFt * 1.45 + halfBandFt + 3) / 5) * 5);
     const bandLowFt = +clamp27(targetFt - halfBandFt, 0, maxFt).toFixed(2);
     const bandHighFt = +clamp27(targetFt + halfBandFt, 0, maxFt).toFixed(2);
     const rateFtPerS = puttFillRateFtPerS(dist8, puttingSkill);
+    const coyote = puttCoyoteSpec(dist8, puttingSkill);
     const tapCancel = ms < spec.tapCancelMs;
     const cancelled = Boolean(dragCancel || tapCancel);
-    const activeSec = Math.max(0, ms - spec.tapCancelMs) / 1e3;
-    const rawFt = tapCancel ? spec.puttMinFt * (ms / Math.max(1, spec.tapCancelMs)) : spec.puttMinFt + activeSec * rateFtPerS;
-    const heldFt = +clamp27(rawFt, 0, maxFt).toFixed(1);
+    const activeMs = Math.max(0, ms - spec.tapCancelMs);
+    const reachHighMs = Math.max(0, (bandHighFt - spec.puttMinFt) / rateFtPerS * 1e3);
+    const breakHighMs = reachHighMs + coyote.dwellMs;
+    let rawFt;
+    let inDwell = false;
+    if (tapCancel) {
+      rawFt = spec.puttMinFt * (ms / Math.max(1, spec.tapCancelMs));
+    } else if (activeMs <= reachHighMs) {
+      rawFt = spec.puttMinFt + activeMs / 1e3 * rateFtPerS;
+    } else if (activeMs <= breakHighMs) {
+      const dFrac = (activeMs - reachHighMs) / Math.max(1, coyote.dwellMs);
+      rawFt = bandHighFt - 0.35 * (1 - dFrac);
+      inDwell = true;
+    } else {
+      rawFt = bandHighFt + (activeMs - breakHighMs) / 1e3 * rateFtPerS;
+    }
+    const coyoteSaved = Boolean(
+      forRelease && !cancelled && activeMs > breakHighMs && activeMs - breakHighMs <= coyote.graceMs
+    );
+    const heldFt = +clamp27(coyoteSaved ? bandHighFt : rawFt, 0, maxFt).toFixed(1);
     const barFrac = +clamp27(heldFt / maxFt, 0, 1).toFixed(4);
-    const powerFrac = +clamp27(heldFt / dist8, 0.35, 1.65).toFixed(4);
-    const inBand2 = !cancelled && heldFt >= bandLowFt && heldFt <= bandHighFt;
+    const inBand2 = !cancelled && (coyoteSaved || inDwell || heldFt >= bandLowFt && heldFt <= bandHighFt);
+    let powerFrac;
+    if (inBand2) {
+      const u = coyoteSaved || inDwell ? 0.72 : clamp27((heldFt - targetFt) / Math.max(0.5, halfBandFt), -1, 1);
+      const deadCenter = Math.abs(u) <= 0.35 ? u * 0.35 : u;
+      powerFrac = +(pace + deadCenter * half * 0.85).toFixed(4);
+    } else if (heldFt < bandLowFt) {
+      const shortRatio = (bandLowFt - heldFt) / Math.max(4, dist8);
+      powerFrac = +clamp27(pace - half * 1.12 - shortRatio * 0.95, 0.35, pace - half * 1.08).toFixed(4);
+    } else {
+      const hotRatio = (heldFt - bandHighFt) / Math.max(4, dist8);
+      powerFrac = +clamp27(pace + half * 1.12 + hotRatio * 0.95, pace + half * 1.08, 1.65).toFixed(4);
+    }
     const zone = cancelled ? "cancel" : inBand2 ? "pace" : heldFt < bandLowFt ? "soft" : "hot";
     return {
       cancelled,
       tapCancel,
       dragCancel: Boolean(dragCancel),
+      inDwell,
+      coyoteSaved,
+      coyoteMs: coyote.dwellMs + coyote.graceMs,
       heldFt,
       maxFt,
       rateFtPerS,
@@ -39965,6 +40063,7 @@ table.worlds-card tr.you-row td {
           onPace: puttOnPace(round),
           makeHalf: puttMeterSpec(round).makeHalf,
           puttingSkill: round.player?.stats?.putting ?? 5,
+          forRelease: true,
           dragCancel
         });
         cancelHold({ restore: false });
@@ -45525,7 +45624,7 @@ table.worlds-card tr.you-row td {
   sendPlayLog(getGame());
 })();
 </script>
-<script>window.__BUILD__={"lane":"main","commit":"1849257","subject":"Original Hi-Bit pixel HUD, diegetic golfer reach-back, and distance/skill-scaled putt fill","branch":"main","time":"2026-12-10T06:32:17.025Z","dirty":true};</script>
+<script>window.__BUILD__={"lane":"main","commit":"2b9eb7d","subject":"Add putting Coyote dwell/grace timing, honest green-band make mapping, and tall high-visibility vertical gauges","branch":"main","time":"2026-12-10T06:55:18.400Z","dirty":true};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.
