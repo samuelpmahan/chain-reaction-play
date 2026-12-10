@@ -16436,7 +16436,7 @@ table.worlds-card tr.you-row td {
   var STYLES = Object.freeze([
     Object.freeze({ id: "big-arm", name: "Big Arm", pitch: "Long. Wild.", grip: "backhand", stats: { power: 4, accuracy: 2, forehand: 1, putting: 2, nerve: 1 }, sprite: { hMul: 1.06, wMul: 1.08, headgear: "cap", kit: 1 } }),
     Object.freeze({ id: "sidearm", name: "Sidearm", pitch: "A flick. It fades the other way.", grip: "forehand", stats: { power: 2, accuracy: 2, forehand: 4, putting: 1, nerve: 1 }, sprite: { hMul: 1, wMul: 0.98, headgear: "visor", kit: 2 } }),
-    Object.freeze({ id: "fairway-finder", name: "Fairway Finder", pitch: "Never the longest. Never in the corn.", grip: "backhand", stats: { power: 2, accuracy: 4, forehand: 1, putting: 2, nerve: 1 }, sprite: { hMul: 0.98, wMul: 1, headgear: "cap", kit: 0 } }),
+    Object.freeze({ id: "fairway-finder", name: "Fairway Finder", pitch: "Never the longest. Always in the fairway.", grip: "backhand", stats: { power: 2, accuracy: 4, forehand: 1, putting: 2, nerve: 1 }, sprite: { hMul: 0.98, wMul: 1, headgear: "cap", kit: 0 } }),
     Object.freeze({ id: "putting-machine", name: "Putting Machine", pitch: "Deadly inside the circle.", grip: "backhand", stats: { power: 2, accuracy: 2, forehand: 1, putting: 4, nerve: 1 }, sprite: { hMul: 0.96, wMul: 1.02, headgear: "bucket", kit: 3 } })
   ]);
   var styleById = (id) => STYLES.find((s) => s.id === id) || STYLES[0];
@@ -30035,7 +30035,8 @@ table.worlds-card tr.you-row td {
       reasons.push(`${who}: ${Math.round(Math.abs(side))} ft ${sideWord2(side)}, ${Math.round(Math.abs(dist5(landed, f.lieBefore) - dist5(executed, f.lieBefore)))} ft ${dist5(landed, f.lieBefore) < dist5(executed, f.lieBefore) ? "short" : "long"}.`);
     }
     if (roll) {
-      const where = roll.stoppedBy === "ob" || shot.outcome === "ob" ? ` into ${round.hole.obWord || "the corn"}` : roll.stoppedBy === "water" || shot.outcome === "water" ? " into the water" : "";
+      const obRoll = round.hole.obWord ? ` into ${round.hole.obWord}` : " out of bounds";
+      const where = roll.stoppedBy === "ob" || shot.outcome === "ob" ? obRoll : roll.stoppedBy === "water" || shot.outcome === "water" ? " into the water" : "";
       reasons.push(roll.rolledFt >= 2 ? `It rolled ${Math.round(roll.rolledFt)} ft down the hill${where}.` : `It trickled down the hill${where}.`);
     }
     const gust = f.stepper.gust;
@@ -30051,7 +30052,7 @@ table.worlds-card tr.you-row td {
     if (learned2 > 0.01) reasons.push(`Notes on the ${discAfter.name}: ${Math.round(notesKnown(discAfter) * 100)}% filled in.`);
     let headline;
     if (shot.holed) headline = shot.isTeeShot ? "ACE!" : "It went in!";
-    else if (shot.outcome === "ob") headline = `${roll ? "Rolled into" : "In"} ${round.hole.obWord || "the corn"}. One stroke penalty.`;
+    else if (shot.outcome === "ob") headline = round.hole.obWord ? `${roll ? "Rolled into" : "In"} ${round.hole.obWord}. One stroke penalty.` : `${roll ? "Rolled out of bounds" : "Out of bounds"}. One stroke penalty.`;
     else if (shot.outcome === "water" && roll) headline = "Rolled into the water. One stroke penalty.";
     else if (shot.bramble) headline = shot.bramble.penalty ? `Buried in the blackberries, ${Math.round(restFt)} ft out. One stroke penalty.` : `In the blackberries, ${Math.round(restFt)} ft out. It stopped dead.`;
     else if (tapped) headline = `Parked, ${Math.round(restFt)} ft. Tap-in.`;
@@ -81109,7 +81110,7 @@ void main() {
   </div>`;
   }
   var lockedChip = (c) => `<span class="disc-chip locked" title="${esc3(c.label)}: level ${c.level}"><span class="dot"></span><span class="nm">LV ${c.level}</span><span class="nums">${esc3(c.one.toUpperCase())}</span><span class="notes-bar xp"><i style="width:${Math.round(c.progress * 100)}%"></i></span></span>`;
-  var obWordOf = (event2) => event2?.course ? "brush" : "corn";
+  var obWordOf = (event2) => event2?.course === "pnw" || event2?.course === "worlds" ? "brush" : "OB";
   function noteLine(disc) {
     const n = disc.notes || {};
     const part = (key) => `${key} ${esc3(n[key]?.text ?? "?")}`;
@@ -81134,7 +81135,7 @@ void main() {
   }
   function clubhouseScreen(player, courseId = HOME_REGION, playLog2 = null) {
     const club = COURSES[courseId] && courseUnlocked(player, courseId) ? courseId : HOME_REGION;
-    const name = club === "pnw" ? esc3(COURSES.pnw.club) : "Corn Crib Disc Golf Club";
+    const name = club === "pnw" ? esc3(COURSES.pnw.club) : "Local Park Disc Golf Club";
     return `<div class="sheet panel" data-club="${club}">
     <div class="sheet-head"><h2>THE CLUBHOUSE</h2><span class="sub">${name} &middot; ${player.farm ? '<button type="button" class="chip-btn" data-act="farm">&#9666; YOUR FARM</button> ' : ""}<button type="button" class="chip-btn" data-act="title">TITLE</button></span></div>
     <div class="cols">${playerColumn(player)}${eventsColumn(player, club, playLog2)}${bagColumn(player)}</div>
@@ -81284,7 +81285,7 @@ void main() {
         ${stashed ? `<div class="card go"><span class="name">PRIZE: <span style="color:${stashed.color}">&#9679;</span> ${esc3(stashed.name)}</span><p>${canThrow(after, stashed) ? "Bag full. It is in your locker." : `In your locker until level ${discClass(stashed).level}.`}</p></div>` : ""}
         ${opened}
         ${shownCoach}
-        ${areaNews ? '<div class="card go"><span class="name">THE MIDWEST IS OPEN</span></div>' : ""}
+        ${areaNews ? '<div class="card go"><span class="name">REGIONAL TOUR OPEN</span></div>' : ""}
       </div>
     </div>`}
     <div class="btn-row">${extra?.demoOnly ? `<button type="button" class="go-btn" data-act="lead" data-arg="${esc3(before.leadCard || "varga")}" autofocus>PLAY 4-HOLE DEMO AGAIN</button><button type="button" class="plain-btn" data-act="worlds">PICK PRO / HOLE</button>` : done.mode === "academy" ? '<button type="button" class="go-btn" data-act="land" autofocus>FIND SOME LAND &#9656;</button>' : done.mode === "home" ? '<button type="button" class="go-btn" data-act="farm" autofocus>BACK TO THE FARM</button>' : after?.recCareer ? '<button type="button" class="go-btn" data-act="rec-career" autofocus>BACK TO CAREER HUB</button>' : '<button type="button" class="go-btn" data-act="clubhouse" autofocus>BACK TO THE CLUBHOUSE</button>'}</div>
@@ -84668,7 +84669,7 @@ void main() {
           });
         }
       }
-      const obWord = round.hole.obWord || "the corn";
+      const obWord = round.hole.obWord || "";
       const seen = preview.shownOutcome;
       const flag = (t) => `<span class="warn">${t}</span>`;
       const arcs = round.showArcs ? powerArcs(round) : [];
@@ -84676,8 +84677,8 @@ void main() {
         arcs.length ? `<span class="arc-line">${arcs.map((a) => `<b style="color:${a.color}">${Math.round(a.effort * 100)}%</b> ${a.carryFt} FT, PEAK ${a.apexFt}`).join(" &middot; ")}</span>` : "",
         pitching ? flag("PITCH OUT &middot; 50% MAX") : "",
         strained ? flag(`OUT OF COMFORT &plusmn;${preview.comfort.deg}&deg; &middot; +${Math.round((preview.comfort.mul - 1) * 100)}% SCATTER`) : "",
-        seen === "ob" ? flag(`ENDS IN ${obWord.toUpperCase()}`) : seen === "tree" ? flag("CLIPS A TREE") : preview.clipsCanopy ? flag("CLIPS BRANCHES") : seen === "bale" ? flag("CLIPS THE BALES") : seen === "bramble" ? flag("ENDS IN THE BLACKBERRIES") : "",
-        hidden && plan.line === "pin" ? flag(`OVER ${obWord.toUpperCase()}`) : "",
+        seen === "ob" ? flag(obWord ? `ENDS IN ${obWord.toUpperCase()}` : "ENDS OUT OF BOUNDS") : seen === "tree" ? flag("CLIPS A TREE") : preview.clipsCanopy ? flag("CLIPS BRANCHES") : seen === "bale" ? flag("CLIPS OBSTACLE") : seen === "bramble" ? flag("ENDS IN THE BLACKBERRIES") : "",
+        hidden && plan.line === "pin" ? flag(obWord ? `OVER ${obWord.toUpperCase()}` : "OVER OB") : "",
         // The pictured line leaves out the wind a disc's notes do not cover (windShare under 1).
         // With disc notes off the line is drawn in all of the wind (rules.mjs windRead), so this never shows.
         windMph(round.wind) >= 5 && preview.windShare < 0.5 ? flag("NO WIND NOTES") : ""
@@ -84993,7 +84994,7 @@ three/build/three.module.js:
    *)
 */
 </script>
-<script>window.__BUILD__={"lane":"main","commit":"625f156","subject":"Add unified Hold-and-Release drive/putt controls and clean corner HUD","branch":"main","time":"2026-12-10T05:23:19.061Z","dirty":true};</script>
+<script>window.__BUILD__={"lane":"main","commit":"ad22d56","subject":"Remove leftover Midwest/corn OB fallback copy across gameplay and UI","branch":"main","time":"2026-12-10T05:30:04.903Z","dirty":true};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.
