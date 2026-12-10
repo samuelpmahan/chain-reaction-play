@@ -3153,6 +3153,43 @@ button:disabled {
   border-color: var(--ink-dim);
   opacity: 0.85;
 }
+#clarity-btn[data-on=true] {
+  color: var(--green);
+  border-color: var(--green);
+}
+#clarity-btn[data-on=false] {
+  color: var(--ink-dim);
+  border-color: var(--ink-dim);
+  opacity: 0.85;
+}
+#clarity-bar {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--px) * 22);
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: nowrap;
+  gap: calc(var(--px) * 0.7);
+  padding: calc(var(--px) * 0.8) calc(var(--px) * 1.1);
+  z-index: 8;
+}
+#clarity-bar[hidden] {
+  display: none;
+}
+#clarity-bar .chip-btn {
+  padding: calc(var(--px) * 0.8) calc(var(--px) * 1.2);
+  white-space: nowrap;
+}
+#clarity-bar .chip-btn[data-on=true] {
+  color: var(--green);
+  border-color: var(--green);
+  background: rgba(34, 84, 52, 0.35);
+}
+#clarity-bar .chip-btn[data-on=false] {
+  color: var(--ink-dim);
+  border-color: var(--ink-dim);
+  opacity: 0.75;
+}
 #whip-btn[data-on=true] {
   color: var(--gold);
   border-color: var(--gold);
@@ -5179,7 +5216,15 @@ table.worlds-card tr.you-row td {
       <button type="button" id="style-btn" class="chip-btn" title="Switch visual style between Sunlit Hi-Bit and Classic 1975 (M)">HI-BIT <kbd>M</kbd></button>
       <button type="button" id="sfx-btn" class="chip-btn" title="Toggle sound effects (0)">SFX: ON <kbd>0</kbd></button>
       <button type="button" id="arc-btn" class="chip-btn" title="Toggle preview flight arc on/off (L)">ARC: ON <kbd>L</kbd></button>
+      <button type="button" id="clarity-btn" class="chip-btn" title="Compare >150 ft pixel-art readability levers (click to open toggles, 9 toggles all)">CLARITY: 4/4 <kbd>9</kbd></button>
       <button type="button" id="whip-btn" class="chip-btn" title="Toggle Disc-Whip Pull &amp; Snap throw mode (Y)">WHIP: OFF</button>
+    </div>
+    <div id="clarity-bar" class="panel" hidden role="group" aria-label="Pixel-art readability toggles">
+      <button type="button" class="chip-btn" data-clarity="all" title="Toggle all 4 readability upgrades on/off (9)">ALL</button>
+      <button type="button" class="chip-btn" data-clarity="depthBands" title="#1 Depth-band silhouettes &amp; far shadows">1 BANDS</button>
+      <button type="button" class="chip-btn" data-clarity="highCam" title="#2 Elevated arcade-golf tee camera">2 CAM</button>
+      <button type="button" class="chip-btn" data-clarity="hiRes" title="#3 512x288 Hi-Bit resolution vs 384x216">3 512p</button>
+      <button type="button" class="chip-btn" data-clarity="groundPinCues" title="#4 3DEP slope/mow-band ground &amp; outlined pin pop">4 CUES</button>
     </div>
     <!-- CHEATS (off until switched on with the backquote key): get through it fast, still see it -->
     <div id="cheat-bar" class="panel" hidden><span>CHEATS <kbd>`</kbd></span><button type="button" class="chip-btn" data-cheat="best" title="The best throw or putt from here, thrown for real">BEST THROW <kbd>B</kbd></button><button type="button" class="chip-btn" id="arcs-btn" data-cheat="arcs" title="Draw the whole flight at 80, 90 and 100% power">ARCS 80-100% <kbd>L</kbd></button><button type="button" class="chip-btn" data-cheat="win" title="Play the rest out now and take the win, with its XP">SKIP: WIN + XP</button></div>
@@ -16770,11 +16815,14 @@ table.worlds-card tr.you-row td {
   var SIGHT_CONE = Object.freeze({ depthFt: 60, baseFt: 3, spread: 0.1 });
   var inSightCone = (depth, lat, radiusFt = 0) => depth < SIGHT_CONE.depthFt && Math.abs(lat) < radiusFt + SIGHT_CONE.baseFt + Math.max(0, depth) * SIGHT_CONE.spread;
   var EYE_ABOVE_GROUND_FT = 3;
-  function createSceneCamera({ width = DEFAULT_SCENE_WIDTH, height = DEFAULT_SCENE_HEIGHT, horizon = 0.35, anchorLie, target, cameraMode = "tee", focusPt = null, groundAt: groundAt2 = null, followCam = null } = {}) {
+  function createSceneCamera({ width = DEFAULT_SCENE_WIDTH, height = DEFAULT_SCENE_HEIGHT, horizon = 0.35, anchorLie, target, cameraMode = "tee", focusPt = null, groundAt: groundAt2 = null, followCam = null, highCam = false } = {}) {
     const ax = anchorLie?.x ?? 0, ay = anchorLie?.y ?? 0, az = anchorLie?.z ?? 0, tx = target?.wx ?? target?.x ?? 0, ty = target?.wy ?? target?.y ?? 280;
     const aimDx = tx - ax, aimDy = ty - ay, aimDist = Math.hypot(aimDx, aimDy) || 1;
-    let fwdX = aimDx / aimDist, fwdY = aimDy / aimDist, eyeX = ax - fwdX * 26, eyeY = ay - fwdY * 26, eyeZ = az + 8;
-    let effHorizon = horizon;
+    const elevated = Boolean(highCam) && !followCam && cameraMode !== "chase" && cameraMode !== "putt";
+    const trailFt = elevated ? 29 : 26;
+    const liftFt = elevated ? 12.8 : 8;
+    let fwdX = aimDx / aimDist, fwdY = aimDy / aimDist, eyeX = ax - fwdX * trailFt, eyeY = ay - fwdY * trailFt, eyeZ = az + liftFt;
+    let effHorizon = elevated ? Math.max(0.26, horizon - 0.045) : horizon;
     const focal = Math.min(width * 0.88, height * 1.24), cx = width * 0.5;
     if (followCam) {
       const fl = Math.hypot(followCam.fwdX ?? 0, followCam.fwdY ?? 0);
@@ -17003,7 +17051,8 @@ table.worlds-card tr.you-row td {
     const clockMs = Number(raw.clockMs || 0), anchor = raw.anchorLie || { x: 0, y: 0, z: 0 }, tRaw = raw.target || { x: 0, y: 280, z: 0, kind: "basket" };
     const lieKind = raw.lieKind || (raw.cameraMode === "putt" ? "putting" : Math.hypot(anchor.x || 0, anchor.y || 0) > 4 ? "fairway" : "tee");
     const tx = tRaw.wx ?? tRaw.x ?? 0, ty = tRaw.wy ?? tRaw.y ?? 280, tz = tRaw.wz ?? tRaw.z ?? 0;
-    const cam = raw.cam || createSceneCamera({ width, height, horizon: Number.isFinite(raw.horizon) ? Math.min(0.6, Math.max(0.2, raw.horizon)) : 0.35, anchorLie: anchor, target: raw.lookAt || { x: tx, y: ty, z: tz }, cameraMode: raw.cameraMode || "tee", focusPt: raw.focusPt || null, groundAt: raw.groundAt || null, followCam: raw.followCam || null });
+    const readability = raw.readability || null;
+    const cam = raw.cam || createSceneCamera({ width, height, horizon: Number.isFinite(raw.horizon) ? Math.min(0.6, Math.max(0.2, raw.horizon)) : 0.35, anchorLie: anchor, target: raw.lookAt || { x: tx, y: ty, z: tz }, cameraMode: raw.cameraMode || "tee", focusPt: raw.focusPt || null, groundAt: raw.groundAt || null, followCam: raw.followCam || null, highCam: Boolean(readability?.highCam) });
     const gAt = raw.groundAt || null;
     let miniMarker = null;
     if (lieKind !== "tee") {
@@ -17179,6 +17228,7 @@ table.worlds-card tr.you-row td {
       corridorWidthFt: raw.corridorWidthFt ?? 56,
       maxGridY: raw.maxGridY ?? Math.max(320, distFt + 60),
       groundAt: gAt,
+      ...readability ? { readability } : {},
       cam,
       horizonY: cam.horizonY,
       patches,
@@ -30807,6 +30857,10 @@ table.worlds-card tr.you-row td {
       hooks.onCycleRenderStyle?.();
       return { handled: true, preventDefault: true, intent: "render-style" };
     }
+    if (!repeat && key === "9") {
+      hooks.onToggleClarity?.();
+      return { handled: true, preventDefault: true, intent: "toggle-clarity" };
+    }
     if (!repeat && key === "0") {
       hooks.onToggleSfx?.();
       return { handled: true, preventDefault: true, intent: "toggle-sfx" };
@@ -35791,6 +35845,15 @@ table.worlds-card tr.you-row td {
   }
   function fogAmount(depth, theme) {
     const crispFt = theme.crispFt ?? 240;
+    if (theme.depthBands) {
+      if (depth <= 115) return 0;
+      if (depth <= crispFt) {
+        const u = (depth - 115) / Math.max(40, crispFt - 115);
+        return u * u * 0.09;
+      }
+      const v2 = clamp23((depth - crispFt) / 95, 0, 1);
+      return 0.22 + v2 * Math.max(0.46, Math.min(0.6, (theme.fogMax ?? 0.48) + 0.14));
+    }
     if (depth <= 110) return 0;
     if (depth <= crispFt) {
       const u = (depth - 110) / Math.max(40, crispFt - 110);
@@ -36511,6 +36574,8 @@ table.worlds-card tr.you-row td {
     if (pnw && !isDust && !isChips) {
       const goldenValley = scene.worldsHoleNum === 18 || scene.holeMood === "bluff-gold";
       const txPark = Boolean(scene.texasPark);
+      const cuesOn = Boolean(scene.readability?.groundPinCues);
+      const gAt = cuesOn && typeof scene.groundAt === "function" ? scene.groundAt : null;
       const cFairDeep = parseHex(txPark ? "#608239" : goldenValley ? "#497c35" : "#427834");
       const cFairMid = parseHex(txPark ? "#749444" : goldenValley ? "#5e963d" : "#518d3b");
       const cFairLit = parseHex(txPark ? "#8ca651" : goldenValley ? "#78aa48" : "#63a044");
@@ -36534,6 +36599,8 @@ table.worlds-card tr.you-row td {
         const detailFade = clamp23((54 - depth) / 40, 0, 1);
         const microOn = detailFade > 0.08;
         const microK = detailFade * 0.16;
+        const mowBias = cuesOn && depth > 40 && depth < 460 ? (Math.floor(depth / 50) & 1 ? 0.16 : -0.12) * clamp23((460 - depth) / 140, 0.35, 1) : 0;
+        const slopeOn = Boolean(gAt) && depth > 45 && depth < 480;
         const ro = (y & 3) * 4;
         const rowOff = y * w * 3;
         const baseWx = cam.eyeX + cam.fwdX * depth - cam.rightX * (cam.cx * invScale);
@@ -36541,7 +36608,13 @@ table.worlds-card tr.you-row td {
         const dwx = cam.rightX * invScale;
         const dwy = cam.rightY * invScale;
         let wx = baseWx, wy = baseWy, latFt = -cam.cx * invScale;
+        let slopeBias = 0;
         for (let x = 0, idx = rowOff; x < w; x += 1, idx += 3) {
+          if (slopeOn && (x & 3) === 0) {
+            const dzR = gAt(wx + cam.rightX * 9, wy + cam.rightY * 9) - gAt(wx - cam.rightX * 9, wy - cam.rightY * 9);
+            const dzF = gAt(wx + cam.fwdX * 9, wy + cam.fwdY * 9) - gAt(wx - cam.fwdX * 9, wy - cam.fwdY * 9);
+            slopeBias = clamp23((dzR * 0.62 + dzF * 0.42) * 0.16, -0.44, 0.44);
+          }
           const b = (BAYER3[ro + (x & 3)] * 0.0625 - 0.5) * 0.22;
           const macro = 0.5 * fastSin(wx * 0.042 + wy * 0.029) + 0.32 * fastCos(wx * 0.027 - wy * 0.051 + 1.3) + 0.18 * fastSin((wx + wy) * 0.071 + 2.4);
           const med = 0.55 * fastSin(wx * 0.145 - wy * 0.118 + 0.7) + 0.45 * fastCos(wx * 0.112 + wy * 0.168 + 2.1);
@@ -36549,15 +36622,15 @@ table.worlds-card tr.you-row td {
           let col;
           if (txPark) {
             const micro = microOn ? microK * (fastSin(wx * 0.43 + wy * 0.31) + fastCos(wx * 0.79 - wy * 0.63 + 1.2)) : 0;
-            const v = macro * 0.68 + med * 0.32 + micro + b;
+            const v = macro * 0.68 + med * 0.32 + micro + mowBias + slopeBias + b;
             if (v > 0.56) col = fFS;
             else if (v > 0.08) col = fFL;
             else if (v > -0.34) col = fFM;
-            else if (macro < -0.42 && med > 0.12) col = fDF;
+            else if (macro < -0.42 && med > 0.12 && slopeBias <= 0.1) col = fDF;
             else col = fFD;
           } else if (distFromEdge < -5.5) {
             const micro = microOn ? microK * (fastSin(wx * 0.43 + wy * 0.31) + fastCos(wx * 0.79 - wy * 0.63 + 1.2)) : 0;
-            const v = macro * 0.74 + med * 0.26 + micro + b;
+            const v = macro * 0.74 + med * 0.26 + micro + mowBias + slopeBias + b;
             if (v > 0.52) col = fFS;
             else if (v > 0.06) col = fFL;
             else if (v > -0.34) col = fFM;
@@ -36708,8 +36781,17 @@ table.worlds-card tr.you-row td {
       surf.poly(patches.dropZone, "#e2e8f0", 1);
       surf.strokePoly(patches.dropZone, "#f5c238", 1.2, 0.95);
     }
-    for (let i = 0; i < target.c2RingPts.length; i += 2) surf.set(target.c2RingPts[i][0], target.c2RingPts[i][1], "#dbe8a0", 0.72);
-    for (let i = 0; i < target.c1RingPts.length; i += 2) surf.set(target.c1RingPts[i][0], target.c1RingPts[i][1], "#fff7b8", 0.92);
+    if (scene.readability?.groundPinCues) {
+      for (let i = 0; i < target.c2RingPts.length; i += 2) surf.set(target.c2RingPts[i][0], target.c2RingPts[i][1], "#e6f0b0", 0.78);
+      for (let i = 0; i < target.c1RingPts.length; i += 1) {
+        const [px0, py0] = target.c1RingPts[i];
+        surf.set(px0, py0 + 1, "#18311d", 0.75);
+        surf.set(px0, py0, "#fff9c4", 0.98);
+      }
+    } else {
+      for (let i = 0; i < target.c2RingPts.length; i += 2) surf.set(target.c2RingPts[i][0], target.c2RingPts[i][1], "#dbe8a0", 0.72);
+      for (let i = 0; i < target.c1RingPts.length; i += 2) surf.set(target.c1RingPts[i][0], target.c1RingPts[i][1], "#fff7b8", 0.92);
+    }
     if (patches.landingBand) {
       surf.poly(patches.landingBand, "#5de08d", 0.22);
       surf.strokePoly(patches.landingBand, "#fef7b8", 1, 0.88);
@@ -36815,6 +36897,10 @@ table.worlds-card tr.you-row td {
     }
     const seed = hash5(Math.round(pr.wx * 10) * 7 + Math.round(pr.wy * 10));
     const span2 = Math.max(5, by - top);
+    if (Boolean(theme.depthBands) && !ghost && !isIconic && pr.depth > (theme.crispFt ?? 240) + 12) {
+      drawFarFirHibit(surf, bx, Math.round(by), Math.round(span2), seed, theme, pr.depth, isCedar, isYoung, pr.canRx, fadeAl);
+      return;
+    }
     if (scene?.lodConifers && !ghost && !isIconic) {
       if (span2 < 12 || pr.depth > 340) {
         drawFarFirHibit(surf, bx, Math.round(by), Math.round(span2), seed, theme, pr.depth, isCedar, isYoung, pr.canRx, fadeAl);
@@ -37024,6 +37110,10 @@ table.worlds-card tr.you-row td {
       const bCol = style === "birch" ? haze("#cfd8e0") : style === "alder" ? haze("#7a6b58") : haze("#54341e");
       surf.line(bx, cby + 2, mx - rx * 0.42, my + ry * 0.08, bCol, Math.max(1, tw * 0.45), 1);
       surf.line(bx, cby + 2, mx + rx * 0.38, my + ry * 0.12, bCol, Math.max(1, tw * 0.42), 1);
+    }
+    if (Boolean(theme.depthBands) && !ghost && pr.depth > (theme.crispFt ?? 240) + 12) {
+      surf.ellipse(mx, my + ry * 0.04, rx * 0.9, ry * 0.72, pal[1], 0.9 * al);
+      return;
     }
     if (!ghost && (rx < 5 || pr.depth > 280)) {
       surf.ellipse(mx, my + ry * 0.08, rx * 0.95, ry * 0.78, pal[0], al);
@@ -37283,6 +37373,20 @@ table.worlds-card tr.you-row td {
     const leanPx = clamp23(leanFrac * trunkSpan, -rx * 0.32, rx * 0.32);
     const crownCx = bx + leanPx * 0.9 + sw.dx * 0.5;
     const crownCy = Math.min(pr.canopyMid.sy, cby - ry * 0.58) + sw.dy * 0.35;
+    const isBackdrop = Boolean(theme.depthBands) && !ghost && pr.depth > (theme.crispFt ?? 240) + 12;
+    const isMidBand = Boolean(theme.depthBands) && !ghost && pr.depth > 145 && !isBackdrop;
+    if (isBackdrop) {
+      const silBark = haze("#525852");
+      const silLeaf = haze(spec.cols[1]);
+      surf.rect(Math.round(bx - Math.max(1, tw * 0.45)), Math.round(cby), Math.max(1, Math.round(tw * 0.9)), Math.max(1, Math.round(by - cby)), silBark, 0.9 * al);
+      const w = rxS * 0.86, h = ryS * 0.76;
+      const fx = bx + leanPx * 0.85;
+      surf.line(fx, cby, fx - w * 0.56, crownCy - h * 0.14, silBark, 1, 0.75 * al);
+      surf.line(fx, cby, fx + w * 0.54, crownCy - h * 0.12, silBark, 1, 0.75 * al);
+      stampRaggedLeafTuft(surf, fx - w * 0.28, crownCy - h * 0.16, w * 0.52, h * 0.36, silLeaf, seed + 5, 0.88 * al);
+      stampRaggedLeafTuft(surf, fx + w * 0.28, crownCy - h * 0.14, w * 0.48, h * 0.34, silLeaf, seed + 13, 0.86 * al);
+      return;
+    }
     if (!ghost && (pr.depth > 310 || rx < 5)) {
       drawTexasOakTrunkHibit(surf, bx, Math.round(cby), Math.round(by), tw, leanPx, seed, haze, false, fadeAl * trunkSubAl);
       if (scene.texasWoods) {
@@ -37464,7 +37568,7 @@ table.worlds-card tr.you-row td {
         addTuft(frontTufts, tx, ty, rx * sx * 0.9, ry * sy * 0.84, seed + d * 83 + 409);
       }
     }
-    const detailed = !ghost && pr.depth < 245 && rx >= 6.5;
+    const detailed = !ghost && !isMidBand && pr.depth < 245 && rx >= 6.5;
     for (let i = 0; i < backTufts.length; i += 1) {
       const t = backTufts[i];
       stampRaggedLeafTuft(surf, t.x, t.y + t.ry * 0.14, t.rx, t.ry, pal[0], t.s, 0.95 * al);
@@ -37537,6 +37641,10 @@ table.worlds-card tr.you-row td {
           }
         }
       }
+      return;
+    }
+    if (Boolean(theme.depthBands) && !ghost && pr.depth > (theme.crispFt ?? 240) + 12) {
+      stampRaggedLeafTuft(surf, mx, by - h * 0.42, rx * 0.9, h * 0.42, pal[1], seed + 3, 0.86 * al);
       return;
     }
     if (!ghost && (pr.depth > 280 || rx < 4.5)) {
@@ -37729,39 +37837,44 @@ table.worlds-card tr.you-row td {
   function drawTargetHibit(surf, target, scene, theme, opts = {}) {
     if (!target?.base || !target?.band) return;
     const showFlag = opts.showFlag !== false;
+    const cuesOn = Boolean(scene.readability?.groundPinCues);
     const bx = target.base.sx, by = target.base.sy, tx = target.band.sx, ty = target.band.sy;
-    const r = Math.max(2.2, target.radiusPx), haze = makeFogger(target.depth, theme);
-    surf.ellipse(bx + r * 0.6, by + 0.8, r * 1.15, Math.max(1.2, r * 0.36), haze("#19331f"), 0.42);
+    const r = Math.max(cuesOn ? 2.8 : 2.2, target.radiusPx), haze = makeFogger(target.depth, theme);
+    const inkCol = cuesOn ? "#121b26" : null;
+    surf.ellipse(bx + r * 0.6, by + 0.8, r * 1.15, Math.max(1.2, r * 0.36), haze("#19331f"), cuesOn ? 0.56 : 0.42);
+    if (inkCol) surf.line(bx, by, tx, ty, inkCol, Math.max(2.2, r * 0.34), 0.72);
     surf.line(bx, by, tx, ty, haze("#90a1b5"), Math.max(1.2, r * 0.22), 1);
     surf.line(bx - 0.6, by, tx - 0.6, ty, haze("#e6eff7"), 1, 0.9);
     const fPoly = (pts, c) => surf.poly(pts, c, 1);
     const fLine = (x0, y0, x1, y1, c) => surf.line(x0, y0, x1, y1, c, 1, 1);
     const fCols = {
-      ink: haze("#263242"),
+      ink: inkCol || haze("#263242"),
       pole: haze("#e8f0f7"),
-      flag: haze("#e0413a"),
-      trim: haze("#ffd54f"),
+      flag: cuesOn ? "#ef3b33" : haze("#e0413a"),
+      trim: cuesOn ? "#ffe066" : haze("#ffd54f"),
       chain: haze("#cdd8e3"),
-      hi: haze("#ffffff"),
+      hi: "#ffffff",
       shadow: haze("#7a8b9e")
     };
     if (target.kind === "pole" || !target.cage) {
       surf.rect(tx - Math.max(2, r * 0.5), ty - 1, Math.max(4, r), Math.max(4, r * 0.85), haze("#f5c238"), 1);
-      surf.frame(tx - Math.max(2, r * 0.5), ty - 1, Math.max(4, r), Math.max(4, r * 0.85), haze("#946610"), 1);
-      if (showFlag) drawPinFlag(fPoly, fLine, tx, ty - 1, Math.max(1.2, r * 0.48), scene.wind, scene.clockMs, fCols);
+      surf.frame(tx - Math.max(2, r * 0.5), ty - 1, Math.max(4, r), Math.max(4, r * 0.85), inkCol || haze("#946610"), 1);
+      if (showFlag) drawPinFlag(fPoly, fLine, tx, ty - 1, Math.max(cuesOn ? 1.8 : 1.2, r * 0.52), scene.wind, scene.clockMs, fCols);
       return;
     }
-    const cy = target.cage.sy, cr = r * 1.1, chH = Math.max(2.2, r * 0.56), bh = Math.max(2.2, r * 0.46);
+    const cy = target.cage.sy, cr = r * 1.1, chH = Math.max(2.2, r * 0.56), bh = Math.max(cuesOn ? 2.6 : 2.2, r * 0.48);
     drawTargetChainsAnimated(target, scene.wind, scene.clockMs, fLine, fCols);
     surf.ellipse(tx, cy + chH * 0.68, cr * 0.82, Math.max(1.2, r * 0.24), haze("#64768a"), 0.92);
     for (const u of [-0.95, -0.48, 0, 0.48, 0.95]) {
       surf.line(tx + u * cr, cy - 1, tx + u * cr * 0.8, cy + chH * 0.7, haze(u < 0 ? "#dbe5f0" : "#8596aa"), 1, 0.95);
     }
-    surf.ring(tx, cy - 1, cr, Math.max(1.3, r * 0.28), haze("#edf4fa"), 1.1, 0.96);
-    surf.rect(tx - cr, ty - bh * 0.55, cr * 2, bh, haze("#f5bf29"), 1);
-    surf.rect(tx - cr, ty - bh * 0.55, cr * 1.2, Math.max(1, bh * 0.42), haze("#ffea85"), 1);
+    if (inkCol) surf.ring(tx, cy - 1, cr + 0.7, Math.max(1.6, r * 0.32), inkCol, 1, 0.78);
+    surf.ring(tx, cy - 1, cr, Math.max(1.3, r * 0.28), cuesOn ? "#f8fbff" : haze("#edf4fa"), 1.1, 0.96);
+    if (inkCol) surf.rect(tx - cr - 1, ty - bh * 0.55 - 1, cr * 2 + 2, bh + 2, inkCol, 0.92);
+    surf.rect(tx - cr, ty - bh * 0.55, cr * 2, bh, cuesOn ? "#f7c52d" : haze("#f5bf29"), 1);
+    surf.rect(tx - cr, ty - bh * 0.55, cr * 1.2, Math.max(1, bh * 0.42), cuesOn ? "#fff29c" : haze("#ffea85"), 1);
     surf.rect(tx - cr, ty + bh * 0.45 - 1, cr * 2, 1, haze("#996810"), 1);
-    if (showFlag) drawPinFlag(fPoly, fLine, tx, ty - bh * 0.55, Math.max(1.2, r * 0.48), scene.wind, scene.clockMs, fCols);
+    if (showFlag) drawPinFlag(fPoly, fLine, tx, ty - bh * 0.55, Math.max(cuesOn ? 1.8 : 1.2, r * 0.52), scene.wind, scene.clockMs, fCols);
   }
   function drawWorldsObject(surf, it, scene, theme, cheerBoost) {
     const { sx: x, sy: y, scale: sc, depth } = it.proj;
@@ -38187,15 +38300,22 @@ table.worlds-card tr.you-row td {
   }
   function hibitRenderEra(scene) {
     const surf = createSurface(scene.width, scene.height);
-    const crispFt = scene.target?.depth && scene.target.depth < 800 ? clamp23(scene.target.depth + 16, 220, 380) : 240;
+    const rd = scene.readability || {};
+    const depthBands = Boolean(rd.depthBands);
+    const pinDepth = scene.target?.depth && scene.target.depth < 900 ? scene.target.depth : 280;
+    const crispFt = depthBands ? clamp23(pinDepth + 24, 180, 420) : scene.target?.depth && scene.target.depth < 800 ? clamp23(scene.target.depth + 16, 220, 380) : 240;
     const theme = {
       ...biomeTheme(scene.biome),
       ...scene.texasPark ? { fog: "#dfe7dc", fogMax: 0.44 } : {},
-      crispFt
+      crispFt,
+      depthBands,
+      pinDepth
     };
     drawSkyAndHorizon(surf, scene, theme);
     drawGroundHibit(surf, scene, theme);
     const shadeCap = scene.sky ? 32 : 48;
+    const shFadeStart = depthBands ? Math.max(250, pinDepth + 20) : 170;
+    const shFadeEnd = depthBands ? Math.max(410, pinDepth + 120) : 270;
     const visProps = [];
     const visAlphas = [];
     const sceneProps = scene.props;
@@ -38209,9 +38329,9 @@ table.worlds-card tr.you-row td {
       }
       visProps.push(pr);
       visAlphas.push(fadeAl);
-      if (pr.hiddenBelowY != null || pr.depth >= 270) continue;
-      const shFade = pr.depth > 170 ? clamp23((270 - pr.depth) / 100, 0, 1) : 1;
-      const shAl = 0.28 * shFade * fadeAl;
+      if (pr.hiddenBelowY != null || pr.depth >= shFadeEnd) continue;
+      const shFade = pr.depth > shFadeStart ? clamp23((shFadeEnd - pr.depth) / Math.max(40, shFadeEnd - shFadeStart), 0, 1) : 1;
+      const shAl = (depthBands ? 0.34 : 0.28) * shFade * fadeAl;
       if (shAl <= 0.015) continue;
       const sx = pr.trunkBase.sx + pr.canRx * 0.22, sy = pr.trunkBase.sy + 1;
       const rx = Math.max(2, Math.min(shadeCap, pr.canRx * 0.68)), ry = Math.max(1, Math.min(shadeCap * 0.26, pr.canRx * 0.18));
@@ -38508,18 +38628,7 @@ table.worlds-card tr.you-row td {
     const s = String(raw || "").toLowerCase();
     return s.includes("pine") ? "pine" : s.includes("birch") || s.includes("willow") ? "birch" : s === "fir" || s === "cedar" || s === "stump" || s === "alder" || s === "maple" || s === "txoak" || s === "txscrub" || s === "fern" ? s : "oak";
   }
-  function buildCockpitScene({
-    hole: hole3,
-    st,
-    ui,
-    preview,
-    ghost,
-    philRes,
-    wind,
-    clockMs = 0,
-    frame: frame2 = null
-    /* { width, height, horizon }: the picture's own size; classic 384 by 216 without one */
-  } = {}) {
+  function buildCockpitScene({ hole: hole3, st, ui, preview, ghost, philRes, wind, clockMs = 0, frame: frame2 = null, readability = null } = {}) {
     const h = hole3 || st?.hole || { number: 0, isRange: true, target: { x: 0, y: 350, kind: "basket" } };
     const anchor = ui?.cameraAnchorLie || st?.lie || { x: 0, y: 0, z: 0 };
     const lieKind = h.isRange || (st?.strokes || 0) === 0 || ui?.pendingWalk ? "tee" : ui?.viewMode === "putting" || ui?.cameraMode === "putt" ? "putting" : st?.lastOutcome === "water" ? "dropzone" : "fairway";
@@ -38628,6 +38737,7 @@ table.worlds-card tr.you-row td {
     patches.ponds = filterPnwPonds(h, patches.ponds, anchor, ui, st, tx, ty, tz, camMode, focusPt);
     return buildSceneSnapshot({
       ...frame2 ? { width: frame2.width, height: frame2.height, horizon: frame2.horizon } : {},
+      ...readability ? { readability } : {},
       clockMs,
       wind: wind || h.wind || { across: 2, along: 0 },
       anchorLie: anchor,
@@ -78915,6 +79025,36 @@ void main() {
     return renderEra;
   }
   var renderStyleId = () => renderEra;
+  var READABILITY_KEYS = Object.freeze(["depthBands", "highCam", "hiRes", "groundPinCues"]);
+  var _inBrowser = typeof window !== "undefined";
+  var readabilityCfg = {
+    depthBands: _inBrowser,
+    highCam: _inBrowser,
+    hiRes: _inBrowser,
+    groundPinCues: _inBrowser
+  };
+  function getReadabilityConfig() {
+    return { ...readabilityCfg };
+  }
+  function setReadabilityConfig(partial) {
+    if (!partial || typeof partial !== "object") return getReadabilityConfig();
+    for (const k of READABILITY_KEYS) {
+      if (typeof partial[k] === "boolean") readabilityCfg[k] = partial[k];
+    }
+    return getReadabilityConfig();
+  }
+  function setReadabilityOption(key, val) {
+    if (key === "all") {
+      const next = typeof val === "boolean" ? val : !READABILITY_KEYS.every((k) => readabilityCfg[k]);
+      for (const k of READABILITY_KEYS) readabilityCfg[k] = next;
+    } else if (READABILITY_KEYS.includes(key)) {
+      readabilityCfg[key] = typeof val === "boolean" ? val : !readabilityCfg[key];
+    }
+    return getReadabilityConfig();
+  }
+  function readabilityCacheKey() {
+    return `${readabilityCfg.depthBands ? 1 : 0}${readabilityCfg.highCam ? 1 : 0}${readabilityCfg.hiRes ? 1 : 0}${readabilityCfg.groundPinCues ? 1 : 0}`;
+  }
   var GAME_ERA = "1983";
   function fitCanvas(canvas) {
     const rect2 = canvas.getBoundingClientRect();
@@ -79099,13 +79239,16 @@ void main() {
       }
     };
   }
-  var SCENE_ROWS = Object.freeze({ wide: 216, tall: 406, tallHorizon: 0.44 });
-  function sceneFrame({ width = 0, height = 0 } = {}) {
+  var SCENE_ROWS = Object.freeze({ wide: 216, tall: 406, wideHi: 288, tallHi: 520, tallHorizon: 0.44 });
+  function sceneFrame({ width = 0, height = 0, hiRes = readabilityCfg.hiRes } = {}) {
     const aspect2 = width / height;
-    if (!(aspect2 > 0) || !Number.isFinite(aspect2) || Math.abs(aspect2 - 16 / 9) < 0.02) return null;
+    if (!(aspect2 > 0) || !Number.isFinite(aspect2)) return hiRes ? { width: 512, height: SCENE_ROWS.wideHi, horizon: 0.35 } : null;
     const cols = (rows, lo, hi) => Math.min(hi, Math.max(lo, Math.round(rows * aspect2)));
-    if (aspect2 < 1) return { width: cols(SCENE_ROWS.tall, 150, 320), height: SCENE_ROWS.tall, horizon: SCENE_ROWS.tallHorizon };
-    return { width: cols(SCENE_ROWS.wide, 240, 560), height: SCENE_ROWS.wide, horizon: 0.35 };
+    if (aspect2 < 1) {
+      return hiRes ? { width: cols(SCENE_ROWS.tallHi, 192, 416), height: SCENE_ROWS.tallHi, horizon: SCENE_ROWS.tallHorizon } : { width: cols(SCENE_ROWS.tall, 150, 320), height: SCENE_ROWS.tall, horizon: SCENE_ROWS.tallHorizon };
+    }
+    if (!hiRes && Math.abs(aspect2 - 16 / 9) < 0.02) return null;
+    return hiRes ? { width: cols(SCENE_ROWS.wideHi, 320, 740), height: SCENE_ROWS.wideHi, horizon: 0.35 } : { width: cols(SCENE_ROWS.wide, 240, 560), height: SCENE_ROWS.wide, horizon: 0.35 };
   }
   function roundScene(round, nowMs, sprite, frame2 = null) {
     let inputs = sceneInputs(round, nowMs, sprite);
@@ -79137,7 +79280,7 @@ void main() {
     }
     if (hole3.hills?.some((r) => (r.poly[0]?.[2] ?? 0) >= 1)) hole3 = { ...hole3, hills: hillFaces(hole3.hills, hole3.heightAt) };
     const ui = hole3.heightAt ? { ...inputs.ui, groundAt: hole3.heightAt } : inputs.ui;
-    const scene = dropThinBand(buildCockpitScene({ hole: hole3, st: inputs.st, ui, preview: inputs.preview, ghost: inputs.ghost || null, philRes: null, wind: inputs.wind, clockMs: nowMs, frame: frame2 }));
+    const scene = dropThinBand(buildCockpitScene({ hole: hole3, st: inputs.st, ui, preview: inputs.preview, ghost: inputs.ghost || null, philRes: null, wind: inputs.wind, clockMs: nowMs, frame: frame2, readability: getReadabilityConfig() }));
     if (round.hole.artComposition) {
       scene.artStudy = round.hole.artComposition;
       scene.worldsLook = true;
@@ -79227,7 +79370,7 @@ void main() {
     const moving = round.phase !== "plan" && round.phase !== "putt-plan" && round.phase !== "debrief" && round.phase !== "hole-done" || Boolean(rep?.active && rep.playing) || atPineLanding(round.hole) && Boolean(shadowAt(passAt(planeClock.seed, planeClock.at(nowMs))));
     if (round.phase === "plan") planPreview(round);
     const repKey = rep?.active ? `|R${rep.index}:${rep.cam}:${round.replayVectors !== false ? 1 : 0}` : "";
-    const slot = `${renderEra}|${round.hole?.id || ""}|${round.phase}|${Math.floor(nowMs / (moving ? 16 : 110))}|${round.previewKey}|${round.puttAimFt}|${round.plan?.stepOutFt || 0}|${round.lookDeg || 0}|${round.camView || "tee"}|${canvas.clientWidth}x${canvas.clientHeight}${repKey}`;
+    const slot = `${renderEra}|C${readabilityCacheKey()}|${round.hole?.id || ""}|${round.phase}|${Math.floor(nowMs / (moving ? 16 : 110))}|${round.previewKey}|${round.puttAimFt}|${round.plan?.stepOutFt || 0}|${round.lookDeg || 0}|${round.camView || "tee"}|${canvas.clientWidth}x${canvas.clientHeight}${repKey}`;
     if (!force && slot === lastSlot) return;
     lastSlot = slot;
     if (renderEra === "pixel3d" || renderEra === "smooth3d") {
@@ -82404,6 +82547,64 @@ void main() {
     };
     return true;
   }
+  var READABILITY_KEY = "chain-reaction.readability.v1";
+  {
+    let loaded = null;
+    const qStr = typeof location !== "undefined" && location.search.match(/[?&]clarity=([a-z0-9,-]+)/i)?.[1] || null;
+    if (qStr != null) {
+      const low = qStr.toLowerCase();
+      if (low === "0" || low === "off" || low === "none") {
+        loaded = { depthBands: false, highCam: false, hiRes: false, groundPinCues: false };
+      } else if (low === "1" || low === "on" || low === "all") {
+        loaded = { depthBands: true, highCam: true, hiRes: true, groundPinCues: true };
+      } else {
+        const toks = new Set(low.split(","));
+        loaded = {
+          depthBands: toks.has("bands") || toks.has("depthbands") || toks.has("1"),
+          highCam: toks.has("cam") || toks.has("highcam") || toks.has("2"),
+          hiRes: toks.has("res") || toks.has("512") || toks.has("512p") || toks.has("hires") || toks.has("3"),
+          groundPinCues: toks.has("cues") || toks.has("groundpincues") || toks.has("4")
+        };
+      }
+    } else {
+      try {
+        const raw = localStorage.getItem(READABILITY_KEY);
+        if (raw) loaded = JSON.parse(raw);
+      } catch (_) {
+      }
+    }
+    if (loaded) setReadabilityConfig(loaded);
+  }
+  function saveReadability(cfg) {
+    try {
+      localStorage.setItem(READABILITY_KEY, JSON.stringify(cfg));
+    } catch (_) {
+    }
+  }
+  function toggleClarityOption(key, showBanner = true) {
+    const cfg = setReadabilityOption(key);
+    saveReadability(cfg);
+    hudCache.clear();
+    if (game.round) {
+      game.round.previewKey = "";
+      if (showBanner) {
+        const count = READABILITY_KEYS.filter((k) => cfg[k]).length;
+        const labels = {
+          all: count === 4 ? "CLARITY: ALL 4 ON" : "CLARITY: CLASSIC 384p (ALL OFF)",
+          depthBands: `1 DEPTH BANDS & FAR SHADOWS: ${cfg.depthBands ? "ON" : "OFF"}`,
+          highCam: `2 HIGH TEE CAM: ${cfg.highCam ? "ON" : "OFF"}`,
+          hiRes: `3 512p HI-BIT RES: ${cfg.hiRes ? "ON (512x288)" : "OFF (384x216)"}`,
+          groundPinCues: `4 SLOPE/MOW & PIN POP: ${cfg.groundPinCues ? "ON" : "OFF"}`
+        };
+        game.round.banner = {
+          text: labels[key] || `CLARITY: ${count}/4`,
+          sub: "Press 9 anytime to A/B blink all 4 levers.",
+          good: count > 0,
+          untilMs: (game.lastNow || 0) + 1500
+        };
+      }
+    }
+  }
   var cycleRenderStyle = () => {
     const at = RENDER_STYLES.findIndex((s) => s.id === renderStyleId());
     chooseRenderStyle(RENDER_STYLES[(at + 1) % RENDER_STYLES.length].id);
@@ -82547,6 +82748,7 @@ void main() {
       onToggleArcs: toggleArcs,
       onTogglePreviewArc: togglePreviewArc,
       onCycleRenderStyle: cycleRenderStyle,
+      onToggleClarity: () => toggleClarityOption("all"),
       onToggleSfx: toggleSfx,
       onToggleParkMap: toggleParkMap,
       onCycleTempo: cycleTempo,
@@ -83257,6 +83459,17 @@ void main() {
       togglePreviewArc();
       if (onPhone()) openMore(false);
     });
+    $("clarity-btn")?.addEventListener("click", (ev) => {
+      ev.currentTarget.blur();
+      game.clarityOpen = !game.clarityOpen;
+      hudCache.clear();
+    });
+    $("clarity-bar")?.addEventListener("click", (ev) => {
+      const btn = ev.target.closest("[data-clarity]");
+      if (!btn) return;
+      btn.blur();
+      toggleClarityOption(btn.dataset.clarity);
+    });
     $("map-mode-btn")?.addEventListener("click", (ev) => {
       ev.currentTarget.blur();
       toggleParkMap();
@@ -83456,6 +83669,21 @@ void main() {
     const arcOn = previewArcOn();
     put("arc-btn", "html", `ARC: ${arcOn ? "ON" : "OFF"} <kbd>L</kbd>`);
     put("arc-btn", "data-on", String(arcOn));
+    const rd = getReadabilityConfig();
+    const rdCount = READABILITY_KEYS.filter((k) => rd[k]).length;
+    put("clarity-btn", "html", `CLARITY: ${rdCount ? `${rdCount}/4` : "OFF"} <kbd>9</kbd>`);
+    put("clarity-btn", "data-on", String(rdCount > 0));
+    put("clarity-btn", "hidden", styleId !== "hibit");
+    put("clarity-bar", "hidden", styleId !== "hibit" || !game.clarityOpen);
+    if (styleId === "hibit" && game.clarityOpen) {
+      const bar = $("clarity-bar");
+      if (bar) {
+        for (const btn of bar.querySelectorAll("[data-clarity]")) {
+          const k = btn.dataset.clarity;
+          btn.dataset.on = String(k === "all" ? rdCount === 4 : Boolean(rd[k]));
+        }
+      }
+    }
     const whipOn = throwLevel(round) === "whip";
     put("whip-btn", "html", `WHIP: ${whipOn ? "ON" : "OFF"}`);
     put("whip-btn", "data-on", String(whipOn));
@@ -83531,19 +83759,19 @@ void main() {
       }
       put("pull-puck-label", "text", phase === "putt-plan" ? "PUTT" : "PULL");
       if ($("pull-puck").dataset.held !== "true") {
-        const rd = $("pull-readout");
-        rd.dataset.state = "";
+        const rd2 = $("pull-readout");
+        rd2.dataset.state = "";
         if (phase === "putt-plan") {
           const feet2 = Math.round(round.st.distanceToTargetFt);
           const onPace = Math.round(puttOnPace(round) * 100);
-          rd.textContent = `PUTT ${feet2} FT \xB7 PULL TO ${onPace}%`;
+          rd2.textContent = `PUTT ${feet2} FT \xB7 PULL TO ${onPace}%`;
         } else {
           const pv = planPreview(round);
           const aimTag = round.plan.aimDeg === 0 ? "STRAIGHT" : `${Math.abs(round.plan.aimDeg)}\xB0 ${round.plan.aimDeg > 0 ? "R" : "L"}`;
           const creep = pv?.overreach?.noseCreepDeg || 0;
           const noseWarn = creep > 0.05 ? ` \xB7 NOSE +${creep.toFixed(1)}\xB0` : "";
-          if (creep > 0.05) rd.dataset.state = "warn";
-          rd.textContent = round.hidePreviewArc ? `${aimTag} \xB7 ${round.plan.launchDeg}\xB0 UP${noseWarn}` : `${aimTag} \xB7 ${round.plan.launchDeg}\xB0 UP \xB7 ${Math.round(pv?.carryFt || 0)} FT${noseWarn}`;
+          if (creep > 0.05) rd2.dataset.state = "warn";
+          rd2.textContent = round.hidePreviewArc ? `${aimTag} \xB7 ${round.plan.launchDeg}\xB0 UP${noseWarn}` : `${aimTag} \xB7 ${round.plan.launchDeg}\xB0 UP \xB7 ${Math.round(pv?.carryFt || 0)} FT${noseWarn}`;
         }
       }
     }
@@ -83658,11 +83886,11 @@ void main() {
         const nVal = String(noseToCurveTick(plan.noseDeg));
         if (hs.value !== hVal) hs.value = hVal;
         if (ns.value !== nVal) ns.value = nVal;
-        const rd = tiltReadout({ hyzerDeg: plan.hyzerDeg, noseDeg: plan.noseDeg, grip: plan.grip, strained });
-        put("tilt-left-cap", "text", rd.leftEnd);
-        put("tilt-right-cap", "text", rd.rightEnd);
+        const rd2 = tiltReadout({ hyzerDeg: plan.hyzerDeg, noseDeg: plan.noseDeg, grip: plan.grip, strained });
+        put("tilt-left-cap", "text", rd2.leftEnd);
+        put("tilt-right-cap", "text", rd2.rightEnd);
         const pctTag = `${Math.round(plan.effort * 100)}%`;
-        put("tilt-readout", "text", hasSpatialPower ? phone ? `${rd.hyzText}${strained ? "!" : ""} \xB7 ${pctTag}` : `${rd.summary} \xB7 ${pctTag}` : rd.summary);
+        put("tilt-readout", "text", hasSpatialPower ? phone ? `${rd2.hyzText}${strained ? "!" : ""} \xB7 ${pctTag}` : `${rd2.summary} \xB7 ${pctTag}` : rd2.summary);
         put("tilt-readout", "data-strained", String(strained));
         const cDeg = preview.comfort?.deg ?? 22;
         const bandPct = Math.min(100, Math.abs(hyzerToCurveTick(cDeg, "backhand")));
@@ -84018,7 +84246,7 @@ three/build/three.module.js:
    *)
 */
 </script>
-<script>window.__BUILD__={"lane":"main","commit":"b03cf27","subject":"Add L.L. Woods Park (Lewisville, TX) 18-hole unified park, OB creek/trails/roads, Lewisville species silhouettes, and realcourse extent/CHM guards","branch":"main","time":"2026-12-09T22:41:39.917Z","dirty":true};</script>
+<script>window.__BUILD__={"lane":"main","commit":"06d1da5","subject":"Add toggleable >150 ft 2.5D pixel-art readability levers (depth bands, high tee cam, 512p Hi-Bit, slope/mow & pin pop)","branch":"main","time":"2026-12-10T04:18:12.901Z","dirty":true};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.

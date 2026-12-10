@@ -9,10 +9,10 @@
  },
  "main": {
   "lane": "main",
-  "commit": "b03cf27",
-  "subject": "Add L.L. Woods Park (Lewisville, TX) 18-hole unified park, OB creek/trails/roads, Lewisville species silhouettes, and realcourse extent/CHM guards",
+  "commit": "06d1da5",
+  "subject": "Add toggleable >150 ft 2.5D pixel-art readability levers (depth bands, high tee cam, 512p Hi-Bit, slope/mow & pin pop)",
   "branch": "main",
-  "time": "2026-12-09T22:41:39.917Z",
+  "time": "2026-12-10T04:18:12.901Z",
   "dirty": true
  },
  "career-exp": {
