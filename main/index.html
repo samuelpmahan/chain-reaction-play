@@ -5223,7 +5223,7 @@ table.worlds-card tr.you-row td {
       <button type="button" class="chip-btn" data-clarity="all" title="Toggle all 4 readability upgrades on/off (9)">ALL</button>
       <button type="button" class="chip-btn" data-clarity="depthBands" title="#1 Depth-band silhouettes &amp; far shadows">1 BANDS</button>
       <button type="button" class="chip-btn" data-clarity="highCam" title="#2 Elevated arcade-golf tee camera">2 CAM</button>
-      <button type="button" class="chip-btn" data-clarity="hiRes" title="#3 512x288 Hi-Bit resolution vs 384x216">3 512p</button>
+      <button type="button" class="chip-btn" data-clarity="hiRes" title="#3 Cycle Hi-Bit resolution: 384p / 512p / 640p / 768p">3 640p</button>
       <button type="button" class="chip-btn" data-clarity="groundPinCues" title="#4 3DEP slope/mow-band ground &amp; outlined pin pop">4 CUES</button>
     </div>
     <!-- CHEATS (off until switched on with the backquote key): get through it fast, still see it -->
@@ -36601,6 +36601,7 @@ table.worlds-card tr.you-row td {
         const microK = detailFade * 0.16;
         const mowBias = cuesOn && depth > 40 && depth < 460 ? (Math.floor(depth / 50) & 1 ? 0.16 : -0.12) * clamp23((460 - depth) / 140, 0.35, 1) : 0;
         const slopeOn = Boolean(gAt) && depth > 45 && depth < 480;
+        const slopeMask = w >= 600 ? 7 : 3;
         const ro = (y & 3) * 4;
         const rowOff = y * w * 3;
         const baseWx = cam.eyeX + cam.fwdX * depth - cam.rightX * (cam.cx * invScale);
@@ -36610,7 +36611,7 @@ table.worlds-card tr.you-row td {
         let wx = baseWx, wy = baseWy, latFt = -cam.cx * invScale;
         let slopeBias = 0;
         for (let x = 0, idx = rowOff; x < w; x += 1, idx += 3) {
-          if (slopeOn && (x & 3) === 0) {
+          if (slopeOn && (x & slopeMask) === 0) {
             const dzR = gAt(wx + cam.rightX * 9, wy + cam.rightY * 9) - gAt(wx - cam.rightX * 9, wy - cam.rightY * 9);
             const dzF = gAt(wx + cam.fwdX * 9, wy + cam.fwdY * 9) - gAt(wx - cam.fwdX * 9, wy - cam.fwdY * 9);
             slopeBias = clamp23((dzR * 0.62 + dzF * 0.42) * 0.16, -0.44, 0.44);
@@ -37086,74 +37087,134 @@ table.worlds-card tr.you-row td {
     surf.ellipse(near2.sx, near2.sy, nrx, near2.r, haze("#d6b989"), fadeAl);
     surf.ring(near2.sx, near2.sy, nrx * 0.62, near2.r * 0.62, haze("#9c774d"), 1, 0.9 * fadeAl);
   }
+  function buildDecurrentSkeleton(crotchX, crotchY, top, boleHalfW, crownSpanX, sw, seed, u) {
+    const crownSpanY = Math.max(8, crotchY - top);
+    const leaders = [];
+    const sideBoughs = [];
+    const twigTips = [];
+    const leaderSpecs = [
+      { dir: -1, spread: 0.56 + 0.18 * u(11), rise: 0.76 + 0.14 * u(12), rMul: 0.7, bend: -0.14 + 0.12 * u(13), startOffY: 0 },
+      { dir: 1, spread: 0.52 + 0.2 * u(14), rise: 0.72 + 0.16 * u(15), rMul: 0.66, bend: 0.14 - 0.12 * u(16), startOffY: -crownSpanY * (0.04 + 0.06 * u(17)) },
+      { dir: seed & 1 ? -0.18 : 0.18, spread: 0.24 + 0.14 * u(18), rise: 0.92 + 0.08 * u(19), rMul: 0.56, bend: seed & 2 ? 0.12 : -0.12, startOffY: -crownSpanY * (0.08 + 0.06 * u(20)) }
+    ];
+    for (let li = 0; li < leaderSpecs.length; li += 1) {
+      const ls = leaderSpecs[li];
+      const sgn = ls.dir >= 0 ? 1 : -1;
+      const x0 = crotchX + sgn * Math.min(boleHalfW * 0.28, 1.4);
+      const y0 = crotchY + 1;
+      const x1 = x0 + ls.dir * crownSpanX * ls.spread * 0.44 + ls.bend * crownSpanX * 0.25 + sw.dx * 0.18;
+      const y1 = y0 - crownSpanY * ls.rise * 0.38 + ls.startOffY * 0.35 + sw.dy * 0.12;
+      const x2 = x0 + ls.dir * crownSpanX * ls.spread * 0.8 - ls.bend * crownSpanX * 0.14 + sw.dx * 0.42;
+      const y2 = y0 - crownSpanY * ls.rise * 0.74 + sw.dy * 0.24;
+      const x3 = x0 + ls.dir * crownSpanX * ls.spread * 1.04 + (u(li * 17 + 21) - 0.5) * crownSpanX * 0.22 + sw.dx * 0.65;
+      const y3 = Math.max(top - 1, y0 - crownSpanY * ls.rise + sw.dy * 0.36);
+      const r0 = Math.max(0.85, boleHalfW * ls.rMul);
+      const r110 = Math.max(0.65, r0 * 0.68);
+      const r26 = Math.max(0.45, r0 * 0.42);
+      const r3 = Math.max(0.32, r0 * 0.22);
+      leaders.push({ x0, y0, x1, y1, x2, y2, x3, y3, r0, r1: r110, r2: r26, r3, idx: li });
+      twigTips.push({ x: x3, y: y3, px: x2, py: y2, li, tier: 2, outDir: sgn });
+      if (li < 2) {
+        const lx1 = x1 + sgn * crownSpanX * (0.34 + 0.16 * u(li * 23 + 31)) + sw.dx * 0.35;
+        const ly1 = y1 - crownSpanY * (0.1 + 0.12 * u(li * 23 + 32)) + sw.dy * 0.18;
+        const lx2 = lx1 + sgn * crownSpanX * (0.2 + 0.1 * u(li * 23 + 33)) + sw.dx * 0.52;
+        const ly2 = ly1 - crownSpanY * (0.12 + 0.1 * u(li * 23 + 34)) + sw.dy * 0.25;
+        sideBoughs.push({ ax: x1, ay: y1, mx: lx1, my: ly1, bx: lx2, by: ly2, rA: Math.max(0.55, r110 * 0.64), rM: Math.max(0.4, r110 * 0.4), rB: 0.32, li, side: sgn });
+        twigTips.push({ x: lx2, y: ly2, px: lx1, py: ly1, li, tier: 0, outDir: sgn });
+      }
+      const inDir = li === 2 ? seed & 4 ? 1 : -1 : -sgn;
+      const mx1 = x2 + inDir * crownSpanX * (0.2 + 0.14 * u(li * 29 + 41)) + sw.dx * 0.45;
+      const my1 = y2 - crownSpanY * (0.14 + 0.12 * u(li * 29 + 42)) + sw.dy * 0.24;
+      const mx2 = mx1 + inDir * crownSpanX * (0.14 + 0.1 * u(li * 29 + 43)) + sw.dx * 0.58;
+      const my2 = Math.max(top, my1 - crownSpanY * (0.1 + 0.1 * u(li * 29 + 44)) + sw.dy * 0.3);
+      sideBoughs.push({ ax: x2, ay: y2, mx: mx1, my: my1, bx: mx2, by: my2, rA: Math.max(0.48, r26 * 0.72), rM: Math.max(0.36, r26 * 0.46), rB: 0.3, li, side: inDir });
+      twigTips.push({ x: mx2, y: my2, px: mx1, py: my1, li, tier: 1, outDir: inDir });
+      const ox1 = x2 + sgn * crownSpanX * (0.24 + 0.12 * u(li * 31 + 51)) + sw.dx * 0.52;
+      const oy1 = Math.max(top, y2 - crownSpanY * (0.12 + 0.12 * u(li * 31 + 52)) + sw.dy * 0.28);
+      sideBoughs.push({ ax: x2, ay: y2, mx: (x2 + ox1) * 0.5, my: (y2 + oy1) * 0.5 - 1, bx: ox1, by: oy1, rA: Math.max(0.45, r26 * 0.65), rM: Math.max(0.35, r26 * 0.44), rB: 0.3, li, side: sgn });
+      twigTips.push({ x: ox1, y: oy1, px: x2, py: y2, li, tier: 2, outDir: sgn });
+    }
+    return { leaders, sideBoughs, twigTips };
+  }
   function drawBroadleafHibit(surf, pr, scene, theme, style, fadeAl = 1) {
     if (fadeAl <= 0.02) return;
-    const bx = pr.trunkBase.sx, by = pr.trunkBase.sy, cby = pr.canopyBase.sy;
+    const bx = pr.trunkBase.sx, by = pr.trunkBase.sy, cby = pr.canopyBase.sy, top = pr.canopyTop.sy;
     const sw = getPropSwayOffset(pr, scene.wind, scene.clockMs), ghost = pr.occludesFlight;
-    const tw = Math.max(1, Math.round(pr.trunkW)), mx = pr.canopyMid.sx + sw.dx, my = pr.canopyMid.sy + sw.dy;
+    const tw = Math.max(1.1, pr.trunkW * 0.72), mx = pr.canopyMid.sx + sw.dx, my = pr.canopyMid.sy + sw.dy;
     const rx = Math.max(2.5, pr.canRx), ry = Math.max(2.5, pr.canRy);
     const haze = makeFogger(pr.depth, theme);
     const al = (ghost ? 0.28 : 1) * fadeAl;
     const trunkSubAl = pr.rawTrunkW != null && pr.rawTrunkW < 1.25 ? clamp23(pr.rawTrunkW / 1.25, 0.24, 1) : 1;
-    if (style === "birch") {
-      surf.rect(bx - (tw >> 1), cby, tw, Math.max(1, by - cby), haze("#e7edf2"), al * trunkSubAl);
-      if (tw >= 2) surf.rect(bx, cby, Math.max(1, tw >> 1), Math.max(1, by - cby), haze("#adb9c7"), al * trunkSubAl);
-    } else if (style === "alder") {
-      surf.rect(bx - (tw >> 1), cby, tw, Math.max(1, by - cby), haze("#c2c8cc"), al * trunkSubAl);
-      if (tw >= 2) surf.rect(bx, cby, Math.max(1, tw >> 1), Math.max(1, by - cby), haze("#879094"), al * trunkSubAl);
-    } else {
-      drawBarkTrunkHibit(surf, bx, cby, by, tw, hash5(Math.round(pr.wx * 10)), haze, ghost, fadeAl * trunkSubAl);
-    }
     const seed = hash5(Math.round(pr.wx * 10) * 19 + Math.round(pr.wy * 10) * 37);
+    const u = (k) => (hash5(seed + k * 113) & 1023) / 1023;
     const pal = style === "birch" ? [haze("#b37722"), haze("#e5a934"), haze("#f7d55c"), haze("#fff09e")] : style === "alder" ? [haze("#225033"), haze("#3c7a42"), haze("#63a54c"), haze("#8ec85e")] : [haze("#1e4d2e"), haze("#367c3e"), haze("#5da849"), haze("#8bc95a")];
-    if (!ghost && rx >= 5) {
-      const bCol = style === "birch" ? haze("#cfd8e0") : style === "alder" ? haze("#7a6b58") : haze("#54341e");
-      surf.line(bx, cby + 2, mx - rx * 0.42, my + ry * 0.08, bCol, Math.max(1, tw * 0.45), 1);
-      surf.line(bx, cby + 2, mx + rx * 0.38, my + ry * 0.12, bCol, Math.max(1, tw * 0.42), 1);
-    }
-    if (Boolean(theme.depthBands) && !ghost && pr.depth > (theme.crispFt ?? 240) + 12) {
-      surf.ellipse(mx, my + ry * 0.04, rx * 0.9, ry * 0.72, pal[1], 0.9 * al);
+    const barkDeep = style === "birch" ? haze("#8896a6") : style === "alder" ? haze("#666d72") : haze("#332318");
+    const barkMid = style === "birch" ? haze("#c6d1dc") : style === "alder" ? haze("#9ca4a8") : haze("#5c3e26");
+    const barkLit = style === "birch" ? haze("#eef4fa") : style === "alder" ? haze("#cad0d4") : haze("#845e3c");
+    const treeH = Math.max(6, by - top);
+    const crotchY = Math.min(by - 2, Math.max(cby - ry * 0.08, by - treeH * (0.32 + 0.1 * u(5))));
+    const leanPx = clamp23((u(2) - 0.5) * 0.14 * Math.max(2, by - crotchY), -rx * 0.22, rx * 0.22);
+    const crotchX = bx + leanPx;
+    const drawBole = () => {
+      if (style === "birch" || style === "alder") {
+        drawTaperedBoughHibit(surf, bx, by, crotchX, crotchY, Math.max(0.8, tw * 0.56), Math.max(0.6, tw * 0.36), barkDeep, barkMid, barkLit, al * trunkSubAl);
+      } else {
+        drawTexasOakTrunkHibit(surf, bx, Math.round(crotchY), Math.round(by), tw, leanPx, seed, haze, ghost, fadeAl * trunkSubAl);
+      }
+    };
+    const isBackdrop = Boolean(theme.depthBands) && !ghost && pr.depth > (theme.crispFt ?? 240) + 12;
+    const isMidBand = Boolean(theme.depthBands) && !ghost && pr.depth > 145 && !isBackdrop;
+    if (isBackdrop) {
+      surf.line(bx, by, crotchX, crotchY, barkMid, Math.max(1, tw * 0.7), 0.88 * al);
+      stampRaggedLeafTuft(surf, mx, my + ry * 0.04, rx * 0.9, ry * 0.72, pal[1], seed + 5, 0.9 * al);
       return;
     }
-    if (!ghost && (rx < 5 || pr.depth > 280)) {
-      surf.ellipse(mx, my + ry * 0.08, rx * 0.95, ry * 0.78, pal[0], al);
-      surf.ellipse(mx - rx * 0.38, my + ry * 0.04, rx * 0.55, ry * 0.52, pal[1], al);
-      surf.ellipse(mx + rx * 0.32, my + ry * 0.08, rx * 0.52, ry * 0.48, pal[1], al);
-      surf.ellipse(mx - rx * 0.18, my - ry * 0.28, rx * 0.58, ry * 0.44, pal[2], al);
+    if (!ghost && (rx < 4.5 || pr.depth > 300)) {
+      drawBole();
+      surf.line(crotchX, crotchY, mx - rx * 0.44, my + ry * 0.02, barkMid, 1, 0.82 * al);
+      surf.line(crotchX, crotchY, mx + rx * 0.4, my + ry * 0.04, barkMid, 1, 0.82 * al);
+      stampRaggedLeafTuft(surf, mx - rx * 0.36, my + ry * 0.02, rx * 0.56, ry * 0.48, pal[0], seed + 3, al);
+      stampRaggedLeafTuft(surf, mx + rx * 0.34, my + ry * 0.04, rx * 0.52, ry * 0.46, pal[1], seed + 11, al);
+      stampRaggedLeafTuft(surf, mx - rx * 0.1, my - ry * 0.28, rx * 0.62, ry * 0.44, pal[2], seed + 19, al);
       return;
     }
-    const clusters = [
-      [-0.58, 0.16, 0.44, 0.36],
-      [0.56, 0.18, 0.44, 0.34],
-      [-0.24, 0.28, 0.48, 0.36],
-      [0.24, 0.26, 0.46, 0.34],
-      [-0.64, -0.14, 0.4, 0.34],
-      [0.62, -0.12, 0.38, 0.32],
-      [-0.32, -0.36, 0.46, 0.34],
-      [0.28, -0.34, 0.44, 0.34],
-      [0.02, -0.52, 0.42, 0.32],
-      [-0.08, 0.02, 0.54, 0.4],
-      [0.24, -0.04, 0.44, 0.36]
-    ];
-    for (let i = 0; i < clusters.length; i += 1) {
-      const [ox, oy, sx, sy] = clusters[i];
-      const jx = ((hash5(seed + i * 29) & 15) / 15 - 0.5) * 0.14;
-      const jy = ((hash5(seed + i * 53) & 15) / 15 - 0.5) * 0.12;
-      surf.ellipse(mx + (ox + jx) * rx, my + (oy + jy) * ry, rx * sx, ry * sy, pal[0], al);
+    const boleHalfW = Math.max(0.85, tw * 0.36);
+    const { leaders, sideBoughs, twigTips } = buildDecurrentSkeleton(crotchX, crotchY, top, boleHalfW, Math.max(6, rx), sw, seed, u);
+    const backTufts = [];
+    const frontTufts = [];
+    const padScale = style === "birch" ? 0.62 : style === "alder" ? 0.68 : 0.72;
+    const addTuft = (arr, tx, ty, trX, trY, sKey) => {
+      const nx = (tx - mx) / Math.max(1, rx), ny = (ty - my) / Math.max(1, ry);
+      const jitter = ((hash5(sKey) & 31) / 31 - 0.5) * 0.26;
+      arr.push({ x: tx, y: ty, rx: trX, ry: trY, light: -0.48 * nx - 0.74 * ny + jitter, s: sKey });
+    };
+    for (let i = 0; i < twigTips.length; i += 1) {
+      const tp = twigTips[i];
+      const baseRx = rx * (0.24 + 0.08 * u(i * 7 + 1)) * padScale;
+      const baseRy = ry * (0.21 + 0.07 * u(i * 7 + 2)) * padScale;
+      addTuft(backTufts, tp.x * 0.66 + tp.px * 0.34, tp.y * 0.66 + tp.py * 0.34 + baseRy * 0.14, baseRx * 1.12, baseRy * 0.94, seed + i * 47 + 3);
+      addTuft(frontTufts, tp.x, tp.y - baseRy * 0.08, baseRx * 0.98, baseRy * 0.84, seed + i * 97 + 11);
+      if (tp.tier >= 1) addTuft(frontTufts, tp.x + tp.outDir * baseRx * 0.34, tp.y + baseRy * 0.06, baseRx * 0.74, baseRy * 0.64, seed + i * 163 + 23);
     }
-    for (let i = 0; i < clusters.length; i += 1) {
-      const [ox, oy, sx, sy] = clusters[i];
-      const jx = ((hash5(seed + i * 29) & 15) / 15 - 0.5) * 0.14;
-      const jy = ((hash5(seed + i * 53) & 15) / 15 - 0.5) * 0.12;
-      surf.ellipse(mx + (ox + jx - 0.07) * rx, my + (oy + jy - 0.09) * ry, rx * sx * 0.8, ry * sy * 0.78, pal[1], al);
+    const detailed = !ghost && !isMidBand && pr.depth < 245 && rx >= 6.5;
+    for (let i = 0; i < backTufts.length; i += 1) {
+      const t = backTufts[i];
+      stampRaggedLeafTuft(surf, t.x, t.y + t.ry * 0.14, t.rx, t.ry, pal[0], t.s, 0.94 * al);
+      if (t.light > -0.15) stampRaggedLeafTuft(surf, t.x - t.rx * 0.06, t.y - t.ry * 0.06, t.rx * 0.78, t.ry * 0.72, pal[1], t.s + 13, 0.86 * al);
     }
-    for (const [ox, oy, sx, sy] of [[-0.54, -0.16, 0.3, 0.24], [-0.3, -0.4, 0.34, 0.24], [-0.02, -0.56, 0.3, 0.22], [0.22, -0.34, 0.26, 0.2], [-0.14, -0.06, 0.32, 0.24]]) {
-      surf.ellipse(mx + ox * rx, my + oy * ry, rx * sx, ry * sy, pal[2], al);
+    drawBole();
+    for (let i = 0; i < leaders.length; i += 1) {
+      const ld = leaders[i];
+      drawTaperedBoughHibit(surf, ld.x0, ld.y0, ld.x1, ld.y1, ld.r0, ld.r1, barkDeep, barkMid, barkLit, al);
+      drawTaperedBoughHibit(surf, ld.x1, ld.y1, ld.x2, ld.y2, ld.r1, ld.r2, barkDeep, barkMid, barkLit, 0.96 * al);
+      drawTaperedBoughHibit(surf, ld.x2, ld.y2, ld.x3, ld.y3, ld.r2, ld.r3, barkDeep, barkMid, barkLit, 0.92 * al);
     }
-    if (!ghost && rx > 5) {
-      surf.ellipse(mx - rx * 0.34, my - ry * 0.42, rx * 0.2, ry * 0.14, pal[3], 0.92 * al);
-      surf.ellipse(mx - rx * 0.04, my - ry * 0.58, rx * 0.18, ry * 0.12, pal[3], 0.88 * al);
+    for (let i = 0; i < sideBoughs.length; i += 1) {
+      const sb = sideBoughs[i];
+      drawTaperedBoughHibit(surf, sb.ax, sb.ay, sb.mx, sb.my, sb.rA, sb.rM, barkDeep, barkMid, barkLit, 0.94 * al);
+      drawTaperedBoughHibit(surf, sb.mx, sb.my, sb.bx, sb.by, sb.rM, sb.rB, barkDeep, barkMid, barkLit, 0.88 * al);
     }
+    renderUnifiedPixelFoliage(surf, frontTufts, mx, my, rx, ry, pal, seed, al, detailed);
   }
   var TX_OAK_PALETTES = Object.freeze([
     Object.freeze({ cols: Object.freeze(["#1e3a1f", "#355f2a", "#598637", "#87b24c"]), airy: false }),
@@ -37228,12 +37289,12 @@ table.worlds-card tr.you-row td {
       surf.line(bx, y1, bx + leanPx, y0, cMid, Math.max(1, tw), al);
       return;
     }
-    const yRoot = y1 - Math.min(hh * 0.22, Math.max(2, tw * 1.25));
-    const yMid = y1 - hh * 0.56;
-    const bow = ((seed >>> 7 & 7) / 7 - 0.5) * Math.min(tw * 0.42, 2);
+    const yRoot = y1 - Math.min(hh * 0.24, Math.max(2, tw * 1.25));
+    const yMid = y1 - hh * 0.58;
+    const bow = ((seed >>> 7 & 7) / 7 - 0.5) * Math.min(tw * 0.45, 2.2);
     const xs = [bx, bx + leanPx * 0.16 + bow * 0.3, bx + leanPx * 0.54 + bow, bx + leanPx];
-    const ys = [y1 + 0.4, yRoot, yMid, y0 - 0.8];
-    const rw = [tw * 0.8, tw * 0.52, tw * 0.46, tw * 0.42];
+    const ys = [y1 + 0.4, yRoot, yMid, y0 - 0.5];
+    const rw = [tw * 0.76, tw * 0.49, tw * 0.42, tw * 0.36];
     const drawStrip = (fL, fR, col, a) => {
       for (let s = 0; s < 3; s += 1) {
         vBuf[0] = xs[s] + rw[s] * fL;
@@ -37354,7 +37415,7 @@ table.worlds-card tr.you-row td {
     const cby = Math.min(rawCby, by - Math.max(3, (by - top) * 0.26));
     const sw = getPropSwayOffset(pr, scene.wind, scene.clockMs);
     const ghost = pr.occludesFlight;
-    const tw = Math.max(1.3, pr.trunkW * 0.84);
+    const tw = Math.max(1.2, pr.trunkW * (scene.texasRiparianPark ? 0.64 : 0.74));
     const seed = pr.parkSeed != null ? pr.parkSeed : hash5(Math.round(pr.wx * 10) * 19 + Math.round(pr.wy * 10) * 37);
     const u = (k) => (hash5(seed + k * 113) & 1023) / 1023;
     const haze = makeFogger(pr.depth, theme);
@@ -37368,54 +37429,54 @@ table.worlds-card tr.you-row td {
     const barkDeep = haze("#2c2722");
     const barkMid = haze("#595047");
     const barkLit = haze("#817669");
-    const trunkSpan = Math.max(2, by - cby);
+    const treeH = Math.max(6, by - top);
+    const crotchFrac = scene.texasRiparianPark ? 0.3 + 0.12 * u(5) : 0.34 + 0.12 * u(5);
+    const crotchY = Math.min(by - 2, Math.max(cby - ry * 0.1, by - treeH * crotchFrac));
+    const trunkSpan = Math.max(2, by - crotchY);
     const leanFrac = pr.photoLean != null ? clamp23(pr.photoLean, -0.35, 0.35) : (u(2) - 0.5) * 0.16;
-    const leanPx = clamp23(leanFrac * trunkSpan, -rx * 0.32, rx * 0.32);
-    const crownCx = bx + leanPx * 0.9 + sw.dx * 0.5;
-    const crownCy = Math.min(pr.canopyMid.sy, cby - ry * 0.58) + sw.dy * 0.35;
+    const leanPx = clamp23(leanFrac * trunkSpan, -rx * 0.28, rx * 0.28);
+    const crotchX = bx + leanPx;
+    const crownCx = crotchX + sw.dx * 0.5;
+    const crownCy = Math.min(pr.canopyMid.sy, crotchY - ryS * 0.68) + sw.dy * 0.35;
     const isBackdrop = Boolean(theme.depthBands) && !ghost && pr.depth > (theme.crispFt ?? 240) + 12;
     const isMidBand = Boolean(theme.depthBands) && !ghost && pr.depth > 145 && !isBackdrop;
     if (isBackdrop) {
       const silBark = haze("#525852");
       const silLeaf = haze(spec.cols[1]);
-      surf.rect(Math.round(bx - Math.max(1, tw * 0.45)), Math.round(cby), Math.max(1, Math.round(tw * 0.9)), Math.max(1, Math.round(by - cby)), silBark, 0.9 * al);
+      surf.line(bx, by, crotchX, crotchY, silBark, Math.max(1, tw * 0.72), 0.9 * al);
       const w = rxS * 0.86, h = ryS * 0.76;
-      const fx = bx + leanPx * 0.85;
-      surf.line(fx, cby, fx - w * 0.56, crownCy - h * 0.14, silBark, 1, 0.75 * al);
-      surf.line(fx, cby, fx + w * 0.54, crownCy - h * 0.12, silBark, 1, 0.75 * al);
-      stampRaggedLeafTuft(surf, fx - w * 0.28, crownCy - h * 0.16, w * 0.52, h * 0.36, silLeaf, seed + 5, 0.88 * al);
-      stampRaggedLeafTuft(surf, fx + w * 0.28, crownCy - h * 0.14, w * 0.48, h * 0.34, silLeaf, seed + 13, 0.86 * al);
+      surf.line(crotchX, crotchY, crotchX - w * 0.48, crownCy - h * 0.1, silBark, 1, 0.75 * al);
+      surf.line(crotchX, crotchY, crotchX + w * 0.46, crownCy - h * 0.08, silBark, 1, 0.75 * al);
+      stampRaggedLeafTuft(surf, crotchX - w * 0.26, crownCy - h * 0.14, w * 0.52, h * 0.36, silLeaf, seed + 5, 0.88 * al);
+      stampRaggedLeafTuft(surf, crotchX + w * 0.26, crownCy - h * 0.12, w * 0.48, h * 0.34, silLeaf, seed + 13, 0.86 * al);
       return;
     }
-    if (!ghost && (pr.depth > 310 || rx < 5)) {
-      drawTexasOakTrunkHibit(surf, bx, Math.round(cby), Math.round(by), tw, leanPx, seed, haze, false, fadeAl * trunkSubAl);
+    if (!ghost && (pr.depth > 340 || rx < 4.5)) {
+      drawTexasOakTrunkHibit(surf, bx, Math.round(crotchY), Math.round(by), tw, leanPx, seed, haze, false, fadeAl * trunkSubAl);
       if (scene.texasWoods) {
         const twigCol = haze("#5c5247");
         const twigLit = haze("#7b7063");
         const budCol = (seed & 3) === 0 ? haze("#7a8756") : haze("#6d6152");
         const w2 = rx * 0.85, h2 = ry * 0.82;
-        const fx = bx + leanPx * 0.9;
-        surf.line(fx, cby, fx - w2 * 0.72, crownCy - h2 * 0.28, twigCol, 1, 0.82 * al);
-        surf.line(fx, cby, fx + w2 * 0.68, crownCy - h2 * 0.24, twigCol, 1, 0.82 * al);
-        surf.line(fx, cby, fx - w2 * 0.18, crownCy - h2 * 0.68, twigLit, 1, 0.78 * al);
-        surf.line(fx, cby, fx + w2 * 0.24, crownCy - h2 * 0.58, twigCol, 1, 0.78 * al);
+        surf.line(crotchX, crotchY, crotchX - w2 * 0.62, crownCy - h2 * 0.24, twigCol, 1, 0.82 * al);
+        surf.line(crotchX, crotchY, crotchX + w2 * 0.58, crownCy - h2 * 0.2, twigCol, 1, 0.82 * al);
+        surf.line(crotchX, crotchY, crotchX - w2 * 0.14, crownCy - h2 * 0.64, twigLit, 1, 0.78 * al);
         if (rx >= 3) {
-          surf.ellipse(fx - w2 * 0.35, crownCy - h2 * 0.3, w2 * 0.36, h2 * 0.24, budCol, 0.34 * al);
-          surf.ellipse(fx + w2 * 0.32, crownCy - h2 * 0.22, w2 * 0.32, h2 * 0.22, budCol, 0.3 * al);
+          surf.ellipse(crotchX - w2 * 0.32, crownCy - h2 * 0.26, w2 * 0.36, h2 * 0.24, budCol, 0.34 * al);
+          surf.ellipse(crotchX + w2 * 0.3, crownCy - h2 * 0.2, w2 * 0.32, h2 * 0.22, budCol, 0.3 * al);
         }
         return;
       }
       if (scene.texasRiparianPark) {
         const twigCol = haze("#4d453d");
         const w2 = rxS * 0.84, h2 = ryS * 0.78;
-        const fx = bx + leanPx * 0.9;
-        surf.line(fx, cby, fx - w2 * 0.68, crownCy - h2 * 0.16, twigCol, 1, 0.78 * al);
-        surf.line(fx, cby, fx + w2 * 0.64, crownCy - h2 * 0.14, twigCol, 1, 0.78 * al);
-        surf.line(fx, cby, fx - w2 * 0.18, crownCy - h2 * 0.54, twigCol, 1, 0.72 * al);
-        stampRaggedLeafTuft(surf, fx - w2 * 0.5, crownCy - h2 * 0.12, w2 * 0.4, h2 * 0.3, pal[0], seed + 5, 0.82 * al);
-        stampRaggedLeafTuft(surf, fx + w2 * 0.46, crownCy - h2 * 0.08, w2 * 0.38, h2 * 0.28, pal[1], seed + 13, 0.82 * al);
-        stampRaggedLeafTuft(surf, fx - w2 * 0.08, crownCy - h2 * 0.36, w2 * 0.44, h2 * 0.3, pal[2], seed + 23, 0.84 * al);
-        if (rx >= 3.2) surf.ellipse(fx - w2 * 0.22, crownCy - h2 * 0.44, w2 * 0.22, h2 * 0.16, pal[3], 0.72 * al);
+        surf.line(crotchX, crotchY, crotchX - w2 * 0.54, crownCy - h2 * 0.12, twigCol, 1, 0.8 * al);
+        surf.line(crotchX, crotchY, crotchX + w2 * 0.5, crownCy - h2 * 0.1, twigCol, 1, 0.8 * al);
+        surf.line(crotchX, crotchY, crotchX - w2 * 0.12, crownCy - h2 * 0.52, twigCol, 1, 0.74 * al);
+        stampRaggedLeafTuft(surf, crotchX - w2 * 0.44, crownCy - h2 * 0.1, w2 * 0.42, h2 * 0.3, pal[0], seed + 5, 0.84 * al);
+        stampRaggedLeafTuft(surf, crotchX + w2 * 0.42, crownCy - h2 * 0.08, w2 * 0.4, h2 * 0.28, pal[1], seed + 13, 0.84 * al);
+        stampRaggedLeafTuft(surf, crotchX - w2 * 0.06, crownCy - h2 * 0.38, w2 * 0.46, h2 * 0.3, pal[2], seed + 23, 0.86 * al);
+        if (rx >= 3.2) surf.ellipse(crotchX - w2 * 0.2, crownCy - h2 * 0.44, w2 * 0.22, h2 * 0.16, pal[3], 0.74 * al);
         return;
       }
       const sc = spec.airy ? 0.78 : 1;
@@ -37428,94 +37489,46 @@ table.worlds-card tr.you-row td {
       if (rx >= 3.2) surf.ellipse(crownCx - w * 0.26, crownCy - h * 0.4, w * 0.28, h * 0.2, pal[3], 0.85 * al);
       return;
     }
-    const cam = scene?.cam;
-    const wz = pr.wz ?? 0;
-    const effHeightFt = Math.max(pr.heightFt || 32, (pr.canopyBaseZFt || 10) + (pr.canopyRadiusFt || 10) * 1.18);
-    const rawBranches = cam?.project ? treeBranches3D({
-      x: pr.wx,
-      y: pr.wy,
-      heightFt: effHeightFt,
-      canopyBaseZFt: pr.canopyBaseZFt,
-      canopyRadiusFt: pr.canopyRadiusFt,
-      trunkRadiusFt: pr.trunkRadiusFt,
-      species: "txoak"
-    }) : [];
-    const limbs = [];
-    for (let i = 0; i < rawBranches.length; i += 1) {
-      const br = rawBranches[i];
-      const pA = cam.project(br.ax, br.ay, wz + br.az);
-      const pM = cam.project(br.mx, br.my, wz + br.mz);
-      const pB = cam.project(br.bx, br.by, wz + br.bz);
-      if (!pA || !pM || !pB) continue;
-      const rA = clamp23(br.r * (pA.scale || 1) * 0.92, 0.7, Math.max(1.6, tw * 0.3));
-      const rM = Math.max(0.5, rA * 0.64);
-      const rB = Math.max(0.4, rA * 0.34);
-      const ax = pA.sx + leanPx, ay = Math.min(cby + 2, pA.sy);
-      const mx = pM.sx + leanPx * 0.92 + sw.dx * 0.35;
-      const my = Math.min(ay - 1.5, pM.sy + sw.dy * 0.22);
-      const ex = clamp23(pB.sx + leanPx * 0.88 + sw.dx * 0.72, crownCx - rx * 1.08, crownCx + rx * 1.08);
-      const ey = clamp23(pB.sy + sw.dy * 0.45, crownCy - ry * 0.92, cby - ry * 0.05);
-      const fDir = ex >= crownCx ? 1 : -1;
-      const fx = clamp23(mx + (ex - mx) * 0.54 + fDir * rx * (0.1 + 0.12 * u(i * 11 + 3)), crownCx - rx * 0.95, crownCx + rx * 0.95);
-      const fy = clamp23(my + (ey - my) * 0.45 - Math.max(2, ry * (0.18 + 0.16 * u(i * 11 + 4))), crownCy - ry * 0.96, crownCy + ry * 0.22);
-      limbs.push({ ax, ay, mx, my, ex, ey, fx, fy, rA, rM, rB, idx: i });
-    }
-    if (!limbs.length) {
-      for (const [dx, dy, k] of [[-0.68, 0.08, 0], [0.64, 0.1, 1], [-0.45, -0.34, 2], [0.42, -0.32, 3], [0.02, -0.54, 4]]) {
-        const ex = crownCx + dx * rx, ey = crownCy + dy * ry;
-        const mx = (bx + leanPx + ex) * 0.5, my = (cby + ey) * 0.5;
-        limbs.push({ ax: bx + leanPx, ay: cby + 1, mx, my, ex, ey, fx: ex, fy: ey - ry * 0.18, rA: Math.max(0.85, tw * 0.24), rM: Math.max(0.6, tw * 0.16), rB: 0.42, idx: k });
-      }
-    }
+    const boleHalfW = Math.max(0.95, tw * 0.36);
+    const { leaders, sideBoughs, twigTips } = buildDecurrentSkeleton(crotchX, crotchY, top, boleHalfW, Math.max(6, rxS), sw, seed, u);
     if (scene.texasWoods) {
-      let forkTopY2 = Math.round(cby);
-      if (limbs.length) {
-        let minAy = Infinity, maxAy = -Infinity;
-        for (let i = 0; i < limbs.length; i += 1) {
-          if (limbs[i].ay < minAy) minAy = limbs[i].ay;
-          if (limbs[i].ay > maxAy) maxAy = limbs[i].ay;
-        }
-        const crotchY = Math.round(minAy * 0.45 + maxAy * 0.55);
-        if (crotchY < forkTopY2) forkTopY2 = Math.max(Math.round(crownCy), crotchY);
-      }
-      const slenderTw = Math.max(1.1, tw * 0.78);
-      drawTexasOakTrunkHibit(surf, bx, forkTopY2, Math.round(by), slenderTw, leanPx, seed, haze, ghost, fadeAl * trunkSubAl);
-      if (seed % 3 === 0 && slenderTw >= 1.5) {
-        const forkDir = seed & 1 ? 1 : -1;
-        drawTaperedBoughHibit(surf, bx + forkDir * slenderTw * 0.3, by - trunkSpan * 0.14, bx + leanPx * 0.6 + forkDir * rx * 0.26, forkTopY2 - ry * 0.18, slenderTw * 0.36, slenderTw * 0.16, barkDeep, barkMid, barkLit, 0.94 * al);
-      }
+      const slenderTw = Math.max(1.1, tw * 0.84);
+      drawTexasOakTrunkHibit(surf, bx, Math.round(crotchY), Math.round(by), slenderTw, leanPx, seed, haze, ghost, fadeAl * trunkSubAl);
       const twigDark = haze("#362f28");
       const twigMid = haze("#5a5045");
       const twigLit = haze("#7b7063");
       const budPale = seed % 5 === 0 ? haze("#8a9858") : seed % 3 === 0 ? haze("#74824c") : haze("#7a6850");
       const budShadow = seed % 5 === 0 ? haze("#566338") : haze("#52473b");
-      for (let i = 0; i < limbs.length; i += 1) {
-        const lb = limbs[i];
-        const startY = Math.min(lb.ay, forkTopY2 + 2);
-        const midY = Math.min(lb.my, startY - 3);
-        const endY = Math.min(lb.ey, midY - 3);
-        const forkY = Math.min(lb.fy, midY - 4);
-        drawTaperedBoughHibit(surf, lb.ax, startY, lb.mx, midY, lb.rA * 0.85, lb.rM * 0.82, barkDeep, barkMid, barkLit, al);
-        drawTaperedBoughHibit(surf, lb.mx, midY, lb.ex, endY, lb.rM * 0.8, Math.max(0.35, lb.rB * 0.85), barkDeep, barkMid, barkLit, 0.95 * al);
-        surf.line(lb.mx, midY, lb.fx, forkY, twigMid, 1, 0.9 * al);
-        const t1x = lb.ex + (u(i * 17 + 1) - 0.5) * rx * 0.42;
-        const t1y = endY - Math.max(2, ry * (0.18 + 0.2 * u(i * 17 + 2)));
-        const t2x = lb.fx + (u(i * 19 + 3) - 0.5) * rx * 0.38;
-        const t2y = forkY - Math.max(1.5, ry * (0.14 + 0.18 * u(i * 19 + 4)));
-        const t3x = lb.mx + (lb.ex - lb.mx) * 0.65 + (u(i * 23 + 5) - 0.5) * rx * 0.34;
-        const t3y = midY - Math.max(2, ry * (0.16 + 0.16 * u(i * 23 + 6)));
-        surf.line(lb.ex, endY, t1x, t1y, twigDark, 1, 0.82 * al);
-        surf.line(lb.fx, forkY, t2x, t2y, twigLit, 1, 0.78 * al);
-        surf.line(lb.mx + (lb.ex - lb.mx) * 0.45, midY + (endY - midY) * 0.45, t3x, t3y, twigMid, 1, 0.74 * al);
-        if (!ghost && rx >= 5.5 && (seed + i) % 3 !== 0) {
-          const sprCount = clamp23(Math.round(rx * 0.26), 2, 5);
-          for (let k = 0; k < sprCount; k += 1) {
-            const h0 = hash5(seed + i * 71 + k * 43);
-            const bx0 = k & 1 ? t1x : t2x;
-            const by0 = k & 1 ? t1y : t2y;
-            const ox = ((h0 & 15) / 15 - 0.5) * Math.min(6, rx * 0.34);
-            const oy = ((h0 >>> 4 & 15) / 15 - 0.5) * Math.min(4, ry * 0.24);
-            surf.rect(Math.round(bx0 + ox), Math.round(by0 + oy), h0 & 256 ? 2 : 1, 1, h0 & 512 ? budPale : budShadow, 0.68 * al);
+      for (let i = 0; i < leaders.length; i += 1) {
+        const ld = leaders[i];
+        drawTaperedBoughHibit(surf, ld.x0, ld.y0, ld.x1, ld.y1, ld.r0, ld.r1, barkDeep, barkMid, barkLit, al);
+        drawTaperedBoughHibit(surf, ld.x1, ld.y1, ld.x2, ld.y2, ld.r1, ld.r2, barkDeep, barkMid, barkLit, 0.96 * al);
+        drawTaperedBoughHibit(surf, ld.x2, ld.y2, ld.x3, ld.y3, ld.r2, ld.r3, barkDeep, barkMid, barkLit, 0.92 * al);
+      }
+      for (let i = 0; i < sideBoughs.length; i += 1) {
+        const sb = sideBoughs[i];
+        drawTaperedBoughHibit(surf, sb.ax, sb.ay, sb.mx, sb.my, sb.rA, sb.rM, barkDeep, barkMid, barkLit, 0.92 * al);
+        drawTaperedBoughHibit(surf, sb.mx, sb.my, sb.bx, sb.by, sb.rM, sb.rB, barkDeep, barkMid, barkLit, 0.88 * al);
+      }
+      if (!isMidBand) {
+        for (let i = 0; i < twigTips.length; i += 1) {
+          const tp = twigTips[i];
+          const t1x = tp.x + (u(i * 17 + 1) - 0.5) * rx * 0.34;
+          const t1y = tp.y - Math.max(2, ry * (0.14 + 0.14 * u(i * 17 + 2)));
+          const t2x = tp.x + tp.outDir * rx * (0.14 + 0.12 * u(i * 19 + 3));
+          const t2y = tp.y - Math.max(1.5, ry * (0.08 + 0.12 * u(i * 19 + 4)));
+          surf.line(tp.x, tp.y, t1x, t1y, twigDark, 1, 0.8 * al);
+          surf.line(tp.x, tp.y, t2x, t2y, twigLit, 1, 0.74 * al);
+          if (!ghost && rx >= 5.5 && (seed + i) % 3 !== 0) {
+            const sprCount = clamp23(Math.round(rx * 0.22), 2, 4);
+            for (let k = 0; k < sprCount; k += 1) {
+              const h0 = hash5(seed + i * 71 + k * 43);
+              const bx0 = k & 1 ? t1x : t2x;
+              const by0 = k & 1 ? t1y : t2y;
+              const ox = ((h0 & 15) / 15 - 0.5) * Math.min(5, rx * 0.28);
+              const oy = ((h0 >>> 4 & 15) / 15 - 0.5) * Math.min(3.5, ry * 0.2);
+              surf.rect(Math.round(bx0 + ox), Math.round(by0 + oy), h0 & 256 ? 2 : 1, 1, h0 & 512 ? budPale : budShadow, 0.66 * al);
+            }
           }
         }
       }
@@ -37525,27 +37538,22 @@ table.worlds-card tr.you-row td {
     const frontTufts = [];
     const padScale = spec.padScale ?? (spec.airy ? 0.64 : 1);
     const addTuft = (arr, tx, ty, trX, trY, sKey) => {
-      const nx = (tx - crownCx) / Math.max(1, rx);
-      const ny = (ty - crownCy) / Math.max(1, ry);
+      const nx = (tx - crownCx) / Math.max(1, rxS);
+      const ny = (ty - crownCy) / Math.max(1, ryS);
       const jitter = ((hash5(sKey) & 31) / 31 - 0.5) * 0.28;
       const light = -0.48 * nx - 0.74 * ny + jitter;
       arr.push({ x: tx, y: ty, rx: trX, ry: trY, light, s: sKey });
     };
-    for (let i = 0; i < limbs.length; i += 1) {
-      const lb = limbs[i];
-      if (spec.airy && hash5(seed + i * 29) % 3 === 0) continue;
-      const baseRx = rx * (0.24 + 0.09 * u(i * 7 + 1)) * padScale;
-      const baseRy = ry * (0.22 + 0.08 * u(i * 7 + 2)) * padScale;
-      addTuft(backTufts, lb.ex * 0.72 + lb.mx * 0.28, lb.ey * 0.72 + lb.my * 0.28 + baseRy * 0.14, baseRx * 1.12, baseRy * 0.96, seed + i * 47 + 3);
-      addTuft(backTufts, lb.fx, lb.fy + baseRy * 0.12, baseRx * 0.98, baseRy * 0.88, seed + i * 53 + 7);
-      const j1x = (u(i * 13 + 1) - 0.5) * baseRx * 0.7, j1y = (u(i * 13 + 2) - 0.5) * baseRy * 0.5;
-      addTuft(frontTufts, lb.ex + j1x, lb.ey - baseRy * 0.1 + j1y, baseRx * 0.96, baseRy * 0.86, seed + i * 97 + 11);
-      if (!spec.airy || (i & 1) === 0) {
-        addTuft(frontTufts, lb.fx - baseRx * 0.14, lb.fy - baseRy * 0.12, baseRx * 0.84, baseRy * 0.76, seed + i * 131 + 19);
-        if (rx >= 10) {
-          const outDir = lb.ex >= crownCx ? 1 : -1;
-          addTuft(frontTufts, lb.ex + outDir * baseRx * 0.42, lb.ey + baseRy * 0.1, baseRx * 0.68, baseRy * 0.62, seed + i * 163 + 23);
-        }
+    for (let i = 0; i < twigTips.length; i += 1) {
+      const tp = twigTips[i];
+      if (spec.airy && hash5(seed + i * 29) % 5 === 0) continue;
+      const baseRx = rxS * (0.23 + 0.08 * u(i * 7 + 1)) * padScale;
+      const baseRy = ryS * (0.2 + 0.07 * u(i * 7 + 2)) * padScale;
+      addTuft(backTufts, tp.x * 0.65 + tp.px * 0.35, tp.y * 0.65 + tp.py * 0.35 + baseRy * 0.14, baseRx * 1.12, baseRy * 0.94, seed + i * 47 + 3);
+      const j1x = (u(i * 13 + 1) - 0.5) * baseRx * 0.55, j1y = (u(i * 13 + 2) - 0.5) * baseRy * 0.45;
+      addTuft(frontTufts, tp.x + j1x, tp.y - baseRy * 0.08 + j1y, baseRx * 0.98, baseRy * 0.84, seed + i * 97 + 11);
+      if (!spec.airy || tp.tier >= 1) {
+        addTuft(frontTufts, tp.x + tp.outDir * baseRx * 0.34, tp.y + baseRy * 0.06, baseRx * 0.74, baseRy * 0.64, seed + i * 163 + 23);
       }
     }
     if (!spec.airy) {
@@ -37576,27 +37584,19 @@ table.worlds-card tr.you-row td {
         stampRaggedLeafTuft(surf, t.x - t.rx * 0.06, t.y - t.ry * 0.06, t.rx * 0.78, t.ry * 0.72, pal[1], t.s + 13, 0.88 * al);
       }
     }
-    let forkTopY = Math.round(cby);
-    if (limbs.length) {
-      let minAy = Infinity, maxAy = -Infinity;
-      for (let i = 0; i < limbs.length; i += 1) {
-        if (limbs[i].ay < minAy) minAy = limbs[i].ay;
-        if (limbs[i].ay > maxAy) maxAy = limbs[i].ay;
-      }
-      const crotchY = Math.round(minAy * 0.45 + maxAy * 0.55);
-      if (crotchY < forkTopY) forkTopY = Math.max(Math.round(crownCy), crotchY);
+    drawTexasOakTrunkHibit(surf, bx, Math.round(crotchY), Math.round(by), tw, leanPx, seed, haze, ghost, fadeAl * trunkSubAl);
+    for (let i = 0; i < leaders.length; i += 1) {
+      const ld = leaders[i];
+      drawTaperedBoughHibit(surf, ld.x0, ld.y0, ld.x1, ld.y1, ld.r0, ld.r1, barkDeep, barkMid, barkLit, al);
+      drawTaperedBoughHibit(surf, ld.x1, ld.y1, ld.x2, ld.y2, ld.r1, ld.r2, barkDeep, barkMid, barkLit, 0.96 * al);
+      drawTaperedBoughHibit(surf, ld.x2, ld.y2, ld.x3, ld.y3, ld.r2, ld.r3, barkDeep, barkMid, barkLit, 0.92 * al);
     }
-    drawTexasOakTrunkHibit(surf, bx, forkTopY, Math.round(by), tw, leanPx, seed, haze, ghost, fadeAl * trunkSubAl);
-    for (let i = 0; i < limbs.length; i += 1) {
-      const lb = limbs[i];
-      const startY = Math.min(lb.ay, forkTopY + 2);
-      drawTaperedBoughHibit(surf, lb.ax, startY, lb.mx, lb.my, lb.rA, lb.rM, barkDeep, barkMid, barkLit, al);
-      drawTaperedBoughHibit(surf, lb.mx, lb.my, lb.ex, lb.ey, lb.rM, lb.rB, barkDeep, barkMid, barkLit, 0.96 * al);
-      if (rx >= 5.5) {
-        drawTaperedBoughHibit(surf, lb.mx, lb.my, lb.fx, lb.fy, Math.max(0.48, lb.rM * 0.65), 0.4, barkDeep, barkMid, barkLit, 0.9 * al);
-      }
+    for (let i = 0; i < sideBoughs.length; i += 1) {
+      const sb = sideBoughs[i];
+      drawTaperedBoughHibit(surf, sb.ax, sb.ay, sb.mx, sb.my, sb.rA, sb.rM, barkDeep, barkMid, barkLit, 0.94 * al);
+      drawTaperedBoughHibit(surf, sb.mx, sb.my, sb.bx, sb.by, sb.rM, sb.rB, barkDeep, barkMid, barkLit, 0.88 * al);
     }
-    renderUnifiedPixelFoliage(surf, frontTufts, crownCx, crownCy, rx, ry, pal, seed, al, detailed);
+    renderUnifiedPixelFoliage(surf, frontTufts, crownCx, crownCy, rxS, ryS, pal, seed, al, detailed);
   }
   function drawTexasScrubHibit(surf, pr, scene, theme, fadeAl = 1) {
     if (fadeAl <= 0.02) return;
@@ -79026,34 +79026,70 @@ void main() {
   }
   var renderStyleId = () => renderEra;
   var READABILITY_KEYS = Object.freeze(["depthBands", "highCam", "hiRes", "groundPinCues"]);
+  var RES_STEPS = Object.freeze([384, 512, 640, 768]);
   var _inBrowser = typeof window !== "undefined";
+  var lastHiResStep = 640;
   var readabilityCfg = {
     depthBands: _inBrowser,
     highCam: _inBrowser,
-    hiRes: _inBrowser,
+    resStep: _inBrowser ? 640 : 384,
     groundPinCues: _inBrowser
   };
+  var normalizeResStep = (v) => {
+    if (typeof v === "boolean") return v ? lastHiResStep : 384;
+    const n = Number(v);
+    if (RES_STEPS.includes(n)) return n;
+    return null;
+  };
   function getReadabilityConfig() {
-    return { ...readabilityCfg };
+    return {
+      depthBands: readabilityCfg.depthBands,
+      highCam: readabilityCfg.highCam,
+      hiRes: readabilityCfg.resStep > 384,
+      resStep: readabilityCfg.resStep,
+      groundPinCues: readabilityCfg.groundPinCues
+    };
   }
   function setReadabilityConfig(partial) {
     if (!partial || typeof partial !== "object") return getReadabilityConfig();
-    for (const k of READABILITY_KEYS) {
-      if (typeof partial[k] === "boolean") readabilityCfg[k] = partial[k];
+    if (typeof partial.depthBands === "boolean") readabilityCfg.depthBands = partial.depthBands;
+    if (typeof partial.highCam === "boolean") readabilityCfg.highCam = partial.highCam;
+    if (typeof partial.groundPinCues === "boolean") readabilityCfg.groundPinCues = partial.groundPinCues;
+    const step = partial.resStep != null ? normalizeResStep(partial.resStep) : typeof partial.hiRes === "boolean" ? normalizeResStep(partial.hiRes) : null;
+    if (step != null) {
+      readabilityCfg.resStep = step;
+      if (step > 384) lastHiResStep = step;
     }
     return getReadabilityConfig();
   }
   function setReadabilityOption(key, val) {
     if (key === "all") {
-      const next = typeof val === "boolean" ? val : !READABILITY_KEYS.every((k) => readabilityCfg[k]);
-      for (const k of READABILITY_KEYS) readabilityCfg[k] = next;
-    } else if (READABILITY_KEYS.includes(key)) {
+      const allOn = readabilityCfg.depthBands && readabilityCfg.highCam && readabilityCfg.resStep > 384 && readabilityCfg.groundPinCues;
+      const next = typeof val === "boolean" ? val : !allOn;
+      readabilityCfg.depthBands = next;
+      readabilityCfg.highCam = next;
+      readabilityCfg.groundPinCues = next;
+      readabilityCfg.resStep = next ? lastHiResStep : 384;
+    } else if (key === "hiRes" || key === "resStep") {
+      if (val !== void 0) {
+        const step = normalizeResStep(val);
+        if (step != null) {
+          readabilityCfg.resStep = step;
+          if (step > 384) lastHiResStep = step;
+        }
+      } else {
+        const idx = RES_STEPS.indexOf(readabilityCfg.resStep);
+        const nextStep = RES_STEPS[(idx + 1) % RES_STEPS.length];
+        readabilityCfg.resStep = nextStep;
+        if (nextStep > 384) lastHiResStep = nextStep;
+      }
+    } else if (key === "depthBands" || key === "highCam" || key === "groundPinCues") {
       readabilityCfg[key] = typeof val === "boolean" ? val : !readabilityCfg[key];
     }
     return getReadabilityConfig();
   }
   function readabilityCacheKey() {
-    return `${readabilityCfg.depthBands ? 1 : 0}${readabilityCfg.highCam ? 1 : 0}${readabilityCfg.hiRes ? 1 : 0}${readabilityCfg.groundPinCues ? 1 : 0}`;
+    return `${readabilityCfg.depthBands ? 1 : 0}${readabilityCfg.highCam ? 1 : 0}${readabilityCfg.resStep}${readabilityCfg.groundPinCues ? 1 : 0}`;
   }
   var GAME_ERA = "1983";
   function fitCanvas(canvas) {
@@ -79239,16 +79275,21 @@ void main() {
       }
     };
   }
-  var SCENE_ROWS = Object.freeze({ wide: 216, tall: 406, wideHi: 288, tallHi: 520, tallHorizon: 0.44 });
-  function sceneFrame({ width = 0, height = 0, hiRes = readabilityCfg.hiRes } = {}) {
+  var SCENE_ROWS = Object.freeze({ wide: 216, tall: 406, wide512: 288, tall512: 520, wide640: 360, tall640: 640, wide768: 432, tall768: 740, tallHorizon: 0.44 });
+  function sceneFrame({ width = 0, height = 0, hiRes = void 0, resStep = void 0 } = {}) {
+    const step = resStep != null ? resStep : typeof hiRes === "boolean" ? hiRes ? 640 : 384 : readabilityCfg.resStep;
+    const wideRows = step >= 768 ? SCENE_ROWS.wide768 : step >= 640 ? SCENE_ROWS.wide640 : step >= 512 ? SCENE_ROWS.wide512 : SCENE_ROWS.wide;
+    const tallRows = step >= 768 ? SCENE_ROWS.tall768 : step >= 640 ? SCENE_ROWS.tall640 : step >= 512 ? SCENE_ROWS.tall512 : SCENE_ROWS.tall;
     const aspect2 = width / height;
-    if (!(aspect2 > 0) || !Number.isFinite(aspect2)) return hiRes ? { width: 512, height: SCENE_ROWS.wideHi, horizon: 0.35 } : null;
-    const cols = (rows, lo, hi) => Math.min(hi, Math.max(lo, Math.round(rows * aspect2)));
+    if (!(aspect2 > 0) || !Number.isFinite(aspect2)) return step > 384 ? { width: step, height: wideRows, horizon: 0.35 } : null;
+    const cols = (rows, lo2, hi2) => Math.min(hi2, Math.max(lo2, Math.round(rows * aspect2)));
     if (aspect2 < 1) {
-      return hiRes ? { width: cols(SCENE_ROWS.tallHi, 192, 416), height: SCENE_ROWS.tallHi, horizon: SCENE_ROWS.tallHorizon } : { width: cols(SCENE_ROWS.tall, 150, 320), height: SCENE_ROWS.tall, horizon: SCENE_ROWS.tallHorizon };
+      const lo2 = Math.round(tallRows * 0.37), hi2 = Math.round(tallRows * 0.8);
+      return { width: cols(tallRows, lo2, hi2), height: tallRows, horizon: SCENE_ROWS.tallHorizon };
     }
-    if (!hiRes && Math.abs(aspect2 - 16 / 9) < 0.02) return null;
-    return hiRes ? { width: cols(SCENE_ROWS.wideHi, 320, 740), height: SCENE_ROWS.wideHi, horizon: 0.35 } : { width: cols(SCENE_ROWS.wide, 240, 560), height: SCENE_ROWS.wide, horizon: 0.35 };
+    if (step <= 384 && Math.abs(aspect2 - 16 / 9) < 0.02) return null;
+    const lo = Math.round(wideRows * 1.11), hi = Math.round(wideRows * 2.6);
+    return { width: cols(wideRows, lo, hi), height: wideRows, horizon: 0.35 };
   }
   function roundScene(round, nowMs, sprite, frame2 = null) {
     let inputs = sceneInputs(round, nowMs, sprite);
@@ -82547,22 +82588,23 @@ void main() {
     };
     return true;
   }
-  var READABILITY_KEY = "chain-reaction.readability.v1";
+  var READABILITY_KEY = "chain-reaction.readability.v2";
   {
     let loaded = null;
     const qStr = typeof location !== "undefined" && location.search.match(/[?&]clarity=([a-z0-9,-]+)/i)?.[1] || null;
     if (qStr != null) {
       const low = qStr.toLowerCase();
       if (low === "0" || low === "off" || low === "none") {
-        loaded = { depthBands: false, highCam: false, hiRes: false, groundPinCues: false };
+        loaded = { depthBands: false, highCam: false, resStep: 384, groundPinCues: false };
       } else if (low === "1" || low === "on" || low === "all") {
-        loaded = { depthBands: true, highCam: true, hiRes: true, groundPinCues: true };
+        loaded = { depthBands: true, highCam: true, resStep: 640, groundPinCues: true };
       } else {
         const toks = new Set(low.split(","));
+        const resStep = toks.has("768") || toks.has("768p") ? 768 : toks.has("640") || toks.has("640p") || toks.has("res") || toks.has("hires") || toks.has("3") ? 640 : toks.has("512") || toks.has("512p") ? 512 : 384;
         loaded = {
           depthBands: toks.has("bands") || toks.has("depthbands") || toks.has("1"),
           highCam: toks.has("cam") || toks.has("highcam") || toks.has("2"),
-          hiRes: toks.has("res") || toks.has("512") || toks.has("512p") || toks.has("hires") || toks.has("3"),
+          resStep,
           groundPinCues: toks.has("cues") || toks.has("groundpincues") || toks.has("4")
         };
       }
@@ -82589,11 +82631,12 @@ void main() {
       game.round.previewKey = "";
       if (showBanner) {
         const count = READABILITY_KEYS.filter((k) => cfg[k]).length;
+        const resLabel = cfg.resStep === 768 ? "768x432" : cfg.resStep === 640 ? "640x360" : cfg.resStep === 512 ? "512x288" : "384x216 (classic)";
         const labels = {
-          all: count === 4 ? "CLARITY: ALL 4 ON" : "CLARITY: CLASSIC 384p (ALL OFF)",
+          all: count === 4 ? `CLARITY: ALL 4 ON (${cfg.resStep}p)` : "CLARITY: CLASSIC 384p (ALL OFF)",
           depthBands: `1 DEPTH BANDS & FAR SHADOWS: ${cfg.depthBands ? "ON" : "OFF"}`,
           highCam: `2 HIGH TEE CAM: ${cfg.highCam ? "ON" : "OFF"}`,
-          hiRes: `3 512p HI-BIT RES: ${cfg.hiRes ? "ON (512x288)" : "OFF (384x216)"}`,
+          hiRes: `3 HI-BIT RES: ${resLabel}`,
           groundPinCues: `4 SLOPE/MOW & PIN POP: ${cfg.groundPinCues ? "ON" : "OFF"}`
         };
         game.round.banner = {
@@ -83681,6 +83724,7 @@ void main() {
         for (const btn of bar.querySelectorAll("[data-clarity]")) {
           const k = btn.dataset.clarity;
           btn.dataset.on = String(k === "all" ? rdCount === 4 : Boolean(rd[k]));
+          if (k === "hiRes") btn.textContent = `3 ${rd.resStep}p`;
         }
       }
     }
@@ -84246,7 +84290,7 @@ three/build/three.module.js:
    *)
 */
 </script>
-<script>window.__BUILD__={"lane":"main","commit":"06d1da5","subject":"Add toggleable >150 ft 2.5D pixel-art readability levers (depth bands, high tee cam, 512p Hi-Bit, slope/mow & pin pop)","branch":"main","time":"2026-12-10T04:18:12.901Z","dirty":true};</script>
+<script>window.__BUILD__={"lane":"main","commit":"c1d2cee","subject":"Unify decurrent scaffold broadleaf tree anatomy across all courses and add 384p/512p/640p/768p Hi-Bit resolution steps","branch":"main","time":"2026-12-10T04:31:26.335Z","dirty":true};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.

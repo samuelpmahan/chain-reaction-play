@@ -9,10 +9,10 @@
  },
  "main": {
   "lane": "main",
-  "commit": "06d1da5",
-  "subject": "Add toggleable >150 ft 2.5D pixel-art readability levers (depth bands, high tee cam, 512p Hi-Bit, slope/mow & pin pop)",
+  "commit": "c1d2cee",
+  "subject": "Unify decurrent scaffold broadleaf tree anatomy across all courses and add 384p/512p/640p/768p Hi-Bit resolution steps",
   "branch": "main",
-  "time": "2026-12-10T04:18:12.901Z",
+  "time": "2026-12-10T04:31:26.335Z",
   "dirty": true
  },
  "career-exp": {
