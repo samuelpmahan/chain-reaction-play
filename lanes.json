@@ -9,10 +9,10 @@
  },
  "main": {
   "lane": "main",
-  "commit": "cad1469",
-  "subject": "Ground-truth layer-by-layer registration for The REC and OSM features for Dash's Track",
+  "commit": "91106b4",
+  "subject": "Ground REC photos, lift park fairway ceilings across 4 courses, fix Worlds H17 hill occlusion",
   "branch": "main",
-  "time": "2026-12-10T07:52:49.922Z",
+  "time": "2026-12-10T08:40:24.302Z",
   "dirty": true
  },
  "career-exp": {

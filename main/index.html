@@ -16687,7 +16687,7 @@ table.worlds-card tr.you-row td {
       {
         "number": 1,
         "par": 3,
-        "lengthFt": 230.2,
+        "lengthFt": 246.3,
         "widthFt": 29.3,
         "elevationChangeFt": -5.1,
         "tee": [
@@ -16697,8 +16697,8 @@ table.worlds-card tr.you-row td {
         ],
         "pins": {
           "A": [
-            38,
-            177,
+            54,
+            175,
             556.9
           ]
         },
@@ -16709,8 +16709,8 @@ table.worlds-card tr.you-row td {
             562
           ],
           [
-            38,
-            177,
+            54,
+            175,
             556.9
           ]
         ]
@@ -17333,6 +17333,9 @@ table.worlds-card tr.you-row td {
         if (z.maxHeightFt !== void 0 && t.heightFt > z.maxHeightFt) continue;
         if (z.minHeightFt !== void 0 && t.heightFt < z.minHeightFt) continue;
         if (z.species) t.species = z.species;
+        if (z.raiseHeightFt !== void 0 && t.heightFt < z.raiseHeightFt) {
+          t.heightFt = z.raiseHeightFt;
+        }
         if (z.minBaseZFt !== void 0) {
           const cap = Math.min(z.minBaseZFt, t.heightFt * 0.82);
           if (t.canopyBaseZFt < cap) {
@@ -17628,7 +17631,25 @@ table.worlds-card tr.you-row td {
       fields: (pRaw.fields || []).map((z) => gsProjectPoly(cam, z)).filter(Boolean),
       ponds: (pRaw.ponds || []).map((z) => gsProjectPoly(cam, z)).filter(Boolean),
       hills: gsProjectGround(cam, pRaw.hills || []),
-      floorGround: (pRaw.floorGround || []).map((r) => ({ poly: gsProjectPoly(cam, r.poly), shade: r.shade, ...r.raised ? { raised: true } : {}, ...r.hibitKind ? { hibitKind: r.hibitKind } : {} })).filter((r) => r.poly)
+      floorGround: (pRaw.floorGround || []).map((r) => {
+        const poly2 = gsProjectPoly(cam, r.poly);
+        if (!poly2) return null;
+        let near2 = Infinity, far = -Infinity, sum = 0, cnt = 0;
+        for (const p of r.poly || []) {
+          const d = (p[0] - cam.eyeX) * cam.fwdX + (p[1] - cam.eyeY) * cam.fwdY;
+          if (d < near2) near2 = d;
+          if (d > far) far = d;
+          sum += d;
+          cnt += 1;
+        }
+        return {
+          poly: poly2,
+          shade: r.shade,
+          ...r.raised ? { raised: true } : {},
+          ...r.hibitKind ? { hibitKind: r.hibitKind } : {},
+          ...cnt ? { near: near2, far, depth: sum / cnt } : {}
+        };
+      }).filter(Boolean)
     };
     const tBase = cam.project(tx, ty, tz), tCage = cam.project(tx, ty, tz + 2.6), tBand = cam.project(tx, ty, tz + 4.4);
     const radiusPx = tBase ? Math.max(2, 1.18 * tBase.scale) : 4, shake = gsClamp(tRaw.chainShake ?? 0, 0, 1.5), chains = [];
@@ -20594,8 +20615,8 @@ table.worlds-card tr.you-row td {
   }
 
   // src/game/realcourse/courses/the-rec/index.mjs
-  var CHM_REG_DX_FT = -36;
-  var CHM_REG_DY_FT = 30;
+  var CHM_REG_DX_FT = -31;
+  var CHM_REG_DY_FT = 26;
   var REC_ELEVATION = unpackGrid(ELEVATION);
   var _rawCover = unpackGrid(COVER);
   var REC_COVER = { ..._rawCover, x0: _rawCover.x0 + CHM_REG_DX_FT, y0: _rawCover.y0 + CHM_REG_DY_FT };
@@ -20606,8 +20627,10 @@ table.worlds-card tr.you-row td {
     for (let i = 0; i < TREETOPS.length; i += 5) {
       const x = TREETOPS[i] + CHM_REG_DX_FT;
       const y = TREETOPS[i + 1] + CHM_REG_DY_FT;
-      if (isInsideRecPavilion(x, y) || x < recUs75CenterXAt(y) + 17) continue;
-      out.push(x, y, TREETOPS[i + 2], TREETOPS[i + 3], TREETOPS[i + 4]);
+      const rawH = TREETOPS[i + 2];
+      if (rawH < 18 || isInsideRecPavilion(x, y) || x < recUs75CenterXAt(y) + 17) continue;
+      const crownR = +Math.min(14.5, Math.max(7.5, rawH * 0.3)).toFixed(1);
+      out.push(x, y, rawH, crownR, TREETOPS[i + 4]);
     }
     return out;
   })();
@@ -20699,15 +20722,15 @@ table.worlds-card tr.you-row td {
     { id: "rec3-back-thicket-2", x: 4, y: 196, heightFt: 16, trunkRadiusFt: 0.35, canopyRadiusFt: 7.5, canopyBaseZFt: 0, species: "cedar", force: true }
   ];
   var REC8_PHOTO_STEMS = [
-    { id: "rec8-lean-oak", x: -12.5, y: 48, heightFt: 42, trunkRadiusFt: 1.15, canopyRadiusFt: 16.5, canopyBaseZFt: 10.5, species: "txoak", photoLean: 0.22, force: true },
-    { id: "rec8-mid-left-oak", x: -11, y: 112, heightFt: 44, trunkRadiusFt: 1.25, canopyRadiusFt: 15.5, canopyBaseZFt: 11, species: "txoak", force: true },
-    { id: "rec8-right-guard-1", x: 20.5, y: 78, heightFt: 42, trunkRadiusFt: 1.2, canopyRadiusFt: 13.5, canopyBaseZFt: 10, species: "txoak", force: true },
-    { id: "rec8-right-guard-2", x: 22, y: 138, heightFt: 44, trunkRadiusFt: 1.25, canopyRadiusFt: 14, canopyBaseZFt: 10.5, species: "txoak", force: true }
+    { id: "rec8-lean-oak", x: -12.5, y: 48, heightFt: 44, trunkRadiusFt: 1.15, canopyRadiusFt: 15.5, canopyBaseZFt: 14.5, species: "txoak", photoLean: 0.22, force: true },
+    { id: "rec8-mid-left-oak", x: -11, y: 112, heightFt: 46, trunkRadiusFt: 1.25, canopyRadiusFt: 14.5, canopyBaseZFt: 15, species: "txoak", force: true },
+    { id: "rec8-right-guard-1", x: 20.5, y: 78, heightFt: 44, trunkRadiusFt: 1.2, canopyRadiusFt: 13, canopyBaseZFt: 15.5, species: "txoak", force: true },
+    { id: "rec8-right-guard-2", x: 22, y: 138, heightFt: 46, trunkRadiusFt: 1.25, canopyRadiusFt: 13.5, canopyBaseZFt: 16, species: "txoak", force: true }
   ];
   var REC9_LEFT_HIGHWAY_WALL = [
-    { id: "rec9-hw-wall-1", x: -4.5, y: 38, heightFt: 44, trunkRadiusFt: 1.15, canopyRadiusFt: 11, canopyBaseZFt: 12, species: "txoak", photoLean: -0.15, force: true },
-    { id: "rec9-hw-wall-2", x: -11.5, y: 54, heightFt: 45, trunkRadiusFt: 1.25, canopyRadiusFt: 12, canopyBaseZFt: 12, species: "txoak", force: true },
-    { id: "rec9-hw-wall-3", x: -16, y: 84, heightFt: 43, trunkRadiusFt: 1.2, canopyRadiusFt: 12, canopyBaseZFt: 12, species: "txoak", force: true }
+    { id: "rec9-hw-wall-1", x: -4.5, y: 38, heightFt: 46, trunkRadiusFt: 1.1, canopyRadiusFt: 10.5, canopyBaseZFt: 17, species: "txoak", photoLean: -0.15, force: true },
+    { id: "rec9-hw-wall-2", x: -11.5, y: 54, heightFt: 47, trunkRadiusFt: 1.15, canopyRadiusFt: 11.5, canopyBaseZFt: 17, species: "txoak", force: true },
+    { id: "rec9-hw-wall-3", x: -16, y: 84, heightFt: 45, trunkRadiusFt: 1.15, canopyRadiusFt: 11.5, canopyBaseZFt: 17, species: "txoak", force: true }
   ];
   function projectPath(frame2, pts, halfFt) {
     return pts.map(([cx, cy]) => {
@@ -20725,7 +20748,7 @@ table.worlds-card tr.you-row td {
     provenance: bundle_default.provenance,
     wind: { mph: 6, fromDeg: 180 },
     noOb: true,
-    character: true,
+    character: false,
     alignTreetops: false,
     detectUtilities: false,
     proceduralLandmarks: false,
@@ -20760,16 +20783,17 @@ table.worlds-card tr.you-row td {
           { kind: "teePad" }
         ],
         // Archetype txoak handles stout trunks & bare-branch 3D skeletons natively at stand creation!
-        // Keep every concrete tee pad clear in hole space + fairway-prune lower branches.
+        // Promote mowed-fairway CHM crown-skirt bumps to realistic mature park oaks (34+ ft, 19-20 ft
+        // maintained city park ceiling verified in IMG_7163..7177) BEFORE adding photo-verified low stems.
         standAfter: h.number === 2 ? [
           { kind: "clear", polys: [[[-7.5, -7], [7.5, -7], [7.5, 15], [-7.5, 15]]] },
-          { kind: "limb", zones: [{ poly: [[-2, -15], [48, -15], [48, h.lengthFt + 40], [-2, h.lengthFt + 40]], minHeightFt: 8, minBaseZFt: 15 }] },
+          { kind: "limb", zones: [{ poly: [[-2, -15], [48, -15], [48, h.lengthFt + 40], [-2, h.lengthFt + 40]], minHeightFt: 10, raiseHeightFt: 36, minBaseZFt: 20 }] },
           { kind: "stems", stems: REC2_LEFT_CRAP }
         ] : [
           { kind: "clear", polys: [[[-7.5, -7], [7.5, -7], [7.5, 15], [-7.5, 15]]] },
           ...h.number === 6 ? [{ kind: "clear", polys: [[[-14, 12], [14, 12], [14, 42], [-14, 42]]] }] : [],
           ...h.number === 8 ? [{ kind: "clear", polys: [[[-12, 22], [6, 22], [6, 40], [-12, 40]]] }] : [],
-          { kind: "limb", zones: [{ poly: [[-45, -15], [45, -15], [45, h.lengthFt + 40], [-45, h.lengthFt + 40]], minHeightFt: 8, minBaseZFt: h.number === 3 ? 11.5 : 15 }] },
+          { kind: "limb", zones: [{ poly: [[-45, -15], [45, -15], [45, h.lengthFt + 40], [-45, h.lengthFt + 40]], minHeightFt: 10, raiseHeightFt: 34, minBaseZFt: h.number === 3 ? 17 : 19 }] },
           ...h.number === 3 ? [{ kind: "stems", stems: REC3_PHOTO_STEMS }] : [],
           ...h.number === 5 ? [{ kind: "stems", stems: REC5_LEFT_BRUSH }] : [],
           ...h.number === 8 ? [{ kind: "stems", stems: REC8_PHOTO_STEMS }] : [],
@@ -21496,13 +21520,12 @@ table.worlds-card tr.you-row td {
   var DASH_CANOPY = { ..._rawCanopy2, x0: _rawCanopy2.x0 + CHM_REG_DX_FT2, y0: _rawCanopy2.y0 + CHM_REG_DY_FT2 };
   var DASH_CANOPY_GRID = grid(DASH_CANOPY);
   var DASH_TREETOPS = (() => {
-    const out = new Array(TREETOPS2.length);
+    const out = [];
     for (let i = 0; i < TREETOPS2.length; i += 5) {
-      out[i] = TREETOPS2[i] + CHM_REG_DX_FT2;
-      out[i + 1] = TREETOPS2[i + 1] + CHM_REG_DY_FT2;
-      out[i + 2] = TREETOPS2[i + 2];
-      out[i + 3] = TREETOPS2[i + 3];
-      out[i + 4] = TREETOPS2[i + 4];
+      const rawH = TREETOPS2[i + 2];
+      if (rawH < 10) continue;
+      const crownR = +Math.min(14, Math.max(6.5, rawH * 0.32)).toFixed(1);
+      out.push(TREETOPS2[i] + CHM_REG_DX_FT2, TREETOPS2[i + 1] + CHM_REG_DY_FT2, rawH, crownR, TREETOPS2[i + 4]);
     }
     return out;
   })();
@@ -21594,9 +21617,13 @@ table.worlds-card tr.you-row td {
         // keep every concrete tee pad clear in hole space, and preserve H1/H3 photo-verified stems.
         standAfter: [
           { kind: "clear", polys: [[[-7.5, -7], [7.5, -7], [7.5, 15], [-7.5, 15]]] },
-          ...h.number === 1 ? [{ kind: "stems", stems: DASH1_PHOTO_STEMS }] : [],
+          ...h.number === 1 ? [
+            // Limb up CHM stems inside the uphill dirt chute BEFORE adding inside-corner photo blockers
+            { kind: "limb", zones: [{ poly: [[-34, 10], [4, 10], [-4, 185], [-42, 185]], minHeightFt: 10, raiseHeightFt: 28, minBaseZFt: 16 }] },
+            { kind: "stems", stems: DASH1_PHOTO_STEMS }
+          ] : [],
           ...h.number === 3 ? [{ kind: "stems", stems: DASH3_PHOTO_STEMS }] : [],
-          ...h.number !== 1 && h.number !== 3 ? [{ kind: "limb", zones: [{ poly: [[-45, -15], [45, -15], [45, h.lengthFt + 40], [-45, h.lengthFt + 40]], minHeightFt: 8, minBaseZFt: 15 }] }] : []
+          ...h.number !== 1 && h.number !== 3 ? [{ kind: "limb", zones: [{ poly: [[-45, -15], [45, -15], [45, h.lengthFt + 40], [-45, h.lengthFt + 40]], minHeightFt: 10, raiseHeightFt: 28, minBaseZFt: 16 }] }] : []
         ]
       };
     })
@@ -22359,6 +22386,14 @@ table.worlds-card tr.you-row td {
   var LL_ELEVATION = unpackGrid(ELEVATION3);
   var LL_COVER = unpackGrid(COVER3);
   var LL_CANOPY = unpackGrid(CANOPY3);
+  var LL_TREETOPS = (() => {
+    const out = [];
+    for (let i = 0; i < TREETOPS3.length; i += 5) {
+      if (TREETOPS3[i + 2] < 10) continue;
+      out.push(TREETOPS3[i], TREETOPS3[i + 1], TREETOPS3[i + 2], TREETOPS3[i + 3], TREETOPS3[i + 4]);
+    }
+    return out;
+  })();
   var LL_WOODS = Object.freeze({
     id: "ll-woods",
     name: "L.L. Woods Park (Lewisville, TX)",
@@ -22379,7 +22414,7 @@ table.worlds-card tr.you-row td {
     elevation: LL_ELEVATION,
     cover: LL_COVER,
     canopy: LL_CANOPY,
-    treetops: TREETOPS3,
+    treetops: LL_TREETOPS,
     holes: bundle_default3.holes.map((h) => {
       const tee = h.tee.slice(0, 2);
       const pinA = h.pins.A.slice(0, 2);
@@ -22405,8 +22440,9 @@ table.worlds-card tr.you-row td {
         standAfter: [
           // Guarantee concrete tee pad & immediate throwing stance are clear in hole space
           { kind: "clear", polys: [[[-7, -7], [7, -7], [7, 14], [-7, 14]]] },
-          // Light park maintenance pruning of lowest branches along mowed fairways (keep real low guardians!)
-          { kind: "limb", zones: [{ poly: [[-45, -15], [45, -15], [45, h.lengthFt + 40], [-45, h.lengthFt + 40]], minHeightFt: 11, minBaseZFt: 10.5 }] }
+          // Maintained Lewisville city park pruning along mowed fairways: promote short CHM
+          // crown-skirt bumps to mature park elms (30+ ft) with 16.5 ft overhead flight clearance.
+          { kind: "limb", zones: [{ poly: [[-45, -15], [45, -15], [45, h.lengthFt + 40], [-45, h.lengthFt + 40]], minHeightFt: 6, raiseHeightFt: 30, minBaseZFt: 16.5 }] }
         ]
       };
     })
@@ -22834,6 +22870,9 @@ table.worlds-card tr.you-row td {
     for (const cand of holeTreeCandidates) {
       const existing = merged.find((m) => Math.hypot(m.x - cand.cx, m.y - cand.cy) <= 2);
       if (existing) {
+        if (Number.isFinite(cand.heightFt) && cand.heightFt > existing.heightFt) {
+          existing.heightFt = cand.heightFt;
+        }
         if (Number.isFinite(cand.canopyBaseZFt) && cand.canopyBaseZFt > existing.canopyBaseZFt) {
           existing.canopyBaseZFt = cand.canopyBaseZFt;
         }
@@ -23082,7 +23121,12 @@ table.worlds-card tr.you-row td {
     const merged = [];
     for (const c of holeTreeCandidates) {
       if (!c.force && inDashClearLane(c.x, c.y, parkHoles, holeFrames)) continue;
-      if (merged.some((m) => Math.hypot(m.x - c.x, m.y - c.y) <= 3.5)) continue;
+      const existing = merged.find((m) => Math.hypot(m.x - c.x, m.y - c.y) <= 3.5);
+      if (existing) {
+        if (Number.isFinite(c.heightFt) && c.heightFt > (existing.heightFt ?? 0)) existing.heightFt = c.heightFt;
+        if (Number.isFinite(c.canopyBaseZFt) && c.canopyBaseZFt > (existing.canopyBaseZFt ?? 0)) existing.canopyBaseZFt = c.canopyBaseZFt;
+        continue;
+      }
       const inst = makeInstance({ ...c, heightAt: heightAt3 });
       if (inst) merged.push(inst);
     }
@@ -23265,7 +23309,12 @@ table.worlds-card tr.you-row td {
     const merged = [];
     for (const c of holeTreeCandidates) {
       if (inLlClearZone(c.x, c.y)) continue;
-      if (merged.some((m) => Math.hypot(m.x - c.x, m.y - c.y) <= 3.5)) continue;
+      const existing = merged.find((m) => Math.hypot(m.x - c.x, m.y - c.y) <= 3.5);
+      if (existing) {
+        if (Number.isFinite(c.heightFt) && c.heightFt > (existing.heightFt ?? 0)) existing.heightFt = c.heightFt;
+        if (Number.isFinite(c.canopyBaseZFt) && c.canopyBaseZFt > (existing.canopyBaseZFt ?? 0)) existing.canopyBaseZFt = c.canopyBaseZFt;
+        continue;
+      }
       const inst = makeInstance({ ...c, heightAt: heightAt3 });
       if (inst) merged.push(inst);
     }
@@ -23309,6 +23358,7 @@ table.worlds-card tr.you-row td {
         const ch = canGrid.sample(x, y) || 0;
         if (ch < 5 || ch >= 11.5) continue;
         if (!parkHoles.some((ph) => distToSegment2D(x, y, ph.tee.x, ph.tee.y, ph.pin.x, ph.pin.y) <= 135)) continue;
+        if (parkHoles.some((ph) => distToSegment2D(x, y, ph.tee.x, ph.tee.y, ph.pin.x, ph.pin.y) <= 28)) continue;
         appendParkTree(`llw-low-${lowIdx++}`, x, y, ch, Math.max(4, ch * 0.46), 0.3, "txscrub", null, 11);
       }
     }
@@ -24924,6 +24974,9 @@ table.worlds-card tr.you-row td {
       { kind: "poly", id: "h1-right-bramble-3", poly: [[34, 208], [62, 202], [60, 268], [34, 266]] }
     ],
     standAfter: [
+      // Limb up mid-meadow CHM conifer skirts (y=55..175) so the right-swing route clears 17 ft
+      // cleanly before adding the verified low ditch umbrella & left tee conifer anchors below.
+      { kind: "limb", zones: [{ poly: [[-22, 55], [26, 55], [26, 175], [-22, 175]], minHeightFt: 12, raiseHeightFt: 32, minBaseZFt: 17 }] },
       {
         kind: "stems",
         stems: [
@@ -25194,6 +25247,10 @@ table.worlds-card tr.you-row td {
     // Hole 1: Sam's verified worked example (immediate tee tunnel, enormous low ditch tree left of
     // pin, right-side blackberry bramble strip, open park meadow without bowling-lane stripe).
     1: HOLE1_OVERRIDE,
+    // Club-maintained PNW flight hallways on holes where low 9–14 ft mid-fairway conifer skirts
+    // choked real aerial lines (keeping every aligned LiDAR trunk standing in place).
+    8: { standAfter: [{ kind: "limb", zones: [{ poly: [[-24, 25], [24, 25], [24, 345], [-24, 345]], minHeightFt: 12, raiseHeightFt: 32, minBaseZFt: 17.5 }] }] },
+    13: { standAfter: [{ kind: "limb", zones: [{ poly: [[-24, 25], [24, 25], [24, 395], [-24, 395]], minHeightFt: 12, raiseHeightFt: 32, minBaseZFt: 17.5 }] }] },
     // Hole 17: CHM=0 under conifer shadow exposed the real two-stage Par 4 routing (LZ1 -> left
     // shelf -> LZ2 -> green) hidden beneath ChainSpot's 2-point straight chord.
     17: {
@@ -25204,6 +25261,10 @@ table.worlds-card tr.you-row td {
     },
     // Hole 19 ("Three Gaps"): aligned LiDAR trunks + club-limbed hallways (hole19.mjs).
     19: HOLE19_OVERRIDE,
+    20: { standAfter: [{ kind: "limb", zones: [{ poly: [[-24, 35], [24, 35], [24, 460], [-24, 460]], minHeightFt: 12, raiseHeightFt: 34, minBaseZFt: 17.5 }] }] },
+    22: { standAfter: [{ kind: "limb", zones: [{ poly: [[-24, 35], [24, 35], [24, 430], [-24, 430]], minHeightFt: 12, raiseHeightFt: 34, minBaseZFt: 17.5 }] }] },
+    23: { standAfter: [{ kind: "limb", zones: [{ poly: [[-24, 35], [24, 35], [24, 450], [-24, 450]], minHeightFt: 12, raiseHeightFt: 34, minBaseZFt: 17.5 }] }] },
+    24: { standAfter: [{ kind: "limb", zones: [{ poly: [[-24, 35], [24, 35], [24, 380], [-24, 380]], minHeightFt: 12, raiseHeightFt: 34, minBaseZFt: 17.5 }] }] },
     // Hole 25: laurel archway + deeper -10.3 ft downhill pin + club-limbed G1/G2 hallways (hole25.mjs).
     25: HOLE25_OVERRIDE
   };
@@ -33680,9 +33741,14 @@ table.worlds-card tr.you-row td {
       }
       if (x1 - x0 < 28 && y1 - y0 < 16) return;
     }
-    let ySum = 0;
-    for (let i = 0; i < poly2.length; i += 1) ySum += poly2[i][1];
-    const estDepth = cam.eyeZ * cam.focal / Math.max(2, ySum / poly2.length - hy + 0.5);
+    let estDepth;
+    if (Number.isFinite(ring3.depth) && ring3.depth > 0) {
+      estDepth = ring3.depth;
+    } else {
+      let ySum = 0;
+      for (let i = 0; i < poly2.length; i += 1) ySum += poly2[i][1];
+      estDepth = cam.eyeZ * cam.focal / Math.max(2, ySum / poly2.length - hy + 0.5);
+    }
     const fog = makeFogger(estDepth * 0.85, theme);
     if (ring3.hibitKind === "tx-concrete") {
       surf.poly(poly2, fog("#ded9cd"), 0.98);
@@ -33953,27 +34019,44 @@ table.worlds-card tr.you-row td {
     }
     if (!pnw) drawHills();
     for (const pond of patches.ponds || []) drawWaterHibit(surf, pond, scene, theme);
-    for (const ring3 of solidGround) {
-      let col;
-      if (ring3.organic) {
-        col = organicTerrainColor(ring3.organic, ring3.lit, ring3.mix, ring3.far ?? null, theme);
-      } else if (pnw && (ring3.shade === 11 || ring3.shade === 12)) {
-        const base = scene.texasPark ? ring3.shade === 12 ? "#7b9947" : "#6e8f40" : ring3.shade === 12 ? "#5d9b42" : "#53903b";
-        const f = ring3.far != null ? fogAmount(ring3.far, theme) * 0.85 : 0;
-        col = f > 0.02 ? mixHex2(base, theme.fog, f) : base;
-      } else if (scene.texasPark && (ring3.shade === 16 || ring3.shade === 17 || ring3.shade === 18)) {
-        const base = ring3.shade === 18 ? "#769544" : ring3.shade === 17 ? "#6c8c3e" : "#64843a";
-        const f = ring3.far != null ? fogAmount(ring3.far, theme) * 0.85 : 0;
-        col = f > 0.02 ? mixHex2(base, theme.fog, f) : base;
-      } else {
-        col = shadeColor(ring3.shade, ring3.far ?? null, theme);
-      }
-      surf.poly(ring3.poly, col, 1);
-    }
     if (solidGround.length) {
-      for (const ring3 of patches.floorGround || []) {
-        if (!ring3.raised) continue;
-        drawPnwFloorRing(surf, ring3, cam, hy, theme, target?.depth ?? null);
+      const drawSolidFace = (ring3) => {
+        let col;
+        if (ring3.organic) {
+          col = organicTerrainColor(ring3.organic, ring3.lit, ring3.mix, ring3.far ?? null, theme);
+        } else if (pnw && (ring3.shade === 11 || ring3.shade === 12)) {
+          const base = scene.texasPark ? ring3.shade === 12 ? "#7b9947" : "#6e8f40" : ring3.shade === 12 ? "#5d9b42" : "#53903b";
+          const f = ring3.far != null ? fogAmount(ring3.far, theme) * 0.85 : 0;
+          col = f > 0.02 ? mixHex2(base, theme.fog, f) : base;
+        } else if (scene.texasPark && (ring3.shade === 16 || ring3.shade === 17 || ring3.shade === 18)) {
+          const base = ring3.shade === 18 ? "#769544" : ring3.shade === 17 ? "#6c8c3e" : "#64843a";
+          const f = ring3.far != null ? fogAmount(ring3.far, theme) * 0.85 : 0;
+          col = f > 0.02 ? mixHex2(base, theme.fog, f) : base;
+        } else {
+          col = shadeColor(ring3.shade, ring3.far ?? null, theme);
+        }
+        surf.poly(ring3.poly, col, 1);
+      };
+      const raisedRings = (patches.floorGround || []).filter((r) => r.raised);
+      if (!raisedRings.length) {
+        for (const ring3 of solidGround) drawSolidFace(ring3);
+      } else {
+        const merged = [];
+        for (let i = 0; i < solidGround.length; i += 1) {
+          const ring3 = solidGround[i];
+          merged.push({ isFloor: false, ring: ring3, sortFar: Number.isFinite(ring3.far) ? ring3.far : 0, ord: i });
+        }
+        for (let i = 0; i < raisedRings.length; i += 1) {
+          const ring3 = raisedRings[i];
+          const sortFar = ring3.hibitKind ? Number.isFinite(ring3.near) ? ring3.near - 2 : Number.isFinite(ring3.depth) ? ring3.depth - 14 : -1e9 : Number.isFinite(ring3.depth) ? ring3.depth : -1e9;
+          merged.push({ isFloor: true, ring: ring3, sortFar, ord: solidGround.length + i });
+        }
+        merged.sort((a, b) => b.sortFar - a.sortFar || a.ord - b.ord);
+        for (let i = 0; i < merged.length; i += 1) {
+          const item = merged[i];
+          if (item.isFloor) drawPnwFloorRing(surf, item.ring, cam, hy, theme, target?.depth ?? null);
+          else drawSolidFace(item.ring);
+        }
       }
     }
     if (patches.dropZone) {
@@ -46121,7 +46204,7 @@ table.worlds-card tr.you-row td {
   sendPlayLog(getGame());
 })();
 </script>
-<script>window.__BUILD__={"lane":"main","commit":"cad1469","subject":"Ground-truth layer-by-layer registration for The REC and OSM features for Dash's Track","branch":"main","time":"2026-12-10T07:52:49.922Z","dirty":true};</script>
+<script>window.__BUILD__={"lane":"main","commit":"91106b4","subject":"Ground REC photos, lift park fairway ceilings across 4 courses, fix Worlds H17 hill occlusion","branch":"main","time":"2026-12-10T08:40:24.302Z","dirty":true};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.
