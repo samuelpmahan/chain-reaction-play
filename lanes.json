@@ -9,10 +9,10 @@
  },
  "main": {
   "lane": "main",
-  "commit": "3daa16a",
-  "subject": "Refactor to 4-layer SRP micro-engine: 100% 2.5D Hi-Bit, Hold-and-Release, Midwest/3D purge",
+  "commit": "1849257",
+  "subject": "Original Hi-Bit pixel HUD, diegetic golfer reach-back, and distance/skill-scaled putt fill",
   "branch": "main",
-  "time": "2026-12-10T06:14:06.912Z",
+  "time": "2026-12-10T06:32:17.025Z",
   "dirty": true
  },
  "career-exp": {

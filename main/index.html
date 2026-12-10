@@ -895,67 +895,104 @@ html[data-layout=wide] {
 #screen.phone #plan-lands .arc-line {
   display: none;
 }
-#screen.phone #hud:has(#disc-tilt-dock:not([hidden])) #shape-pad {
-  display: none;
-}
 #screen.phone[data-pull=on] #aim-view-ctl {
   display: none;
 }
 #screen.phone[data-pull=on] #shot-corner {
   right: var(--R);
   bottom: var(--B);
-  gap: 6px;
   z-index: 9;
+  display: grid;
+  grid-template-columns: 148px 46px;
+  gap: 5px;
+  padding: 5px;
+  max-width: 214px;
+}
+#screen.phone[data-pull=on] #shot-corner:has(#corner-tilt[hidden]) {
+  grid-template-columns: 120px;
+  max-width: 134px;
 }
 #screen.phone[data-pull=on] #corner-tilt {
-  width: 184px;
-  padding: 5px 7px 4px;
+  width: auto;
+  grid-column: 1;
+  padding: 4px;
+}
+#screen.phone[data-pull=on] .ct-viewport {
+  height: 34px;
 }
 #screen.phone[data-pull=on] .ct-step {
-  min-width: 30px;
-  min-height: 30px;
-  height: 30px;
+  min-width: 0;
+  min-height: 26px;
+  height: 26px;
 }
 #screen.phone[data-pull=on] #corner-height {
-  width: 58px;
-  height: 88px;
+  width: auto;
+  grid-column: 2;
+  padding: 3px;
+  grid-template-rows: 26px 1fr 26px;
 }
 #screen.phone[data-pull=on] .ch-btn {
   min-width: 0;
   min-height: 26px;
 }
 #screen.phone[data-pull=on] #hold-btn {
-  width: 88px;
-  height: 88px;
-  min-width: 88px;
-  min-height: 88px;
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  height: 50px;
+  min-height: 50px;
+  flex-direction: row;
+  gap: 8px;
+  padding: 0 10px;
 }
 #screen.phone[data-pull=on] #hold-bar {
-  left: var(--L);
   right: var(--R);
-  bottom: calc(var(--B) + 174px);
+  left: auto;
+  bottom: calc(var(--B) + 158px);
   transform: none;
   width: auto;
 }
+#screen.phone[data-pull=on] #hold-track {
+  height: 136px;
+}
 #screen.phone[data-pull=on] #plan-lands {
   left: var(--L);
-  right: calc(var(--R) + 196px);
+  right: calc(var(--R) + 218px);
   bottom: var(--B);
+  overflow: hidden;
+}
+#screen.phone[data-pull=on] #plan-lands .v {
+  flex: 1 1 100%;
+  min-width: 0;
+  white-space: normal;
+  line-height: 1.25;
 }
 #screen.phone[data-pull=on] #disc-btn {
   left: var(--L);
   right: auto;
-  bottom: calc(var(--B) + 76px);
-  max-width: 158px;
+  bottom: calc(var(--B) + 92px);
+  max-width: 156px;
 }
 #screen.phone[data-pull=on] #bag-chips {
   left: var(--L);
   right: auto;
-  bottom: calc(var(--B) + 126px);
+  bottom: calc(var(--B) + 142px);
+}
+#screen.phone[data-pull=on] .disc-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 7px 6px;
+}
+#screen.phone[data-pull=on] .disc-chip .rim {
+  display: block;
+  height: 5px;
+  margin: 0 -7px 3px;
+  background: var(--disc, var(--gold));
 }
 #screen.phone[data-pull=on] #putt-readout {
   left: var(--L);
-  right: calc(var(--R) + 104px);
+  right: calc(var(--R) + 142px);
   bottom: var(--B);
   padding: 5px 9px;
   display: flex;
@@ -965,28 +1002,39 @@ html[data-layout=wide] {
 }
 #screen.phone[data-pull=on] #putt-mode-ctl {
   right: var(--R);
-  bottom: calc(var(--B) + 102px);
+  bottom: calc(var(--B) + 74px);
 }
 #screen.phone[data-pull=on] #putt-step-ctl {
   right: var(--R);
-  bottom: calc(var(--B) + 154px);
+  bottom: calc(var(--B) + 126px);
+}
+#screen[data-layout=wide][data-pull=on] #shot-corner {
+  display: flex;
+  flex-direction: row;
+  max-width: none;
+}
+#screen[data-layout=wide][data-pull=on] #hold-btn {
+  width: 88px;
+  height: auto;
+  min-height: 80px;
+  flex-direction: column;
+  gap: 3px;
 }
 #screen[data-layout=wide][data-pull=on] #hold-bar {
-  left: 50%;
-  right: auto;
-  width: min(380px, 60%);
-  transform: translateX(-50%);
-  bottom: 26%;
+  right: var(--R);
+  left: auto;
+  bottom: calc(var(--B) + 104px);
+  transform: none;
 }
 #screen[data-layout=wide][data-pull=on] #plan-lands {
   left: var(--L);
-  right: calc(var(--R) + 210px);
+  right: calc(var(--R) + 312px);
   bottom: var(--B);
 }
 #screen[data-layout=wide][data-pull=on] #disc-btn {
   left: var(--L);
   right: auto;
-  bottom: calc(var(--B) + 38px);
+  bottom: calc(var(--B) + 46px);
 }
 #screen.phone #disc-btn {
   right: var(--R);
@@ -2289,37 +2337,85 @@ button:disabled {
   bottom: var(--gap);
   transform: none;
   width: auto;
-  max-width: min(610px, 53vw);
+  max-width: min(600px, 52vw);
   display: flex;
   flex-direction: column;
   gap: 5px;
-  padding: 6px 8px;
-  background: rgba(13, 19, 34, 0.86);
-  border-color: rgba(246, 239, 217, 0.42);
-  border-radius: 8px;
-}
-#screen[data-pull=on]:not(.phone) #plan-controls {
-  order: 1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px;
-  width: auto;
+  padding: 5px 7px 6px;
+  background: var(--panel);
+  border: calc(var(--px) * 0.6) solid var(--edge);
+  border-radius: 0;
+  box-shadow: 0 3px 0 #050810;
+  overflow: visible;
 }
 #screen[data-pull=on]:not(.phone) #bag-chips {
-  order: 2;
+  order: 1;
   display: flex;
   gap: 4px;
   flex-wrap: nowrap;
   width: auto;
-  overflow-x: auto;
+  padding-top: 6px;
+  margin-top: -4px;
+  overflow: visible;
 }
 #screen[data-pull=on]:not(.phone) .disc-chip {
   flex: 1 1 0;
-  min-width: 70px;
-  max-width: 118px;
-  padding: 4px 6px;
-  border-radius: 6px;
+  min-width: 68px;
+  max-width: 112px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 5px 5px;
+  border-radius: 0;
+  overflow: hidden;
+  background: #10172b;
+  border: 2px solid #2b385a;
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.45);
+  transition: transform 80ms steps(2), border-color 80ms linear;
+}
+#screen[data-pull=on]:not(.phone) .disc-chip .nm {
+  font-size: 10px;
+  line-height: 1.2;
+  width: 100%;
+}
+#screen[data-pull=on]:not(.phone) .disc-chip .nums {
+  font-size: 9.5px;
+  line-height: 1.15;
+  width: 100%;
+  letter-spacing: -0.02em;
+}
+#screen[data-pull=on]:not(.phone) .disc-chip .rim {
+  display: block;
+  height: 5px;
+  margin: 0 -5px 3px;
+  background: var(--disc, var(--gold));
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+#screen[data-pull=on]:not(.phone) .disc-chip .nm b {
+  color: var(--sky);
+  font-weight: 800;
+  margin-right: 2px;
+}
+#screen[data-pull=on]:not(.phone) .disc-chip:hover {
+  border-color: var(--ink);
+  transform: translateY(-2px);
+}
+#screen[data-pull=on]:not(.phone) .disc-chip.on {
+  transform: translateY(-5px);
+  border-color: var(--gold);
+  background: #232d4b;
+  box-shadow: 0 4px 0 #050810;
+}
+#screen[data-pull=on]:not(.phone) .disc-chip.on .nm b {
+  color: var(--gold);
+}
+#screen[data-pull=on]:not(.phone) #plan-controls {
+  order: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  width: auto;
 }
 #screen[data-pull=on]:not(.phone) #plan-readout {
   order: 3;
@@ -2333,54 +2429,64 @@ button:disabled {
   transform: none;
   width: auto;
   min-width: 0;
-  max-width: min(440px, 46vw);
+  max-width: min(680px, 66vw);
   padding: 7px 10px;
   gap: 8px;
-  border-radius: 8px;
-  background: rgba(13, 19, 34, 0.86);
-  border-color: rgba(246, 239, 217, 0.42);
+  border-radius: 0;
+  background: var(--panel);
+  border: calc(var(--px) * 0.6) solid var(--edge);
+  box-shadow: 0 3px 0 #050810;
+}
+#screen[data-pull=on]:not(.phone) #putt-readout {
+  white-space: normal;
+  min-width: 0;
+  line-height: 1.3;
 }
 .seg-ctl {
   padding: 2px;
   gap: 2px;
-  border-radius: 6px;
-  background: rgba(11, 16, 32, 0.82);
-  border: 1px solid rgba(246, 239, 217, 0.25);
+  border-radius: 0;
+  background: #0c1222;
+  border: 1.5px solid #35456c;
 }
 .seg-btn {
   background: transparent !important;
-  border: 0 !important;
+  border: 1px solid transparent !important;
   min-width: 0 !important;
-  height: 24px !important;
-  padding: 0 8px !important;
-  border-radius: 4px;
+  height: 22px !important;
+  padding: 0 7px !important;
+  border-radius: 0;
   font-family: var(--mono);
-  font-size: max(10px, calc(var(--px) * 2.5));
-  font-weight: 700;
+  font-size: max(10px, calc(var(--px) * 2.4));
+  font-weight: 800;
   color: var(--ink-dim);
   white-space: nowrap;
 }
 .seg-btn.on {
-  background: var(--ink) !important;
-  color: #111728 !important;
+  background: var(--gold) !important;
+  color: #12100a !important;
+  border-color: #fff3c4 !important;
 }
 .seg-btn:hover:not(.on) {
   color: var(--ink);
+  border-color: var(--ink-dim) !important;
 }
 #hold-bar {
   position: absolute;
-  left: 50%;
-  bottom: 23%;
-  transform: translateX(-50%);
-  width: min(430px, 84%);
+  right: var(--gap);
+  bottom: calc(var(--gap) + 114px);
+  left: auto;
+  transform: none;
+  width: auto;
   z-index: 12;
-  display: grid;
-  gap: 7px;
-  padding: 10px 14px 9px;
-  background: rgba(11, 18, 34, 0.90);
-  border: 2px solid rgba(246, 239, 217, 0.65);
-  border-radius: 10px;
-  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.65);
+  display: flex;
+  align-items: stretch;
+  gap: 9px;
+  padding: 8px 9px;
+  background: rgba(11, 16, 30, 0.94);
+  border: 2px solid var(--edge);
+  border-radius: 0;
+  box-shadow: 0 4px 0 #050810;
   pointer-events: auto;
 }
 #hold-bar[hidden] {
@@ -2388,7 +2494,7 @@ button:disabled {
 }
 #hold-bar[data-state=pace] {
   border-color: var(--green);
-  box-shadow: 0 8px 26px rgba(34, 197, 94, 0.35);
+  box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.25), 0 4px 0 #050810;
 }
 #hold-bar[data-state=warn] {
   border-color: #ff9f43;
@@ -2396,16 +2502,21 @@ button:disabled {
 #hold-bar[data-state=cancel] {
   border-color: var(--red);
 }
-.hold-bar-head {
+.hold-readout-col {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+  min-width: 84px;
+  gap: 6px;
+  text-align: right;
 }
 #hold-bar-val {
   font-family: var(--pixel);
-  font-size: max(16px, calc(var(--px) * 5.2));
-  color: #fff;
+  font-size: max(15px, calc(var(--px) * 4.6));
+  color: var(--gold);
   font-variant-numeric: tabular-nums;
+  line-height: 1.15;
 }
 #hold-bar[data-state=pace] #hold-bar-val {
   color: var(--green);
@@ -2417,16 +2528,13 @@ button:disabled {
   color: var(--red);
 }
 #hold-bar-sub {
-  flex: 1;
-  text-align: right;
   font-family: var(--mono);
-  font-size: max(11px, calc(var(--px) * 2.8));
-  font-weight: 700;
-  color: var(--ink-dim);
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink);
   letter-spacing: 0.03em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  max-width: 112px;
+  line-height: 1.25;
 }
 #hold-bar[data-state=pace] #hold-bar-sub {
   color: var(--green);
@@ -2438,114 +2546,137 @@ button:disabled {
   color: #ffa493;
 }
 #hold-bar-cancel {
-  flex: none;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-size: 15px;
+  padding: 3px 6px;
+  font-size: 9px;
+  font-family: var(--mono);
+  font-weight: 800;
+  border-radius: 0;
+}
+#hold-meter-col {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+}
+#hold-scale {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 800;
+  color: var(--ink-dim);
   line-height: 1;
+  padding: 1px 0;
 }
 #hold-track {
   position: relative;
-  height: 18px;
-  border-radius: 9px;
-  background: rgba(6, 10, 20, 0.92);
-  border: 1.5px solid rgba(246, 239, 217, 0.35);
+  width: 22px;
+  height: 158px;
+  border-radius: 0;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent 0,
+      transparent calc(20% - 1px),
+      rgba(246, 239, 217, 0.14) calc(20% - 1px),
+      rgba(246, 239, 217, 0.14) 20%),
+    #060a14;
+  border: 2px solid rgba(246, 239, 217, 0.55);
   overflow: hidden;
 }
 #hold-overreach {
   position: absolute;
-  top: 0;
-  bottom: 0;
+  left: 0;
   right: 0;
+  top: 0;
   pointer-events: none;
   z-index: 1;
   background:
     repeating-linear-gradient(
       135deg,
-      rgba(255, 159, 67, 0.35) 0 6px,
-      rgba(255, 107, 107, 0.18) 6px 12px);
-  border-left: 2px dashed rgba(255, 159, 67, 0.85);
+      rgba(255, 159, 67, 0.42) 0 5px,
+      rgba(255, 107, 107, 0.22) 5px 10px);
+  border-bottom: 2px dashed rgba(255, 159, 67, 0.9);
 }
 #hold-cap-mask {
   position: absolute;
-  top: 0;
-  bottom: 0;
+  left: 0;
   right: 0;
+  top: 0;
   pointer-events: none;
   z-index: 1;
   background:
     repeating-linear-gradient(
       135deg,
-      rgba(148, 163, 184, 0.25) 0 5px,
-      rgba(15, 23, 42, 0.72) 5px 10px);
-  border-left: 2px solid var(--red);
+      rgba(148, 163, 184, 0.28) 0 4px,
+      rgba(15, 23, 42, 0.78) 4px 8px);
+  border-bottom: 2px solid var(--red);
 }
 #hold-putt-band {
   position: absolute;
-  top: 0;
-  bottom: 0;
+  left: 0;
+  right: 0;
   pointer-events: none;
   z-index: 1;
-  background: rgba(123, 216, 143, 0.36);
-  border-left: 2px solid var(--green);
-  border-right: 2px solid var(--green);
+  background: rgba(74, 222, 128, 0.36);
+  border-top: 2px solid var(--green);
+  border-bottom: 2px solid var(--green);
 }
 #hold-fill {
   position: absolute;
   left: 0;
-  top: 0;
+  right: 0;
   bottom: 0;
-  width: 0%;
+  height: 0%;
   z-index: 2;
   pointer-events: none;
   background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.22) 0 2px,
+      transparent 2px 6px),
     linear-gradient(
-      90deg,
+      0deg,
       var(--sky),
       var(--gold));
-  border-radius: 7px 0 0 7px;
+  border-top: 2px solid #fff;
 }
 #hold-bar[data-state=pace] #hold-fill {
   background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.18) 0 2px,
+      transparent 2px 6px),
     linear-gradient(
-      90deg,
-      #4ade80,
-      #22c55e);
+      0deg,
+      #22c55e,
+      #86efac);
 }
 #hold-bar[data-state=warn] #hold-fill {
   background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.18) 0 2px,
+      transparent 2px 6px),
     linear-gradient(
-      90deg,
+      0deg,
       var(--gold),
-      #ff9f43);
+      #ff8a3d);
 }
 #hold-bar[data-state=cancel] #hold-fill {
-  background: rgba(255, 107, 107, 0.65);
+  background: rgba(255, 107, 107, 0.7);
 }
 #hold-tick {
   position: absolute;
-  top: -1px;
-  bottom: -1px;
-  width: 4px;
-  margin-left: -2px;
+  left: -1px;
+  right: -1px;
+  height: 3px;
+  margin-bottom: -1.5px;
   z-index: 3;
   pointer-events: none;
   background: #ffffff;
-  border-radius: 2px;
-  box-shadow: 0 0 6px rgba(0, 0, 0, 0.9), 0 0 4px #fff;
-}
-#hold-scale {
-  display: flex;
-  justify-content: space-between;
-  font-family: var(--mono);
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--ink-dim);
-  padding: 0 2px;
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.95);
 }
 #shot-corner {
   position: absolute;
@@ -2553,25 +2684,27 @@ button:disabled {
   bottom: var(--gap);
   z-index: 9;
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 7px;
-  pointer-events: none;
-}
-#shot-corner > * {
+  flex-direction: row;
+  align-items: stretch;
+  gap: 6px;
+  padding: 6px;
+  background: var(--panel);
+  border: calc(var(--px) * 0.6) solid var(--edge);
+  border-radius: 0;
+  box-shadow: 0 3px 0 #050810;
   pointer-events: auto;
 }
 #shot-corner[hidden] {
   display: none;
 }
 #corner-tilt {
-  width: 214px;
-  padding: 6px 8px 5px;
+  width: 152px;
   display: grid;
+  grid-template-rows: auto 1fr auto;
   gap: 3px;
-  background: rgba(13, 19, 34, 0.88);
-  border-color: rgba(246, 239, 217, 0.42);
-  border-radius: 8px;
+  background: #0c1222;
+  border: 1.5px solid #2b385a;
+  padding: 4px 5px;
 }
 #corner-tilt[hidden] {
   display: none;
@@ -2580,120 +2713,115 @@ button:disabled {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 4px;
 }
 .ct-k {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 800;
   color: var(--sky);
   letter-spacing: 0.06em;
 }
 #corner-tilt-out {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 800;
-  color: var(--ink);
+  color: var(--gold);
   cursor: pointer;
 }
 #corner-tilt-out[data-strained=true] {
   color: var(--red);
 }
-.ct-row {
-  display: grid;
-  grid-template-columns: 24px 1fr 24px;
-  align-items: center;
-  gap: 4px;
-}
-.ct-step {
-  height: 24px;
-  min-width: 24px;
-  padding: 0;
-  background: var(--panel-2);
-  border: 1px solid rgba(246, 239, 217, 0.35);
-  border-radius: 5px;
-  font-size: 15px;
-  line-height: 1;
-  font-weight: 700;
+.ct-viewport {
+  position: relative;
+  height: 42px;
+  background: #060a14;
+  border: 1.5px solid #263456;
+  overflow: hidden;
   display: grid;
   place-items: center;
 }
-.ct-step:hover {
-  border-color: var(--gold);
-  color: var(--gold);
+.ct-grid-h {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: rgba(126, 200, 255, 0.22);
+  pointer-events: none;
 }
-.ct-rail {
-  position: relative;
-  height: 26px;
-  display: grid;
-  align-items: center;
+.ct-grid-v {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: rgba(126, 200, 255, 0.22);
+  pointer-events: none;
 }
 #corner-tilt-comfort {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  height: 7px;
-  border-radius: 4px;
-  background: rgba(123, 216, 143, 0.34);
-  pointer-events: none;
-}
-.ct-zero {
-  position: absolute;
-  left: 50%;
-  top: 4px;
-  bottom: 4px;
-  width: 2px;
-  margin-left: -1px;
-  background: rgba(246, 239, 217, 0.5);
+  height: 10px;
+  background: rgba(123, 216, 143, 0.20);
+  border-left: 1px solid rgba(123, 216, 143, 0.45);
+  border-right: 1px solid rgba(123, 216, 143, 0.45);
   pointer-events: none;
 }
 #corner-disc-svg {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 34px;
-  height: 15px;
-  margin: -7.5px 0 0 -17px;
+  position: relative;
+  width: 58px;
+  height: 18px;
   color: var(--gold);
   pointer-events: none;
   z-index: 2;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.85));
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.85));
   transition: transform 45ms linear;
 }
 #corner-tilt-slider {
-  position: relative;
+  position: absolute;
+  inset: 0;
   z-index: 3;
   width: 100%;
-  height: 26px;
+  height: 100%;
   margin: 0;
   opacity: 0;
   cursor: ew-resize;
 }
-.ct-caps {
-  display: flex;
-  justify-content: space-between;
+.ct-foot {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+}
+.ct-step {
+  height: 20px;
+  min-width: 0;
+  padding: 0 4px;
+  background: #16203a;
+  border: 1px solid #3c4f7a;
+  border-radius: 0;
   font-family: var(--mono);
   font-size: 9px;
-  font-weight: 700;
-  color: var(--ink-dim);
-  letter-spacing: 0.04em;
-  padding: 0 26px;
-}
-#corner-action-row {
+  font-weight: 800;
+  color: var(--ink);
   display: flex;
-  align-items: flex-end;
-  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.ct-step:hover {
+  border-color: var(--gold);
+  color: var(--gold);
 }
 #corner-height {
-  width: 66px;
-  height: 92px;
-  padding: 4px;
+  width: 50px;
   display: grid;
-  grid-template-rows: 26px 1fr 26px;
-  gap: 2px;
-  background: rgba(13, 19, 34, 0.88);
-  border-color: rgba(246, 239, 217, 0.42);
-  border-radius: 8px;
+  grid-template-rows: 22px 1fr 22px;
+  gap: 3px;
+  background: #0c1222;
+  border: 1.5px solid #2b385a;
+  padding: 4px;
 }
 #corner-height[hidden] {
   display: none;
@@ -2704,11 +2832,11 @@ button:disabled {
   min-width: 0;
   min-height: 0;
   padding: 0;
-  background: var(--panel-2);
-  border: 1px solid rgba(246, 239, 217, 0.3);
-  border-radius: 5px;
-  font-size: 11px;
-  font-weight: 700;
+  background: #16203a;
+  border: 1px solid #3c4f7a;
+  border-radius: 0;
+  font-size: 10px;
+  font-weight: 800;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2719,8 +2847,8 @@ button:disabled {
   color: var(--gold);
 }
 .ch-btn kbd {
-  font-size: 9px;
-  padding: 0 3px;
+  font-size: 8px;
+  padding: 0 2px;
   margin: 0;
 }
 .ch-mid {
@@ -2742,104 +2870,107 @@ button:disabled {
   font-family: var(--mono);
   font-size: 10px;
   font-weight: 800;
-  color: var(--ink);
+  color: var(--gold);
   white-space: nowrap;
 }
 #hold-btn {
   position: relative;
-  width: 92px;
-  height: 92px;
-  padding: 0;
-  border-radius: 50%;
-  border: 2.5px solid rgba(255, 207, 74, 0.85);
-  background:
-    radial-gradient(
-      circle at 50% 35%,
-      #2b385a,
-      #11192e 78%);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65), 0 0 0 4px rgba(11, 16, 32, 0.55);
+  width: 96px;
+  min-height: 88px;
+  padding: 6px 4px;
+  border-radius: 0;
+  overflow: hidden;
+  border: 2px solid var(--gold);
+  background: #18223d;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.16), 0 4px 0 #8a6a12;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 4px;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   cursor: pointer;
 }
 #hold-btn:hover {
-  border-color: #fff6c2;
+  background: #202d50;
+  border-color: #fff3b0;
 }
 #hold-btn[data-mode=putt] {
-  border-color: rgba(123, 216, 143, 0.85);
+  border-color: var(--green);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.16), 0 4px 0 #266c3e;
 }
 #hold-btn[data-held=true] {
-  transform: scale(0.97);
-  box-shadow: 0 4px 20px rgba(255, 207, 74, 0.4), 0 0 0 5px rgba(255, 207, 74, 0.22);
+  transform: translateY(3px);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.35), 0 1px 0 #8a6a12;
 }
 #hold-btn[data-state=pace] {
-  border-color: var(--green);
-  box-shadow: 0 4px 22px rgba(74, 222, 128, 0.55), 0 0 0 5px rgba(74, 222, 128, 0.25);
+  border-color: #86efac;
 }
 #hold-btn[data-state=warn] {
   border-color: #ff9f43;
 }
 #hold-btn[data-state=cancel] {
   border-color: var(--red);
-  background:
-    radial-gradient(
-      circle at 50% 35%,
-      #4a1f28,
-      #1f0d14 78%);
+  background: #3b1721;
 }
-.hold-ring {
+#hold-btn-band {
   position: absolute;
-  inset: -4px;
-  width: calc(100% + 8px);
-  height: calc(100% + 8px);
-  transform: rotate(-90deg);
+  left: 0;
+  right: 0;
   pointer-events: none;
+  z-index: 1;
+  background: rgba(74, 222, 128, 0.30);
+  border-top: 2px solid var(--green);
+  border-bottom: 2px solid var(--green);
 }
-.hold-ring circle {
-  fill: none;
-  stroke-width: 6;
+#hold-btn-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0%;
+  pointer-events: none;
+  z-index: 1;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.18) 0 2px,
+      transparent 2px 6px),
+    linear-gradient(
+      0deg,
+      rgba(99, 210, 255, 0.38),
+      rgba(255, 207, 74, 0.55));
 }
-.hr-bg {
-  stroke: rgba(246, 239, 217, 0.16);
+#hold-btn[data-state=pace] #hold-btn-fill {
+  background:
+    linear-gradient(
+      0deg,
+      rgba(34, 197, 94, 0.45),
+      rgba(134, 239, 172, 0.65));
 }
-.hr-band {
-  stroke: rgba(123, 216, 143, 0.55);
-  stroke-linecap: butt;
+#hold-btn[data-state=warn] #hold-btn-fill {
+  background:
+    linear-gradient(
+      0deg,
+      rgba(255, 207, 74, 0.45),
+      rgba(255, 140, 60, 0.65));
 }
-.hr-prog {
-  stroke: var(--gold);
-  stroke-linecap: round;
-  stroke-dasharray: 276.46;
-  stroke-dashoffset: 276.46;
-}
-#hold-btn[data-mode=putt] .hr-prog {
-  stroke: var(--sky);
-}
-#hold-btn[data-state=pace] .hr-prog {
-  stroke: var(--green);
-}
-#hold-btn[data-state=warn] .hr-prog {
-  stroke: #ff9f43;
-}
-#hold-btn[data-state=cancel] .hr-prog {
-  stroke: var(--red);
+#hold-btn[data-state=cancel] #hold-btn-fill {
+  background: rgba(255, 107, 107, 0.55);
 }
 #hold-btn-main {
   font-family: var(--pixel);
   font-size: 11px;
   color: var(--gold);
   letter-spacing: 0.04em;
+  text-shadow: 0 2px 0 #070a12;
   pointer-events: none;
   z-index: 2;
 }
 #hold-btn[data-mode=putt] #hold-btn-main {
-  color: var(--green);
+  color: #86efac;
 }
 #hold-btn[data-state=cancel] #hold-btn-main {
   color: #ffa493;
@@ -2851,11 +2982,13 @@ button:disabled {
   font-weight: 800;
   color: var(--ink);
   letter-spacing: 0.04em;
+  background: rgba(7, 10, 18, 0.68);
+  padding: 1px 5px;
   pointer-events: none;
   z-index: 2;
 }
 #hold-btn[data-state=pace] #hold-btn-sub {
-  color: var(--green);
+  color: #86efac;
 }
 #screen:not(.phone) #putt-aim-ctl {
   flex: 0 0 218px;
@@ -4842,66 +4975,64 @@ table.worlds-card tr.you-row td {
     </div>
     <div id="banner" hidden></div>
 
-    <!-- FLOATING CENTER HOLD-AND-RELEASE POWER / PUTT BAR (only visible while holding THROW/PUTT/SPACE) -->
+    <!-- DIEGETIC VERTICAL HI-BIT REACH-BACK / CHAIN-PACE COLUMN (rises beside the console while holding; never blocks center fairway!) -->
     <div id="hold-bar" class="panel" hidden aria-live="off">
-      <div class="hold-bar-head">
+      <div class="hold-readout-col">
         <div id="hold-bar-val">0%</div>
-        <div id="hold-bar-sub">HOLD TO CHARGE</div>
-        <button type="button" id="hold-bar-cancel" class="chip-btn" title="Cancel throw (ESC)">&times;</button>
+        <div id="hold-bar-sub">HOLD...</div>
+        <button type="button" id="hold-bar-cancel" class="chip-btn" title="Cancel throw (ESC)">ABORT</button>
       </div>
-      <div id="hold-track">
-        <div id="hold-overreach" hidden></div>
-        <div id="hold-cap-mask" hidden></div>
-        <div id="hold-putt-band" hidden></div>
-        <div id="hold-fill"></div>
-        <div id="hold-tick" hidden></div>
+      <div id="hold-meter-col">
+        <div id="hold-scale"><span>100%</span><span>50%</span><span>0%</span></div>
+        <div id="hold-track">
+          <div id="hold-overreach" hidden></div>
+          <div id="hold-cap-mask" hidden></div>
+          <div id="hold-putt-band" hidden></div>
+          <div id="hold-fill"></div>
+          <div id="hold-tick" hidden></div>
+        </div>
       </div>
-      <div id="hold-scale"><span>0%</span><span>50%</span><span>100%</span></div>
     </div>
 
-    <!-- CLEAN BOTTOM-RIGHT SHOT CLUSTER (Desktop + Phone): Release Tilt + Height Rocker + Circular Hold Ring -->
-    <div id="shot-corner" hidden>
-      <div id="corner-tilt" class="panel" hidden>
+    <!-- UNIFIED HI-BIT ARCADE SHOT CONSOLE (Pixel Disc-Rim Sight + Launch Rail + Beveled Arcade Trigger) -->
+    <div id="shot-corner" class="panel" hidden>
+      <div id="corner-tilt" hidden>
         <div class="ct-head">
-          <span class="ct-k">RELEASE</span>
+          <span class="ct-k">DISC RIM</span>
           <output id="corner-tilt-out" title="Double-click to flatten (0°)">FLAT</output>
         </div>
-        <div class="ct-row">
-          <button type="button" class="ct-step" data-adj="hyzer:1" aria-label="More hyzer" title="More Hyzer (Q)">&#8249;</button>
-          <div class="ct-rail">
-            <div id="corner-tilt-comfort"></div>
-            <div class="ct-zero"></div>
-            <svg id="corner-disc-svg" viewBox="0 0 36 16" aria-hidden="true">
-              <ellipse cx="18" cy="8" rx="14" ry="3.2" fill="currentColor" stroke="#0b101d" stroke-width="1.4"/>
-              <line x1="6" y1="8" x2="30" y2="8" stroke="rgba(255,255,255,0.65)" stroke-width="1"/>
-            </svg>
-            <input type="range" id="corner-tilt-slider" min="-100" max="100" step="1" value="0" aria-label="Release tilt hyzer to anhyzer" title="Drag for Hyzer / Anhyzer · Double-click for Flat">
-          </div>
-          <button type="button" class="ct-step" data-adj="hyzer:-1" aria-label="More anhyzer" title="More Anhyzer (E)">&#8250;</button>
-        </div>
-        <div class="ct-caps"><span id="corner-tilt-l">HYZER</span><span id="corner-tilt-r">ANHYZER</span></div>
-      </div>
-
-      <div id="corner-action-row">
-        <div id="corner-height" class="panel" hidden>
-          <button type="button" class="ch-btn" data-adj="height:1" aria-label="Throw higher" title="Higher launch (W)">&#9650;<kbd>W</kbd></button>
-          <div class="ch-mid" id="corner-height-reset" title="Double-click for Level (9°)">
-            <span class="ch-k">HEIGHT</span>
-            <output id="corner-height-out">LEVEL</output>
-          </div>
-          <button type="button" class="ch-btn" data-adj="height:-1" aria-label="Throw lower" title="Lower launch (S)">&#9660;<kbd>S</kbd></button>
-        </div>
-
-        <button type="button" id="hold-btn" aria-label="Hold to charge power, release to throw">
-          <svg class="hold-ring" viewBox="0 0 100 100" aria-hidden="true">
-            <circle class="hr-bg" cx="50" cy="50" r="44"/>
-            <circle class="hr-band" id="hold-ring-band" cx="50" cy="50" r="44" hidden/>
-            <circle class="hr-prog" id="hold-ring-prog" cx="50" cy="50" r="44"/>
+        <div class="ct-viewport">
+          <div class="ct-grid-h"></div>
+          <div class="ct-grid-v"></div>
+          <div id="corner-tilt-comfort"></div>
+          <svg id="corner-disc-svg" viewBox="0 0 64 20" aria-hidden="true">
+            <rect x="6" y="8" width="52" height="5" fill="currentColor" stroke="#070a12" stroke-width="2"/>
+            <rect x="14" y="5" width="36" height="4" fill="currentColor" stroke="#070a12" stroke-width="1.6"/>
+            <rect x="18" y="6" width="28" height="2" fill="rgba(255,255,255,0.65)"/>
           </svg>
-          <span id="hold-btn-main">THROW</span>
-          <span id="hold-btn-sub">HOLD</span>
-        </button>
+          <input type="range" id="corner-tilt-slider" min="-100" max="100" step="1" value="0" aria-label="Release tilt hyzer to anhyzer" title="Drag for Hyzer / Anhyzer · Double-click for Flat">
+        </div>
+        <div class="ct-foot">
+          <button type="button" class="ct-step" data-adj="hyzer:1" aria-label="More hyzer" title="More Hyzer (Q)">&#9664; <span id="corner-tilt-l">HYZ</span></button>
+          <button type="button" class="ct-step" data-adj="hyzer:-1" aria-label="More anhyzer" title="More Anhyzer (E)"><span id="corner-tilt-r">ANH</span> &#9654;</button>
+        </div>
       </div>
+
+      <div id="corner-height" hidden>
+        <button type="button" class="ch-btn" data-adj="height:1" aria-label="Throw higher" title="Higher launch (W)">&#9650;<kbd>W</kbd></button>
+        <div class="ch-mid" id="corner-height-reset" title="Double-click for Level (9°)">
+          <span class="ch-k">ELEV</span>
+          <output id="corner-height-out">LVL</output>
+        </div>
+        <button type="button" class="ch-btn" data-adj="height:-1" aria-label="Throw lower" title="Lower launch (S)">&#9660;<kbd>S</kbd></button>
+      </div>
+
+      <button type="button" id="hold-btn" aria-label="Hold to charge power, release to throw">
+        <span id="hold-btn-band" hidden></span>
+        <span id="hold-btn-fill"></span>
+        <span id="hold-btn-main">THROW</span>
+        <span id="hold-btn-sub">HOLD</span>
+      </button>
     </div>
 
     <!-- PLAN (Bottom-Left Corner: Pills + Disc Bag; Physics Lab adds #nose-ctl) -->
@@ -13395,14 +13526,6 @@ table.worlds-card tr.you-row td {
     return Math.sqrt(-2 * Math.log(Math.max(random(), 1e-12))) * Math.cos(2 * Math.PI * random());
   }
   var LAUNCH = Object.freeze({ min: -20, max: 45, step: 2, normal: 9 });
-  function heightWord(deg) {
-    if (deg <= -1) return "DOWN";
-    if (deg <= 5) return "LOW";
-    if (deg <= 11) return deg === LAUNCH.normal ? "NORMAL" : "MEDIUM";
-    if (deg <= 19) return "HIGH";
-    if (deg <= 29) return "SKY";
-    return "SPIKE";
-  }
   var NOSE = Object.freeze({ min: -10, max: 12, step: 0.5, normal: 0 });
   function noseWord(deg) {
     const n = +Number(deg || 0).toFixed(1);
@@ -23542,9 +23665,9 @@ table.worlds-card tr.you-row td {
         groundAt: round.hole?.heightAt ? (x, y) => groundAt(round, x, y) : null,
         archetypeSprite: sprite,
         companionSprite: round.player?.cardMates?.[0]?.sprite || null,
-        xstep: { phase: "idle", reachVal: 0, snapOffset: 0 },
+        xstep: round.liveCharge?.mode === "drive" ? { phase: "reach", reachVal: round.liveCharge.frac, strain: Boolean(round.liveCharge.strain), snapOffset: 0 } : { phase: "idle", reachVal: 0, strain: false, snapOffset: 0 },
         sling: {},
-        putt: { loading: false, livePowerFrac: 1 },
+        putt: round.liveCharge?.mode === "putt" ? { loading: true, livePowerFrac: round.liveCharge.frac } : { loading: false, livePowerFrac: 0 },
         chainShakeUntilMs: round.chainShakeUntilMs,
         lastTelemetry: null
       }
@@ -31889,43 +32012,66 @@ table.worlds-card tr.you-row td {
     const isFh = actor?.stance === "forehand";
     const isPutt = actor?.stance === "putt";
     if (p.phase === "reach") {
+      const k = clamp23(actor?.swingT ?? 1, 0, 1);
+      const jx = actor?.strain ? Math.sin(t * 58) * 0.45 : 0;
+      const mix2 = (a, z) => a + (z - a) * k;
+      if (isPutt) {
+        return {
+          facingAway: true,
+          bodyYawDeg: -10,
+          hipDx: 0.4 + jx,
+          crouch: mix2(2, 4.6),
+          lean: mix2(0.12, 0.28),
+          twist: mix2(0.08, 0.14),
+          lFoot: [-3.2, 0.8],
+          rFoot: [2.8, -1.2],
+          rElbow: [mix2(1.8, 2.2), mix2(3.8, 5.4)],
+          rHand: [mix2(3.4, 2), mix2(2.8, 6.8)],
+          rArmFront: false,
+          lElbow: [-2.8, mix2(3.4, 4.4)],
+          lHand: [-3.4, mix2(6.8, 7.6)],
+          lArmFront: true,
+          headYaw: 0.18,
+          discInHand: true
+        };
+      }
       if (isFh) {
         return {
           facingAway: true,
-          bodyYawDeg: 52,
-          hipDx: 1.2,
-          crouch: 3.4,
-          lean: 0.24,
-          twist: 0.5,
-          lFoot: [-4.4, -0.4],
-          rFoot: [4.2, 1],
-          rElbow: [4.4, 2.2],
-          rHand: [9.4, 1],
-          rArmFront: true,
-          lElbow: [-4.4, -0.8],
-          lHand: [-7.8, -2],
-          lArmFront: false,
-          headYaw: 0.32,
+          bodyYawDeg: mix2(18, 52),
+          hipDx: mix2(0, 1.2) + jx,
+          crouch: mix2(1.8, 3.4),
+          lean: mix2(0.1, 0.24),
+          twist: mix2(0.18, 0.5),
+          lFoot: [mix2(-3.6, -4.4), mix2(0.6, -0.4)],
+          rFoot: [mix2(3.4, 4.2), mix2(-1, 1)],
+          rElbow: [mix2(3.4, 4.4), mix2(3.2, 2.2)],
+          rHand: [mix2(6.8, 9.4), mix2(2.3, 1)],
+          rArmFront: k > 0.35,
+          lElbow: [mix2(-3.2, -4.4), mix2(3, -0.8)],
+          lHand: [mix2(-4, -7.8), mix2(6.6, -2)],
+          lArmFront: k <= 0.35,
+          headYaw: mix2(0.24, 0.32),
           discInHand: true
         };
       }
       return {
-        facingAway: false,
+        facingAway: k < 0.45,
         turnedBack: true,
-        bodyYawDeg: -122,
-        hipDx: -1.4,
-        crouch: 3.2,
-        lean: -0.22,
-        twist: -0.6,
-        lFoot: [3.4, 1.1],
-        rFoot: [-4.4, -1.2],
-        rElbow: [-4, 0.9],
-        rHand: [-8.6, 0.6],
-        rArmFront: true,
-        lElbow: [1.6, 3.2],
-        lHand: [0.3, 7.2],
+        bodyYawDeg: mix2(-96, -122),
+        hipDx: mix2(-0.3, -1.4) + jx,
+        crouch: mix2(1.8, 3.2),
+        lean: mix2(-0.06, -0.22),
+        twist: mix2(-0.26, -0.6),
+        lFoot: [mix2(2.8, 3.4), mix2(1, 1.1)],
+        rFoot: [mix2(-2.4, -4.4), mix2(-1.3, -1.2)],
+        rElbow: [mix2(-2.5, -4), mix2(3.8, 0.9)],
+        rHand: [mix2(-5.5, -8.6), mix2(3.1, 0.6)],
+        rArmFront: k >= 0.35,
+        lElbow: [mix2(0.9, 1.6), mix2(4.2, 3.2)],
+        lHand: [mix2(0.2, 0.3), mix2(8.2, 7.2)],
         lArmFront: true,
-        headYaw: -0.75,
+        headYaw: mix2(-0.34, -0.75),
         discInHand: true
       };
     }
@@ -35302,10 +35448,10 @@ table.worlds-card tr.you-row td {
       swingT = 0.85;
     } else if (ui?.xstep?.phase === "reach") {
       beat = "reach";
-      swingT = ui.xstep.reachVal ?? 0.5;
+      swingT = clamp25(ui.xstep.reachVal ?? 0.5, 0, 1);
     } else if (ui?.putt?.loading) {
       beat = "reach";
-      swingT = ((ui.putt.livePowerFrac ?? 0.8) - 0.55) / 0.7;
+      swingT = clamp25(ui.putt.livePowerFrac ?? 0.5, 0, 1);
     }
     const camMode = lieKind === "putting" && !lf && !rlf ? "putt" : ui?.cameraMode || "tee";
     patches.ponds = filterPnwPonds(h, patches.ponds, anchor, ui, st, tx, ty, tz, camMode, focusPt);
@@ -35331,7 +35477,7 @@ table.worlds-card tr.you-row td {
       trees: (h.trees || []).map((t) => ({ ...t, species: mapSpecies(t.species) })),
       hayBales: h.hayBales || [],
       target: { x: tx, y: ty, z: tz, kind: h.target?.kind || "basket", chainShake: clockMs < (ui?.chainShakeUntilMs || 0) ? 0.85 : 0.08 },
-      golfer: { stance: lieKind === "putting" ? "putt" : ui?.grip === "forehand" ? "forehand" : "backhand", beat, swingT, walkT, lean, discColor: preview?.discColor || ui?.lastShotColor || "#38bdf8", ...ui?.archetypeSprite || {} },
+      golfer: { stance: lieKind === "putting" ? "putt" : ui?.grip === "forehand" ? "forehand" : "backhand", beat, swingT, strain: Boolean(ui?.xstep?.strain), walkT, lean, discColor: preview?.discColor || ui?.lastShotColor || "#38bdf8", ...ui?.archetypeSprite || {} },
       phil: { reaction: st?.holed || rivalLie?.holed ? "clap" : "nod", ...ui?.companionSprite || {} },
       ribbons,
       discs,
@@ -39598,19 +39744,26 @@ table.worlds-card tr.you-row td {
   var HOLD_SPEC = Object.freeze({
     tapCancelMs: 110,
     // tap shorter than 110 ms cancels safely (prevents accidental 15% drop-kicks)
-    driveRampMs: 1150,
-    // 15% -> 100% smooth rise time (clamps cleanly at effortCap — zero ping-pong!)
+    driveRampMs: 1550,
+    // 15% -> 100% deliberate, controllable rise time (clamps cleanly at effortCap — zero ping-pong!)
     minDriveEffort: 0.15,
     // softest touch chip when releasing right past tapCancelMs
-    puttMinFt: 4,
+    puttMinFt: 3,
     // softest tap-in start after tapCancelMs
-    puttBaseMaxFt: 70,
-    // default 0..70 ft putt ring/bar scale (auto-expands for uphill C2 edge putts)
-    puttRateFtPerS: 50,
-    // smooth ~50 ft/s climb (~1.32 s full 70-ft ring)
-    cancelDragPx: 68
-    // dragging pointer > 68 px outside the hold button cancels cleanly
+    puttMinMaxFt: 30,
+    // close putts zoom the gauge in to 30 ft so the green chain band is big & clear
+    puttBaseRateFtPerS: 12,
+    // calm base speed on close putts (scales smoothly with distance & putting skill)
+    cancelDragPx: 76
+    // dragging pointer > 76 px outside the trigger cancels cleanly
   });
+  function puttFillRateFtPerS(distFt = 25, puttingSkill = 5) {
+    const dist8 = Math.max(4, Number(distFt) || 20);
+    const skill = clamp27(((Number(puttingSkill) || 5) - 1) / 9, 0, 1);
+    const baseRate = HOLD_SPEC.puttBaseRateFtPerS + clamp27(dist8 - 8, 0, 52) * 0.56;
+    const skillCalm = 1.12 - 0.24 * skill;
+    return +(baseRate * skillCalm).toFixed(2);
+  }
   function holdDriveState({
     elapsedMs = 0,
     effortCap: effortCap2 = 1,
@@ -39625,7 +39778,8 @@ table.worlds-card tr.you-row td {
     const tapCancel = ms < spec.tapCancelMs;
     const cancelled = Boolean(dragCancel || tapCancel);
     const activeMs = Math.max(0, ms - spec.tapCancelMs);
-    const rawFrac = clamp27(activeMs / Math.max(1, spec.driveRampMs), 0, 1);
+    const linFrac = clamp27(activeMs / Math.max(1, spec.driveRampMs), 0, 1);
+    const rawFrac = 0.8 * linFrac + 0.2 * linFrac * linFrac;
     const minE = Math.min(cap, spec.minDriveEffort);
     const rawEffort = tapCancel ? minE * (ms / Math.max(1, spec.tapCancelMs)) : minE + rawFrac * (1 - spec.minDriveEffort);
     const effort = +clamp27(Math.round(Math.min(cap, rawEffort) * 100) / 100, 0.05, cap).toFixed(2);
@@ -39658,6 +39812,7 @@ table.worlds-card tr.you-row td {
     distFt = 25,
     onPace = 1,
     makeHalf = 0.045,
+    puttingSkill = 5,
     dragCancel = false,
     spec = HOLD_SPEC
   } = {}) {
@@ -39665,15 +39820,19 @@ table.worlds-card tr.you-row td {
     const dist8 = Math.max(4, Number(distFt) || 20);
     const pace = clamp27(Number(onPace) || 1, 0.5, 1.5);
     const half = Math.max(0.015, Number(makeHalf) || 0.045);
+    const skill = clamp27(((Number(puttingSkill) || 5) - 1) / 9, 0, 1);
     const targetFt = +(dist8 * pace).toFixed(2);
-    const halfBandFt = +Math.max(1.6, dist8 * half).toFixed(2);
-    const maxFt = Math.max(spec.puttBaseMaxFt, Math.ceil((targetFt + halfBandFt + 8) / 10) * 10);
+    const distClose = 1 - clamp27((dist8 - 12) / 36, 0, 1);
+    const minHalfFt = (1.15 + 1.25 * distClose) * (0.85 + 0.35 * skill);
+    const halfBandFt = +Math.max(minHalfFt, dist8 * half).toFixed(2);
+    const maxFt = Math.max(spec.puttMinMaxFt || 30, Math.ceil((targetFt * 1.6 + halfBandFt + 5) / 5) * 5);
     const bandLowFt = +clamp27(targetFt - halfBandFt, 0, maxFt).toFixed(2);
     const bandHighFt = +clamp27(targetFt + halfBandFt, 0, maxFt).toFixed(2);
+    const rateFtPerS = puttFillRateFtPerS(dist8, puttingSkill);
     const tapCancel = ms < spec.tapCancelMs;
     const cancelled = Boolean(dragCancel || tapCancel);
     const activeSec = Math.max(0, ms - spec.tapCancelMs) / 1e3;
-    const rawFt = tapCancel ? spec.puttMinFt * (ms / Math.max(1, spec.tapCancelMs)) : spec.puttMinFt + activeSec * spec.puttRateFtPerS;
+    const rawFt = tapCancel ? spec.puttMinFt * (ms / Math.max(1, spec.tapCancelMs)) : spec.puttMinFt + activeSec * rateFtPerS;
     const heldFt = +clamp27(rawFt, 0, maxFt).toFixed(1);
     const barFrac = +clamp27(heldFt / maxFt, 0, 1).toFixed(4);
     const powerFrac = +clamp27(heldFt / dist8, 0.35, 1.65).toFixed(4);
@@ -39685,6 +39844,7 @@ table.worlds-card tr.you-row td {
       dragCancel: Boolean(dragCancel),
       heldFt,
       maxFt,
+      rateFtPerS,
       targetFt,
       bandLowFt,
       bandHighFt,
@@ -39702,10 +39862,6 @@ table.worlds-card tr.you-row td {
     const cx = rect2.left + rect2.width * 0.5;
     const cy = rect2.top + rect2.height * 0.5;
     return Math.hypot((Number(clientX) || 0) - cx, (Number(clientY) || 0) - cy) > thresholdPx;
-  }
-  function ringDashOffset(frac, radius = 40) {
-    const c = 2 * Math.PI * radius;
-    return +(c * (1 - clamp27(Number(frac) || 0, 0, 1))).toFixed(2);
   }
   var stepped2 = (v, [lo, hi, step]) => +clamp27(lo + Math.round((v - lo) / step) * step, lo, hi).toFixed(4) || 0;
   var BANK_CURVE = Object.freeze({ lo: -66, hi: 66, a: 30, step: 2 });
@@ -39743,8 +39899,6 @@ table.worlds-card tr.you-row td {
   }
 
   // src/ui/hold-controller.mjs
-  var RING_R = 44;
-  var RING_C = 2 * Math.PI * RING_R;
   var $ = (id) => document.getElementById(id);
   function createHoldController({ getGame: getGame2, onAction, onEndRound, onOpenMore, put, hudCache, onPhone: onPhone2 }) {
     const holdShot = {
@@ -39779,6 +39933,7 @@ table.worlds-card tr.you-row td {
     function cancelHold({ restore = true } = {}) {
       if (!holdShot.active) return false;
       const round = getGame2().round;
+      if (round) round.liveCharge = null;
       if (restore && holdShot.mode === "plan" && round?.phase === "plan") {
         adjustPlan(round, { effort: holdShot.startEffort, fine: true });
       }
@@ -39790,6 +39945,7 @@ table.worlds-card tr.you-row td {
       put("hold-bar", "hidden", true);
       put("hold-btn", "data-held", "false");
       put("hold-btn", "data-state", "");
+      put("hold-btn-fill", "height", "0%");
       return true;
     }
     function commitHold(nowMs) {
@@ -39808,6 +39964,7 @@ table.worlds-card tr.you-row td {
           distFt: round.st.distanceToTargetFt,
           onPace: puttOnPace(round),
           makeHalf: puttMeterSpec(round).makeHalf,
+          puttingSkill: round.player?.stats?.putting ?? 5,
           dragCancel
         });
         cancelHold({ restore: false });
@@ -39946,8 +40103,8 @@ table.worlds-card tr.you-row td {
         const rd = tiltReadout({ hyzerDeg: plan.hyzerDeg, grip: plan.grip, strained });
         put("corner-tilt-out", "text", `${rd.hyzText}${strained ? " !" : ""}`);
         put("corner-tilt-out", "data-strained", String(strained));
-        put("corner-tilt-l", "text", plan.grip === "forehand" ? "ANHYZER" : "HYZER");
-        put("corner-tilt-r", "text", plan.grip === "forehand" ? "HYZER" : "ANHYZER");
+        put("corner-tilt-l", "text", plan.grip === "forehand" ? "ANH" : "HYZ");
+        put("corner-tilt-r", "text", plan.grip === "forehand" ? "HYZ" : "ANH");
         const hTick = hyzerToCurveTick(plan.hyzerDeg, plan.grip);
         const hStr = String(hTick);
         if ($("corner-tilt-slider").value !== hStr) $("corner-tilt-slider").value = hStr;
@@ -39957,12 +40114,13 @@ table.worlds-card tr.you-row td {
         put("corner-tilt-comfort", "width", `${bandPct.toFixed(1)}%`);
         const activeDisc = discOf(round);
         const discSvg = $("corner-disc-svg");
-        const shiftPx = hTick / 100 * 52;
-        const tiltVisual = plan.grip === "forehand" ? plan.hyzerDeg * 0.55 : -plan.hyzerDeg * 0.55;
-        const svgStyle = `${shiftPx.toFixed(1)}|${tiltVisual.toFixed(1)}|${activeDisc?.color || "#ffcf4a"}`;
+        const shiftPx = hTick / 100 * 34;
+        const elevOffsetPx = -((plan.launchDeg - LAUNCH.normal) / 18) * 14;
+        const tiltVisual = plan.grip === "forehand" ? plan.hyzerDeg * 0.65 : -plan.hyzerDeg * 0.65;
+        const svgStyle = `${shiftPx.toFixed(1)}|${elevOffsetPx.toFixed(1)}|${tiltVisual.toFixed(1)}|${activeDisc?.color || "#ffcf4a"}`;
         if (hudCache.get("corner-disc-svg") !== svgStyle) {
           hudCache.set("corner-disc-svg", svgStyle);
-          discSvg.style.transform = `translateX(${shiftPx.toFixed(1)}px) rotate(${tiltVisual.toFixed(1)}deg)`;
+          discSvg.style.transform = `translate(${shiftPx.toFixed(1)}px, ${elevOffsetPx.toFixed(1)}px) rotate(${tiltVisual.toFixed(1)}deg)`;
           discSvg.style.color = activeDisc?.color || "#ffcf4a";
         }
       }
@@ -39970,7 +40128,7 @@ table.worlds-card tr.you-row td {
       put("corner-height", "hidden", !showHeightCard);
       if (showHeightCard) {
         const ld = round.plan.launchDeg;
-        put("corner-height-out", "text", ld === LAUNCH.normal ? "LEVEL" : `${heightWord(ld)} ${ld}\xB0`);
+        put("corner-height-out", "text", ld === LAUNCH.normal ? "LVL" : `${ld > LAUNCH.normal ? "+" : ""}${ld}\xB0`);
       }
       const aimViewOn = inPlan && on.has("look");
       put("aim-view-ctl", "hidden", !aimViewOn);
@@ -39979,17 +40137,17 @@ table.worlds-card tr.you-row td {
         $("aim-mode-btn")?.classList.toggle("on", !lm);
         $("view-mode-btn")?.classList.toggle("on", lm);
       }
-      const ringProg = $("hold-ring-prog"), ringBand = $("hold-ring-band");
       const now = typeof performance !== "undefined" ? performance.now() : getGame2().lastNow || 0;
       if (inFlight) {
+        round.liveCharge = null;
         put("hold-bar", "hidden", true);
         put("hold-btn", "data-mode", "skip");
         put("hold-btn", "data-held", "false");
         put("hold-btn", "data-state", "");
         put("hold-btn-main", "text", "SKIP");
         put("hold-btn-sub", "text", phone ? "LAND" : "SPACE");
-        if (ringBand) ringBand.hidden = true;
-        if (ringProg) ringProg.style.strokeDashoffset = String(RING_C.toFixed(2));
+        put("hold-btn-band", "hidden", true);
+        put("hold-btn-fill", "height", "0%");
         return;
       }
       if (inPutt) {
@@ -39999,54 +40157,55 @@ table.worlds-card tr.you-row td {
           distFt,
           onPace: puttOnPace(round),
           makeHalf: puttMeterSpec(round).makeHalf,
+          puttingSkill: round.player?.stats?.putting ?? 5,
           dragCancel: holdShot.dragCancel
         });
-        if (ringBand) {
-          ringBand.hidden = false;
-          const arcLen = Math.max(5, (st2.bandHighFrac - st2.bandLowFrac) * RING_C);
-          ringBand.style.strokeDasharray = `${arcLen.toFixed(2)} ${(RING_C - arcLen).toFixed(2)}`;
-          ringBand.style.strokeDashoffset = `${(-st2.bandLowFrac * RING_C).toFixed(2)}`;
-        }
+        put("hold-btn-band", "hidden", false);
+        put("hold-btn-band", "bottom", `${(st2.bandLowFrac * 100).toFixed(1)}%`);
+        put("hold-btn-band", "height", `${Math.max(5, (st2.bandHighFrac - st2.bandLowFrac) * 100).toFixed(1)}%`);
         put("hold-btn", "data-mode", "putt");
         if (!holdShot.active) {
+          round.liveCharge = null;
           put("hold-bar", "hidden", true);
           put("hold-btn", "data-held", "false");
           put("hold-btn", "data-state", "");
           put("hold-btn-main", "text", "PUTT");
           put("hold-btn-sub", "text", `${Math.round(distFt)} FT`);
-          if (ringProg) ringProg.style.strokeDashoffset = String(RING_C.toFixed(2));
+          put("hold-btn-fill", "height", "0%");
           return;
         }
+        round.liveCharge = { mode: "putt", frac: st2.barFrac, strain: false, cancelled: st2.dragCancel };
         const barState2 = st2.dragCancel ? "cancel" : st2.inBand ? "pace" : st2.zone === "hot" ? "warn" : "";
         put("hold-bar", "hidden", false);
         put("hold-bar", "data-state", barState2);
         put("hold-btn", "data-held", "true");
         put("hold-btn", "data-state", barState2);
-        put("hold-bar-val", "text", st2.dragCancel ? "CANCEL" : `${Math.round(st2.heldFt)} FT`);
-        put("hold-bar-sub", "text", st2.dragCancel ? "RELEASE TO CANCEL" : st2.tapCancel ? "KEEP HOLDING..." : st2.inBand ? "ON PACE \xB7 RELEASE TO SINK!" : st2.zone === "soft" ? `TARGET ${Math.round(st2.targetFt)} FT \xB7 HOLD...` : "HOT \xB7 PAST CHAINS");
+        put("hold-bar-val", "text", st2.dragCancel ? "ABORT" : `${Math.round(st2.heldFt)} FT`);
+        put("hold-bar-sub", "text", st2.dragCancel ? "RELEASE TO CANCEL" : st2.tapCancel ? "HOLD..." : st2.inBand ? "CHAINS \xB7 LET GO!" : st2.zone === "soft" ? `PIN ${Math.round(st2.targetFt)} FT` : "HOT \xB7 LONG");
         put("hold-overreach", "hidden", true);
         put("hold-cap-mask", "hidden", true);
         put("hold-putt-band", "hidden", false);
-        put("hold-putt-band", "left", `${(st2.bandLowFrac * 100).toFixed(2)}%`);
-        put("hold-putt-band", "width", `${((st2.bandHighFrac - st2.bandLowFrac) * 100).toFixed(2)}%`);
+        put("hold-putt-band", "bottom", `${(st2.bandLowFrac * 100).toFixed(2)}%`);
+        put("hold-putt-band", "height", `${((st2.bandHighFrac - st2.bandLowFrac) * 100).toFixed(2)}%`);
         put("hold-tick", "hidden", false);
-        put("hold-tick", "left", `${(st2.targetFrac * 100).toFixed(2)}%`);
-        put("hold-fill", "width", `${(st2.barFrac * 100).toFixed(2)}%`);
-        put("hold-scale", "html", `<span>0 FT</span><span>${Math.round(st2.maxFt / 2)} FT</span><span>${st2.maxFt} FT</span>`);
-        put("hold-btn-main", "text", st2.dragCancel ? "CANCEL" : `${Math.round(st2.heldFt)} FT`);
-        put("hold-btn-sub", "text", st2.dragCancel ? "ABORT" : st2.inBand ? "LET GO!" : st2.zone === "soft" ? "HOLD" : "HOT");
-        if (ringProg) ringProg.style.strokeDashoffset = String(ringDashOffset(st2.barFrac, RING_R));
+        put("hold-tick", "bottom", `${(st2.targetFrac * 100).toFixed(2)}%`);
+        put("hold-fill", "height", `${(st2.barFrac * 100).toFixed(2)}%`);
+        put("hold-scale", "html", `<span>${st2.maxFt}</span><span>${Math.round(st2.maxFt / 2)}</span><span>0</span>`);
+        put("hold-btn-main", "text", st2.dragCancel ? "ABORT" : `${Math.round(st2.heldFt)} FT`);
+        put("hold-btn-sub", "text", st2.dragCancel ? "CANCEL" : st2.inBand ? "CHAINS!" : st2.zone === "soft" ? "HOLD" : "HOT");
+        put("hold-btn-fill", "height", `${(st2.barFrac * 100).toFixed(1)}%`);
         return;
       }
-      if (ringBand) ringBand.hidden = true;
+      put("hold-btn-band", "hidden", true);
       put("hold-btn", "data-mode", "drive");
       if (!holdShot.active) {
+        round.liveCharge = null;
         put("hold-bar", "hidden", true);
         put("hold-btn", "data-held", "false");
         put("hold-btn", "data-state", "");
         put("hold-btn-main", "text", "THROW");
-        put("hold-btn-sub", "text", phone ? "HOLD" : "HOLD SPACE");
-        if (ringProg) ringProg.style.strokeDashoffset = String(RING_C.toFixed(2));
+        put("hold-btn-sub", "text", phone ? "HOLD" : "SPACE");
+        put("hold-btn-fill", "height", "0%");
         return;
       }
       const st = holdDriveState({
@@ -40057,6 +40216,7 @@ table.worlds-card tr.you-row td {
         basketEffort: round.hidePreviewArc ? null : holdShot.basketEffort,
         dragCancel: holdShot.dragCancel
       });
+      round.liveCharge = { mode: "drive", frac: st.barFrac, strain: st.pushingForm, cancelled: st.dragCancel };
       if (!st.cancelled && Math.abs(round.plan.effort - st.effort) >= 5e-3) {
         adjustPlan(round, { effort: st.effort, fine: true });
       } else if (st.dragCancel && Math.abs(round.plan.effort - holdShot.startEffort) >= 5e-3) {
@@ -40068,20 +40228,20 @@ table.worlds-card tr.you-row td {
       put("hold-bar", "data-state", barState);
       put("hold-btn", "data-held", "true");
       put("hold-btn", "data-state", barState);
-      put("hold-bar-val", "text", st.dragCancel ? "CANCEL" : `${st.pct}%`);
-      put("hold-bar-sub", "text", st.dragCancel ? "RELEASE TO CANCEL" : st.tapCancel ? "KEEP HOLDING..." : st.pushingForm ? `NOSE +${st.noseCreepDeg.toFixed(1)}\xB0 \xB7 OVER FORM CAP` : carryFt > 0 ? `~${carryFt} FT \xB7 RELEASE TO THROW` : "RELEASE TO THROW \xB7 ESC CANCEL");
+      put("hold-bar-val", "text", st.dragCancel ? "ABORT" : `${st.pct}%`);
+      put("hold-bar-sub", "text", st.dragCancel ? "RELEASE TO CANCEL" : st.tapCancel ? "HOLD..." : st.pushingForm ? `NOSE +${st.noseCreepDeg.toFixed(1)}\xB0` : carryFt > 0 ? `~${carryFt} FT` : "RELEASE");
       put("hold-putt-band", "hidden", true);
       put("hold-overreach", "hidden", st.overreachStartFrac == null);
-      if (st.overreachStartFrac != null) put("hold-overreach", "left", `${(st.overreachStartFrac * 100).toFixed(1)}%`);
+      if (st.overreachStartFrac != null) put("hold-overreach", "bottom", `${(st.overreachStartFrac * 100).toFixed(1)}%`);
       put("hold-cap-mask", "hidden", st.capFrac >= 0.99);
-      if (st.capFrac < 0.99) put("hold-cap-mask", "left", `${(st.capFrac * 100).toFixed(1)}%`);
+      if (st.capFrac < 0.99) put("hold-cap-mask", "bottom", `${(st.capFrac * 100).toFixed(1)}%`);
       put("hold-tick", "hidden", st.basketTickFrac == null);
-      if (st.basketTickFrac != null) put("hold-tick", "left", `${(st.basketTickFrac * 100).toFixed(2)}%`);
-      put("hold-fill", "width", `${(st.barFrac * 100).toFixed(2)}%`);
-      put("hold-scale", "html", `<span>0%</span><span>50%</span><span>${Math.round(st.capFrac * 100)}%</span>`);
-      put("hold-btn-main", "text", st.dragCancel ? "CANCEL" : `${st.pct}%`);
-      put("hold-btn-sub", "text", st.dragCancel ? "ABORT" : st.pushingForm ? "NOSE+" : st.atCap ? "MAX" : "LET GO");
-      if (ringProg) ringProg.style.strokeDashoffset = String(ringDashOffset(st.barFrac, RING_R));
+      if (st.basketTickFrac != null) put("hold-tick", "bottom", `${(st.basketTickFrac * 100).toFixed(2)}%`);
+      put("hold-fill", "height", `${(st.barFrac * 100).toFixed(2)}%`);
+      put("hold-scale", "html", `<span>${Math.round(st.capFrac * 100)}</span><span>50</span><span>0</span>`);
+      put("hold-btn-main", "text", st.dragCancel ? "ABORT" : `${st.pct}%`);
+      put("hold-btn-sub", "text", st.dragCancel ? "CANCEL" : st.pushingForm ? "NOSE+" : st.atCap ? "MAX" : "RELEASE");
+      put("hold-btn-fill", "height", `${(st.barFrac * 100).toFixed(1)}%`);
     }
     return Object.freeze({
       bind,
@@ -40474,7 +40634,7 @@ table.worlds-card tr.you-row td {
       put("banner", "hidden", !round.banner || phase === "hole-done");
       if (phase === "plan") {
         const plan = round.plan, preview = planPreview(round), on = controlsFor(round);
-        put("bag-chips", "html", round.player.bag.map((d, i) => `<button type="button" class="disc-chip ${d.id === plan.discId ? "on" : ""}" data-disc="${d.id}" aria-pressed="${d.id === plan.discId}"><span class="dot" style="background:${d.color}"></span><span class="nm">${i + 1} ${d.name}</span><span class="nums">${phone ? d.stampText.replace(/\s*\|\s*/g, " ") : d.stampText}</span>${MECHANICS.notes ? `<span class="notes-bar" title="How much of this disc you have figured out"><i style="width:${Math.round(notesKnown(d) * 100)}%"></i></span>` : ""}</button>`).join(""));
+        put("bag-chips", "html", round.player.bag.map((d, i) => `<button type="button" class="disc-chip ${d.id === plan.discId ? "on" : ""}" data-disc="${d.id}" aria-pressed="${d.id === plan.discId}" style="--disc:${d.color}"><span class="rim"></span><span class="nm"><b>${i + 1}</b> ${d.name}</span><span class="nums">${d.stampText.replace(/\s*\|\s*/g, "/")}</span>${MECHANICS.notes ? `<span class="notes-bar" title="How much of this disc you have figured out"><i style="width:${Math.round(notesKnown(d) * 100)}%"></i></span>` : ""}</button>`).join(""));
         put("bag-chips", "hidden", !on.has("bag"));
         put("grip-ctl", "hidden", !on.has("grip"));
         put("grip-btn", "text", plan.grip === "forehand" ? "FOREHAND" : "BACKHAND");
@@ -45365,7 +45525,7 @@ table.worlds-card tr.you-row td {
   sendPlayLog(getGame());
 })();
 </script>
-<script>window.__BUILD__={"lane":"main","commit":"3daa16a","subject":"Refactor to 4-layer SRP micro-engine: 100% 2.5D Hi-Bit, Hold-and-Release, Midwest/3D purge","branch":"main","time":"2026-12-10T06:14:06.912Z","dirty":true};</script>
+<script>window.__BUILD__={"lane":"main","commit":"1849257","subject":"Original Hi-Bit pixel HUD, diegetic golfer reach-back, and distance/skill-scaled putt fill","branch":"main","time":"2026-12-10T06:32:17.025Z","dirty":true};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.
