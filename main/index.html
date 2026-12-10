@@ -2957,6 +2957,18 @@ button:disabled {
   border-color: var(--green);
   box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.16), 0 4px 0 #266c3e;
 }
+#hold-btn[data-mode=tapin] {
+  border-color: #86efac;
+  background: #193b2a;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.24), 0 4px 0 #1e6b3f;
+}
+#hold-btn[data-mode=tapin]:hover {
+  background: #214e37;
+  border-color: #dcfce7;
+}
+#hold-btn[data-mode=tapin] #hold-btn-main {
+  color: #fef08a;
+}
 #hold-btn[data-held=true] {
   transform: translateY(3px);
   box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.35), 0 1px 0 #8a6a12;
@@ -28803,7 +28815,8 @@ table.worlds-card tr.you-row td {
         afterDebrief(round);
         break;
       case "putt-plan":
-        launchPutt(round, puttOnPace(round), nowMs);
+        if (isTapIn(round)) launchTapIn(round, nowMs);
+        else launchPutt(round, puttOnPace(round), nowMs);
         break;
       case "skill-over":
         restartSkillGame(round);
@@ -28954,16 +28967,54 @@ table.worlds-card tr.you-row td {
       f.runoutUntilMs = nowMs + 180 + Math.min(600, rolledFt * 10);
     } else settleThrow(round, nowMs);
   }
-  function tapIn(round, state) {
+  var isTapIn = (round) => Boolean(
+    round?.phase === "putt-plan" && round.st && !round.st.holed && round.st.distanceToTargetFt <= TAP_IN_FEET && round.mode !== "green" && round.mode !== "putts" && round.mode !== "skill"
+  );
+  function launchTapIn(round, nowMs = 0) {
+    const disc = putterOf(round);
     const target = round.hole.target;
-    return applyPuttToHoleState(state, {
-      outcome: "holed",
-      hitPart: "chains",
-      lieAfter: { x: target.x, y: target.y },
-      grip: round.plan.grip,
-      hand: "right",
-      points: [{ time: 0, x: state.lie.x, y: state.lie.y, z: 3.1, bank: 0 }, { time: 0.16, x: target.x, y: target.y, z: 2.2, bank: 0 }]
-    }, { waterPermadeath: false }).state;
+    const fromLie = round.st.lie;
+    const fromFt = Math.max(1, dist6(fromLie, target));
+    const tz = round.hole?.heightAt ? round.hole.heightAt(target.x, target.y) : 0;
+    const lz = round.hole?.heightAt ? round.hole.heightAt(fromLie.x, fromLie.y) : 0;
+    const points = Array.from({ length: 9 }, (_, i) => {
+      const u = i / 8;
+      const zArc = (3.15 + lz) * (1 - u) + (2.45 + tz) * u + Math.sin(u * Math.PI) * 0.55;
+      return {
+        time: +(u * 0.28).toFixed(3),
+        x: fromLie.x + (target.x - fromLie.x) * u,
+        y: fromLie.y + (target.y - fromLie.y) * u,
+        z: +Math.max(0.2, zArc - (round.hole?.heightAt ? round.hole.heightAt(fromLie.x + (target.x - fromLie.x) * u, fromLie.y + (target.y - fromLie.y) * u) : 0)).toFixed(2),
+        bank: 0
+      };
+    });
+    const result = { outcome: "holed", hitPart: "chains", lieAfter: { x: target.x, y: target.y }, grip: round.plan.grip, hand: "right", points, callout: "Tap-in!" };
+    const applied = applyPuttToHoleState(round.st, result, { waterPermadeath: false });
+    round.lastLieBefore = { x: round.anchorLie.x, y: round.anchorLie.y };
+    round.flight = {
+      kind: "putt",
+      isTapIn: true,
+      disc,
+      result,
+      applied,
+      powerFrac: 1,
+      onPace: 1,
+      slope: null,
+      fromFt,
+      timingTag: "tap-in",
+      tense: false,
+      lieBefore: { x: fromLie.x, y: fromLie.y },
+      points: applied.shot.points,
+      startMs: nowMs,
+      durationMs: 280
+    };
+    round.phase = "putt-flight";
+    round.sounds.push("snap");
+  }
+  function tapInNow(round, nowMs = 0) {
+    if (!isTapIn(round)) return false;
+    launchTapIn(round, nowMs);
+    return true;
   }
   function settleThrow(round, nowMs) {
     const f = round.flight;
@@ -28997,14 +29048,13 @@ table.worlds-card tr.you-row td {
     if (isWorlds && !shot.holed && shot.outcome === "fairway" && next.distanceToTargetFt <= 22) round.sounds.push("cheer");
     const wasTee = shot.isTeeShot;
     if (isScored(round)) round.log.push({ kind: "throw", grade: f.resolved.grade, outcome: shot.outcome, tree: shot.outcome === "tree" || shot.hitPart === "trunk", bramble: Boolean(f.brambled) });
-    const tapped = !next.holed && next.distanceToTargetFt <= TAP_IN_FEET && isScored(round);
+    const tapInNext = !next.holed && next.distanceToTargetFt <= TAP_IN_FEET && isScored(round);
     const restFt = next.holed ? 0 : next.distanceToTargetFt;
-    if (tapped) next = tapIn(round, next);
     tallyThrow(round, f, shot, restFt);
     keepFirstDrive(round, shot);
     const landed = shot.points[shot.points.length - 1] || shot.lieAfter;
     round.records.push(throwRecord({ mode: round.mode, game: round.skill?.id, tempo: roundTempo(round), resolved: f.resolved, effort: f.plan.effort, discId: f.disc.id, carryFt: dist6(landed, f.lieBefore), restFt, gauge: f.gauge || null }));
-    round.debrief = buildDebrief(round, f, shot, landed, restFt, discBefore, discAfter, tapped);
+    round.debrief = buildDebrief(round, f, shot, landed, restFt, discBefore, discAfter, tapInNext);
     if (f.resolved.grade === "pure" && isScored(round)) addXp(round, "Pure release", XP.pureRelease * homeShare(round));
     if (isScored(round) && wasTee && restFt <= 20) addXp(round, shot.holed ? "Ace" : "Parked it", XP.parked);
     if (round.mode === "field") {
@@ -29219,7 +29269,7 @@ table.worlds-card tr.you-row td {
     else if (shot.outcome === "ob") headline = formatOb(round.hole, { context: "headline", rolled: Boolean(roll) });
     else if (shot.outcome === "water" && roll) headline = "Rolled into the water. One stroke penalty.";
     else if (shot.bramble) headline = shot.bramble.penalty ? `Buried in the blackberries, ${Math.round(restFt)} ft out. One stroke penalty.` : `In the blackberries, ${Math.round(restFt)} ft out. It stopped dead.`;
-    else if (tapped) headline = `Parked, ${Math.round(restFt)} ft. Tap-in.`;
+    else if (tapped) headline = `Parked, ${Math.max(1, Math.round(restFt))} ft \u2014 tap-in next.`;
     else if (restFt <= CIRCLE_ONE_FEET) headline = `${Math.round(restFt)} ft. Inside the circle.`;
     else headline = `${Math.round(restFt)} ft to the pin.`;
     return {
@@ -29228,6 +29278,7 @@ table.worlds-card tr.you-row td {
       grade: r.grade,
       outcome: shot.outcome,
       holed: Boolean(shot.holed),
+      tapInNext: Boolean(tapped),
       bramble: shot.bramble || null,
       carryFt: Math.round(dist6(landed, f.lieBefore)),
       plannedCarryFt: Math.round(planned?.carryFt ?? 0),
@@ -29266,7 +29317,14 @@ table.worlds-card tr.you-row td {
     return void 0;
   }
   function arriveAtLie(round) {
-    round.anchorLie = round.st.lie;
+    let anchor = round.st.lie;
+    const dPin = dist6(anchor, round.hole.target);
+    if (dPin < 2.6) {
+      const prev = round.lastLieBefore || round.hole.tee || { x: round.hole.target.x, y: round.hole.target.y - 10 };
+      const dx = prev.x - round.hole.target.x, dy = prev.y - round.hole.target.y, dl = Math.hypot(dx, dy) || 1;
+      anchor = { x: round.hole.target.x + dx / dl * 2.8, y: round.hole.target.y + dy / dl * 2.8 };
+    }
+    round.anchorLie = anchor;
     round.plan.stepOutFt = 0;
     if (round.st.distanceToTargetFt <= CIRCLE_TWO_FEET) {
       round.plan.discId = putterOf(round).id;
@@ -29280,6 +29338,7 @@ table.worlds-card tr.you-row td {
   function canToggleShotMode(round) {
     if (!round || !round.st || !round.hole) return false;
     if (round.phase !== "putt-plan" && round.phase !== "plan") return false;
+    if (isTapIn(round)) return false;
     if (round.mode === "putts" || round.mode === "green" || round.mode === "range" || round.mode === "field" || round.mode === "skill") return false;
     return round.st.distanceToTargetFt <= CIRCLE_TWO_FEET;
   }
@@ -29379,6 +29438,10 @@ table.worlds-card tr.you-row td {
   }
   function puttWith(round, powerFrac = 1, nowMs = 0) {
     if (round.phase !== "putt-plan") return;
+    if (isTapIn(round)) {
+      launchTapIn(round, nowMs);
+      return;
+    }
     launchPutt(round, powerFrac, nowMs);
   }
   function settlePutt(round, nowMs) {
@@ -29401,7 +29464,7 @@ table.worlds-card tr.you-row td {
     const missNote = f.timingTag && f.timingTag !== "pure" ? f.timingTag : powerWord;
     const slopeWord = f.slope ? ` ${f.slope.uphill ? "uphill" : "downhill"} (on pace was ${Math.round(f.onPace * 100)}%)` : "";
     const ranPast = !made && f.slope && f.result.pastFt > 0 ? `, ran ${Math.round(f.result.pastFt)} ft past` : "";
-    round.banner = { text: made ? `Chains from ${Math.round(f.fromFt)} ft!` : f.result.callout || "Missed", sub: made ? "" : `${Math.round(f.powerFrac * 100)}% power, ${missNote}${slopeWord}${ranPast}`, good: made, untilMs: nowMs + 1500 };
+    round.banner = { text: f.isTapIn ? "Tap-in!" : made ? `Chains from ${Math.round(f.fromFt)} ft!` : f.result.callout || "Missed", sub: made ? "" : `${Math.round(f.powerFrac * 100)}% power, ${missNote}${slopeWord}${ranPast}`, good: made, untilMs: nowMs + 1500 };
     if (round.mode === "skill") {
       skillTried(round, { made, fromFt: f.fromFt, restFt: next.holed ? 0 : next.distanceToTargetFt, pastFt: f.result?.restOffset?.dy ?? 0 }, null, nowMs);
       return;
@@ -29426,7 +29489,6 @@ table.worlds-card tr.you-row td {
     if (isScored(round)) round.log.push({ kind: "putt", fromFt: f.fromFt, made, tense: f.tense });
     if (made && f.fromFt > CIRCLE_ONE_FEET) addXp(round, `Circle two putt, ${Math.round(f.fromFt)} ft`, XP.circleTwoPutt);
     else if (made && f.fromFt > 20) addXp(round, `Long putt, ${Math.round(f.fromFt)} ft`, XP.longPutt);
-    if (!next.holed && next.distanceToTargetFt <= TAP_IN_FEET) next = tapIn(round, next);
     round.st = next;
     if (next.holed) completeHole(round);
     else arriveAtLie(round);
@@ -30501,22 +30563,35 @@ table.worlds-card tr.you-row td {
     if (!target || !drawLineFn) return;
     const { speedMph } = gpWindParts(wind), sw = computeWindSway(target.wx ?? 0, target.wy ?? 0, wind, clockMs);
     const r = Math.max(2, target.radiusPx || 4), shake = gpClamp(target.chainShake ?? 0, 0, 1.5);
-    const chains = target.chains?.length ? target.chains : target.band && target.cage ? Array.from({ length: 7 }, (_, i) => {
+    const dense = r >= 5.5 && target.band && target.cage;
+    const chains = dense ? [
+      // Inner darker 5-chain core + outer bright 8-chain curtain for authentic 2-tier basket look
+      ...Array.from({ length: 5 }, (_, i) => {
+        const u = (i - 2) / 2, bx = target.band.sx, by = target.band.sy, cy = target.cage.sy;
+        return { inner: true, x0: bx + u * r * 0.52, y0: by + 1, xMid: bx + u * r * 0.3, yMid: by + (cy - by) * 0.58, x1: target.cage.sx + u * r * 0.16, y1: cy - 1 };
+      }),
+      ...Array.from({ length: 8 }, (_, i) => {
+        const u = (i - 3.5) / 3.5, bx = target.band.sx, by = target.band.sy, cy = target.cage.sy;
+        return { inner: false, x0: bx + u * r * 0.94, y0: by, xMid: bx + u * r * 0.58, yMid: by + (cy - by) * 0.55, x1: target.cage.sx + u * r * 0.3, y1: cy - 1 };
+      })
+    ] : target.chains?.length ? target.chains : target.band && target.cage ? Array.from({ length: 7 }, (_, i) => {
       const u = (i - 3) / 3, bx = target.band.sx, by = target.band.sy, cy = target.cage.sy;
-      return { x0: bx + u * r * 0.88, y0: by, xMid: bx + u * r * 0.54, yMid: by + (cy - by) * 0.56, x1: target.cage.sx + u * r * 0.3, y1: cy };
+      return { inner: false, x0: bx + u * r * 0.88, y0: by, xMid: bx + u * r * 0.54, yMid: by + (cy - by) * 0.56, x1: target.cage.sx + u * r * 0.3, y1: cy };
     }) : [];
     if (!chains.length) return;
-    const amp = gpClamp((0.42 + shake * 1.65 + speedMph * 0.08) * Math.max(0.95, r * 0.26), 1.05, Math.max(1.5, r * 0.65));
+    const amp = gpClamp((0.36 + shake * 1.55 + speedMph * 0.07) * Math.max(0.95, r * 0.24), 0.9, Math.max(1.5, r * 0.58));
     const wBias = sw.dxPx * 0.2 + sw.flagDir * Math.min(1.2, speedMph * 0.06);
-    const cMain = cols?.chain ?? cols?.main ?? cols?.light ?? "#f1f5f9";
-    const cHi = cols?.hi ?? cols?.glint ?? cols?.trim ?? cMain, cSh = cols?.shadow ?? cols?.dark ?? cols?.ink ?? cMain;
+    const cMain = cols?.chain ?? cols?.main ?? cols?.light ?? "#e2ecf5";
+    const cHi = cols?.hi ?? cols?.glint ?? cols?.trim ?? "#ffffff", cSh = cols?.shadow ?? cols?.dark ?? cols?.ink ?? "#74879b";
     for (let i = 0; i < chains.length; i += 1) {
       const ch = chains[i], baseMidX = (ch.x0 + ch.x1) * 0.5;
-      const rattle = Math.sin((Number(clockMs) || 0) * 0.011 + i * 1.37 + sw.dxPx * 0.3) * amp;
+      const rattle = Math.sin((Number(clockMs) || 0) * 0.011 + i * 1.37 + sw.dxPx * 0.3) * amp * (ch.inner ? 0.65 : 1);
       const ux = ch.x0 * 0.6 + baseMidX * 0.4 + rattle * 0.6 + wBias * 0.35, uy = ch.y0 + (ch.yMid - ch.y0) * 0.55;
       const mx = baseMidX + rattle + wBias * 0.65, my = ch.yMid + Math.abs(rattle) * 0.12;
-      drawLineFn(ch.x0, ch.y0, ux, uy, cMain);
-      drawLineFn(ux, uy, mx, my, (i & 1) === 0 ? cHi : cMain);
+      const colA = ch.inner ? cSh : cMain;
+      const colB = ch.inner ? cSh : (i & 1) === 0 ? cHi : cMain;
+      drawLineFn(ch.x0, ch.y0, ux, uy, colA);
+      drawLineFn(ux, uy, mx, my, colB);
       drawLineFn(mx, my, ch.x1 + rattle * 0.35 + wBias * 0.25, ch.y1, cSh);
     }
   }
@@ -30631,23 +30706,22 @@ table.worlds-card tr.you-row td {
     const p = marker && marker.proj !== void 0 ? marker.proj : marker;
     if (!p || !Number.isFinite(p.sx) || !Number.isFinite(p.sy)) return;
     const cx = Math.round(p.sx), cy = Math.round(p.sy);
-    const rx = Math.max(3.5, Math.round(marker.rx ?? marker.radiusPx ?? gpClamp((p.scale || 8) * 0.44, 3.5, 7.5)));
-    const ry = Math.max(1.8, Math.round(marker.ry ?? rx * 0.45));
-    const shadow = cols?.shadow ?? cols?.ink ?? "#0f172a", body = cols?.body ?? cols?.fill ?? "#38bdf8";
-    const rim = cols?.rim ?? cols?.ring ?? "#fde047", glint = cols?.glint ?? cols?.hi ?? "#ffffff", tick2 = cols?.tick ?? cols?.accent ?? rim;
-    if (drawEllipseFn) drawEllipseFn(cx, cy + 1, rx + 1, ry + 1, shadow);
-    if (drawLineFn) {
-      drawLineFn(cx - rx - 2, cy + 1, cx - rx - 4, cy - 2, tick2);
-      drawLineFn(cx + rx + 2, cy + 1, cx + rx + 4, cy - 2, tick2);
+    const rx = Math.max(3.5, Math.round(marker.rx ?? marker.radiusPx ?? gpClamp((p.scale || 8) * 0.46, 3.5, 9.5)));
+    const ry = Math.max(1.8, Math.round(marker.ry ?? rx * 0.44));
+    const shadow = cols?.shadow ?? cols?.ink ?? "#122618", body = cols?.body ?? cols?.fill ?? "#38bdf8";
+    const rim = cols?.rim ?? cols?.ring ?? "#fde047", glint = cols?.glint ?? cols?.hi ?? "#ffffff";
+    if (drawEllipseFn) {
+      drawEllipseFn(cx + 0.8, cy + 1.6, rx + 1.2, ry + 0.8, shadow);
+      drawEllipseFn(cx, cy + 0.9, rx, ry, "#142436");
+      drawEllipseFn(cx, cy, rx, ry, body);
     }
-    if (drawEllipseFn) drawEllipseFn(cx, cy, rx, ry, body);
     if (drawRingFn) {
       drawRingFn(cx, cy, rx, ry, rim);
-      if (rx >= 4) drawRingFn(cx, cy, Math.max(2, rx - 2), Math.max(1, ry - 1), glint);
+      if (rx >= 5) drawRingFn(cx, cy - 0.3, Math.max(2, rx * 0.56), Math.max(1, ry * 0.52), glint);
     }
     if (drawLineFn) {
-      const gy = cy - Math.max(0, Math.floor(ry * 0.35));
-      drawLineFn(cx - Math.max(1, Math.floor(rx * 0.45)), gy, cx - 1, gy, glint);
+      const gy = cy - Math.max(0.5, Math.floor(ry * 0.42));
+      drawLineFn(cx - Math.max(1.5, Math.floor(rx * 0.52)), gy, cx + Math.max(0.5, Math.floor(rx * 0.15)), gy, glint);
     }
   }
   function drawShadedBale(pr, drawRectFn, drawLineFn, cols = {}) {
@@ -31920,22 +31994,70 @@ table.worlds-card tr.you-row td {
       surf.ellipse(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, rad2, rad2, col, 1);
     }
   }
-  function drawDiscBagHibit(surf, x, footY, scalePxPerFt, hazeFn = (c) => c) {
-    const h = clamp23(Math.round(scalePxPerFt * 1.75), 4, 24);
-    const w = Math.max(3, Math.round(h * 0.78));
-    const bx = Math.round(x - w * 0.5), by = Math.round(footY - h);
-    surf.ellipse(x + 1, footY + 0.5, w * 0.65, Math.max(1.2, h * 0.16), hazeFn("#17261c"), 0.42);
-    surf.rect(bx - 1, by, w + 2, h + 1, hazeFn("#18202b"), 1);
-    surf.rect(bx, by + 1, w, h - 1, hazeFn("#2e3846"), 1);
-    surf.rect(bx, by + 1, Math.max(1, Math.round(w * 0.44)), h - 1, hazeFn("#455569"), 1);
-    const midY = by + Math.round(h * 0.48);
-    surf.rect(bx + 1, by + Math.round(h * 0.16), Math.max(2, w - 2), Math.max(2, Math.round(h * 0.22)), hazeFn("#1d2530"), 1);
-    const discCols = ["#ff6452", "#54d8ff", "#ffd15c", "#6ee7b7"];
-    const slotW = Math.max(2, w - 2);
-    for (let i = 0; i < Math.min(4, slotW); i += 1) {
-      surf.rect(bx + 1 + Math.round(i * slotW / 4), midY, Math.max(1, Math.round(slotW / 4)), Math.max(2, Math.round(h * 0.26)), hazeFn(discCols[i]), 1);
+  function drawTaperedSeg(surf, x0, y0, x1, y1, r0, r110, colLit, colShd, colInk, hiRes) {
+    const dist8 = Math.hypot(x1 - x0, y1 - y0);
+    const steps = Math.max(1, Math.ceil(dist8 * 1.35));
+    if (hiRes && colInk) {
+      for (let i = 0; i <= steps; i += 1) {
+        const t = i / steps, rad2 = Math.max(0.7, r0 + (r110 - r0) * t) + 0.85;
+        surf.ellipse(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, rad2, rad2, colInk, 1);
+      }
     }
-    surf.rect(bx + Math.round(w * 0.3), by - Math.max(1, Math.round(h * 0.12)), Math.max(2, Math.round(w * 0.4)), Math.max(1, Math.round(h * 0.12)), hazeFn("#222b38"), 1);
+    for (let i = 0; i <= steps; i += 1) {
+      const t = i / steps, rad2 = Math.max(0.55, r0 + (r110 - r0) * t);
+      const px = x0 + (x1 - x0) * t, py = y0 + (y1 - y0) * t;
+      surf.ellipse(px, py, rad2, rad2, colShd, 1);
+      if (hiRes && rad2 >= 1.35) {
+        surf.ellipse(px - rad2 * 0.22, py - rad2 * 0.12, rad2 * 0.72, rad2 * 0.82, colLit, 1);
+      }
+    }
+  }
+  function drawDiscBagHibit(surf, x, footY, scalePxPerFt, hazeFn = (c) => c) {
+    const h = clamp23(Math.round(scalePxPerFt * 1.9), 5, 52);
+    const w = Math.max(4, Math.round(h * 0.84));
+    const bx = Math.round(x - w * 0.5), by = Math.round(footY - h);
+    const hC = (c) => hazeFn(c);
+    surf.ellipse(x + Math.max(1, w * 0.1), footY + 0.8, w * 0.72, Math.max(1.4, h * 0.17), hC("#15271a"), 0.45);
+    surf.rect(bx - 1, by + h - Math.max(1, Math.round(h * 0.08)), w + 2, Math.max(1, Math.round(h * 0.11)), hC("#0e141c"), 1);
+    if (w >= 12) {
+      const botW = Math.max(3, Math.round(w * 0.24)), botH = Math.max(5, Math.round(h * 0.44));
+      const botX = bx + w - 1, botY = by + Math.round(h * 0.34);
+      surf.rect(botX, botY, botW + 1, botH, hC("#121a24"), 1);
+      surf.rect(botX + 1, botY + 1, botW - 1, botH - 2, hC("#4fa3c7"), 1);
+      surf.rect(botX + 1, botY + 1, Math.max(1, Math.floor(botW * 0.4)), botH - 2, hC("#8dd8f2"), 0.85);
+      surf.rect(botX + 1, botY - Math.max(1, Math.round(h * 0.08)), Math.max(2, botW - 1), Math.max(1, Math.round(h * 0.09)), hC("#dce6f0"), 1);
+      surf.rect(botX, botY + Math.round(botH * 0.45), botW + 1, Math.round(botH * 0.55), hC("#242f3e"), 0.82);
+    }
+    const qW = Math.max(2, Math.round(w * 0.52)), qH = Math.max(2, Math.round(h * 0.14));
+    surf.rect(Math.round(x - qW * 0.35), by - Math.max(2, Math.round(h * 0.14)), Math.max(2, Math.round(qW * 0.7)), Math.max(1, Math.round(h * 0.12)), hC("#1e2836"), 1);
+    if (w >= 10) {
+      surf.ellipse(x - w * 0.1, by + 1, w * 0.22, Math.max(1.2, h * 0.07), hC("#f6c453"), 1);
+      surf.ellipse(x + w * 0.1, by + 1.5, w * 0.2, Math.max(1.2, h * 0.06), hC("#6ee7b7"), 1);
+    }
+    surf.rect(bx - 1, by, w + 2, h + 1, hC("#131a24"), 1);
+    surf.rect(bx, by + 1, w, h - 1, hC("#283344"), 1);
+    surf.rect(bx, by + 1, Math.max(2, Math.round(w * 0.46)), h - 1, hC("#3d4e66"), 1);
+    surf.rect(bx + Math.round(w * 0.82), by + 1, Math.max(1, Math.round(w * 0.18)), h - 1, hC("#1b2330"), 1);
+    surf.rect(bx + 1, by + Math.round(h * 0.1), Math.max(2, w - 2), Math.max(2, Math.round(h * 0.22)), hC("#1b2432"), 1);
+    if (h >= 16) surf.rect(bx + 1, by + Math.round(h * 0.31), Math.max(2, w - 2), 1, hC("#637b99"), 0.9);
+    const bayX = bx + Math.max(1, Math.round(w * 0.1)), bayW = Math.max(3, w - Math.max(2, Math.round(w * 0.2)));
+    const bayY = by + Math.round(h * 0.42), bayH = Math.max(3, Math.round(h * 0.36));
+    surf.rect(bayX - 1, bayY - 1, bayW + 2, bayH + 2, hC("#0e141d"), 1);
+    const discCols = ["#ff6452", "#fb923c", "#ffd15c", "#6ee7b7", "#54d8ff", "#a78bfa", "#f472b6", "#e2e8f0"];
+    const count = Math.min(discCols.length, Math.max(4, Math.floor(bayW / 2.2)));
+    const step = bayW / count;
+    for (let i = 0; i < count; i += 1) {
+      const dx = bayX + Math.round(i * step);
+      const dw = Math.max(1, Math.round(step) - (bayW >= 14 ? 1 : 0));
+      surf.rect(dx, bayY + 1, dw, bayH - 1, hC(discCols[i]), 1);
+      if (bayH >= 6) surf.rect(dx, bayY + 1, dw, 1, "#ffffff", 0.45);
+    }
+    if (h >= 18) {
+      const py = bayY + bayH + 2, ph = Math.max(2, by + h - py - 2);
+      surf.rect(bx + 2, py, Math.max(2, w - 4), ph, hC("#1e2837"), 1);
+      surf.rect(bx + 2, py, Math.max(2, w - 4), 1, hC("#506480"), 0.9);
+      surf.set(x, py + 1, hC("#f6c453"), 1);
+    }
   }
   function buildHibitPose(actor, clockMs, isCompanion, crowdRole = null, cheerBoost = 0) {
     const t = (clockMs || 0) * 1e-3;
@@ -32332,25 +32454,31 @@ table.worlds-card tr.you-row td {
     const lHnd = [lSh[0] + sw(pose.lHand[0]), lSh[1] + sc(pose.lHand[1])];
     const rElb = [rSh[0] + sw(pose.rElbow[0]), rSh[1] + sc(pose.rElbow[1])];
     const rHnd = [rSh[0] + sw(pose.rHand[0]), rSh[1] + sc(pose.rHand[1])];
+    const hiRes = totalPx >= 46;
     const rad2 = Math.max(0.85, 1.16 * S);
-    const drawLimb = (a, b, r, col, darkCol) => {
-      if (totalPx > 26) drawSeg(surf, a[0], a[1], b[0], b[1], r + Math.max(0.45, S * 0.42), h(darkCol));
-      drawSeg(surf, a[0], a[1], b[0], b[1], r, h(col));
+    const drawLimb = (a, b, r0, r110, colLit, colShd, darkCol) => {
+      drawTaperedSeg(surf, a[0], a[1], b[0], b[1], r0, r110, h(colLit), h(colShd), totalPx > 26 ? h(darkCol) : null, hiRes);
     };
     const drawArm = (sh, elb, hnd, side) => {
       const sleeve = ch.top.sleeve ?? 0.42;
       const mid1 = [sh[0] + (elb[0] - sh[0]) * Math.min(1, sleeve * 1.4), sh[1] + (elb[1] - sh[1]) * Math.min(1, sleeve * 1.4)];
-      const tc = side < 0 ? ch.top.c[0] : ch.top.c[1];
+      const tcLit = side < 0 ? ch.top.c[0] : mixHex2(ch.top.c[0], ch.top.c[1], 0.45);
+      const tcShd = side < 0 ? ch.top.c[1] : ch.top.c[2];
       if (sleeve < 0.8) {
-        const sk = side < 0 ? ch.skin[0] : ch.skin[1];
-        drawLimb(mid1, elb, rad2 * 0.82, sk, ch.skin[2]);
-        drawLimb(elb, hnd, rad2 * 0.74, sk, ch.skin[2]);
-        drawLimb(sh, mid1, rad2 * 1, tc, ch.top.c[2]);
+        const skLit = side < 0 ? ch.skin[0] : mixHex2(ch.skin[0], ch.skin[1], 0.35);
+        const skShd = ch.skin[1];
+        drawLimb(mid1, elb, rad2 * 0.86, rad2 * 0.78, skLit, skShd, ch.skin[2]);
+        drawLimb(elb, hnd, rad2 * 0.78, rad2 * 0.62, skLit, skShd, ch.skin[2]);
+        drawLimb(sh, mid1, rad2 * 1.08, rad2 * 0.96, tcLit, tcShd, ch.top.c[2]);
+        if (hiRes) surf.ellipse(mid1[0], mid1[1], rad2 * 0.98, Math.max(1, rad2 * 0.38), h(ch.top.c[2]), 0.85);
       } else {
-        drawLimb(sh, elb, rad2 * 0.94, tc, ch.top.c[2]);
-        drawLimb(elb, hnd, rad2 * 0.84, tc, ch.top.c[2]);
+        drawLimb(sh, elb, rad2 * 1.02, rad2 * 0.88, tcLit, tcShd, ch.top.c[2]);
+        drawLimb(elb, hnd, rad2 * 0.86, rad2 * 0.7, tcLit, tcShd, ch.top.c[2]);
+        if (hiRes) surf.ellipse(hnd[0], hnd[1] - rad2 * 0.25, rad2 * 0.76, Math.max(1, rad2 * 0.35), h(ch.top.c[2]), 0.85);
       }
-      surf.ellipse(hnd[0], hnd[1], rad2 * 0.76, rad2 * 0.76, h(ch.skin[0]), 1);
+      if (hiRes) surf.ellipse(sh[0] - side * rad2 * 0.1, sh[1], rad2 * 1.05, rad2 * 0.92, h(tcLit), 1);
+      if (hiRes) surf.ellipse(hnd[0], hnd[1], rad2 * 0.82, rad2 * 0.76, h(ch.skin[2]), 1);
+      surf.ellipse(hnd[0] - 0.3, hnd[1] - 0.2, rad2 * 0.7, rad2 * 0.66, h(ch.skin[0]), 1);
     };
     const discCol = actor?.discColor || "#ff6452";
     const drawHeldDisc2 = () => {
@@ -32358,25 +32486,47 @@ table.worlds-card tr.you-row td {
       const dh = pose.discAtHip ? lHnd : rHnd;
       const dx = pose.discAtHip ? -1.4 : pose.turnedBack ? -2.2 : pose.portrait ? 1.8 : 2;
       const dy = pose.discAtHip ? 1.2 : pose.portrait ? -0.4 : -0.2;
-      const drx = pose.portrait ? 3.5 : 3.3, dry = pose.portrait ? 1.6 : 1.25;
-      surf.ellipse(dh[0] + sw(dx), dh[1] + sc(dy), sw(drx) + 0.5, Math.max(1.2, sc(dry)) + 0.5, h(mixHex2(discCol, "#0a1220", 0.55)), 1);
-      surf.ellipse(dh[0] + sw(dx), dh[1] + sc(dy), sw(drx), Math.max(1, sc(dry)), h(discCol), 1);
-      surf.ellipse(dh[0] + sw(dx - 0.3), dh[1] + sc(dy - 0.3), sw(drx * 0.6), Math.max(0.7, sc(dry * 0.5)), h(mixHex2(discCol, "#ffffff", 0.48)), 1);
+      const drx = pose.portrait ? 3.5 : 3.4, dry = pose.portrait ? 1.6 : 1.3;
+      const cxD = dh[0] + sw(dx), cyD = dh[1] + sc(dy);
+      const rxD = sw(drx), ryD = Math.max(1.2, sc(dry));
+      surf.ellipse(cxD, cyD + (hiRes ? 1 : 0.4), rxD + 0.7, ryD + 0.7, h(mixHex2(discCol, "#0a1220", 0.65)), 1);
+      surf.ellipse(cxD, cyD + (hiRes ? 0.55 : 0.2), rxD, ryD, h(mixHex2(discCol, "#0a1220", 0.35)), 1);
+      surf.ellipse(cxD, cyD, rxD, ryD, h(discCol), 1);
+      surf.ellipse(cxD - rxD * 0.14, cyD - ryD * 0.22, rxD * 0.62, Math.max(0.7, ryD * 0.48), h(mixHex2(discCol, "#ffffff", 0.55)), 1);
+      if (hiRes) surf.ellipse(cxD - rxD * 0.24, cyD - ryD * 0.26, rxD * 0.26, Math.max(0.5, ryD * 0.22), "#ffffff", 0.75);
     };
     const drawLeg = (hp, kn, ft, isFront) => {
-      const bCol = isFront ? ch.bottom.c[0] : ch.bottom.c[1];
-      const bDark = mixHex2(ch.bottom.c[1], "#0b1018", 0.42);
+      const bLit = isFront ? ch.bottom.c[0] : mixHex2(ch.bottom.c[0], ch.bottom.c[1], 0.45);
+      const bShd = ch.bottom.c[1];
+      const bDark = mixHex2(ch.bottom.c[1], "#0b1018", 0.48);
       if (ch.bottom.kind === "shorts") {
-        drawLimb(kn, ft, rad2 * 0.82, isFront ? ch.skin[0] : ch.skin[1], ch.skin[2]);
-        const sockTop = [ft[0] + (kn[0] - ft[0]) * 0.34, ft[1] + (kn[1] - ft[1]) * 0.34];
-        drawSeg(surf, sockTop[0], sockTop[1], ft[0], ft[1], rad2 * 0.82, h(ch.socks));
-        drawLimb(hp, kn, rad2 * 1.08, bCol, bDark);
+        const skLit = isFront ? ch.skin[0] : mixHex2(ch.skin[0], ch.skin[1], 0.38);
+        drawLimb(kn, ft, rad2 * 0.88, rad2 * 0.64, skLit, ch.skin[1], ch.skin[2]);
+        const sockTop = [ft[0] + (kn[0] - ft[0]) * 0.36, ft[1] + (kn[1] - ft[1]) * 0.36];
+        drawTaperedSeg(surf, sockTop[0], sockTop[1], ft[0], ft[1], rad2 * 0.76, rad2 * 0.68, h(ch.socks), h(mixHex2(ch.socks, "#8b9bb0", 0.25)), hiRes ? h("#1b2430") : null, hiRes);
+        if (hiRes) {
+          const stripeY = sockTop[1] + (ft[1] - sockTop[1]) * 0.24;
+          const stripeX = sockTop[0] + (ft[0] - sockTop[0]) * 0.24;
+          surf.rect(stripeX - rad2 * 0.68, stripeY, rad2 * 1.36, Math.max(1, sc(0.45)), h(ch.top.accent || ch.top.c[0]), 0.9);
+        }
+        drawLimb(hp, kn, rad2 * 1.18, rad2 * 1.02, bLit, bShd, bDark);
+        if (hiRes) surf.ellipse(kn[0], kn[1], rad2 * 1.04, Math.max(1, rad2 * 0.36), h(bDark), 0.75);
       } else {
-        drawLimb(hp, kn, rad2 * 1.06, bCol, bDark);
-        drawLimb(kn, ft, rad2 * 0.92, bCol, bDark);
+        drawLimb(hp, kn, rad2 * 1.16, rad2 * 0.98, bLit, bShd, bDark);
+        drawLimb(kn, ft, rad2 * 0.96, rad2 * 0.8, bLit, bShd, bDark);
+        if (hiRes) surf.ellipse(ft[0], ft[1] - sc(0.6), rad2 * 0.86, Math.max(1, rad2 * 0.35), h(bDark), 0.7);
       }
-      surf.ellipse(ft[0] + sw(isFront ? 0.7 : -0.4), ft[1] - sc(0.45), sw(2.1), Math.max(1, sc(1.1)), h(ch.shoe[0]), 1);
-      surf.rect(ft[0] - sw(1), ft[1] + sc(0.15), sw(3), Math.max(1, sc(0.8)), h(ch.shoe[1]), 1);
+      const fx = ft[0] + sw(isFront ? 0.7 : -0.4), fy = ft[1];
+      if (hiRes) {
+        surf.ellipse(fx, fy - sc(0.42), sw(2.35), Math.max(1.4, sc(1.35)), h("#121822"), 1);
+        surf.ellipse(fx, fy - sc(0.55), sw(2.15), Math.max(1.2, sc(1.12)), h(ch.shoe[0]), 1);
+        surf.ellipse(fx - sw(0.45), fy - sc(0.85), sw(1.15), Math.max(0.8, sc(0.55)), h(mixHex2(ch.shoe[0], "#ffffff", 0.35)), 0.85);
+        surf.rect(fx - sw(2.05), fy - sc(0.05), sw(4.1), Math.max(1, sc(0.55)), h("#e8eef5"), 0.95);
+        surf.rect(fx - sw(2.1), fy + sc(0.45), sw(4.2), Math.max(1, sc(0.55)), h(ch.shoe[1]), 1);
+      } else {
+        surf.ellipse(fx, fy - sc(0.45), sw(2.1), Math.max(1, sc(1.1)), h(ch.shoe[0]), 1);
+        surf.rect(ft[0] - sw(1), fy + sc(0.15), sw(3), Math.max(1, sc(0.8)), h(ch.shoe[1]), 1);
+      }
     };
     const lFront = pose.lArmFront !== void 0 ? Boolean(pose.lArmFront) : false;
     const rFront = pose.rArmFront !== void 0 ? Boolean(pose.rArmFront) : true;
@@ -32413,6 +32563,13 @@ table.worlds-card tr.you-row td {
     const midTop = (tPts[0][0] + tPts[1][0]) * 0.5 + sw(0.35);
     const midBot = (tPts[2][0] + tPts[3][0]) * 0.5 + sw(0.35);
     surf.poly([[midTop, shY], tPts[1], tPts[2], [midBot, hipY + sc(1)]], h(ch.top.c[1]), 1);
+    if (hiRes) {
+      const hiLit = h(mixHex2(ch.top.c[0], "#ffffff", 0.22));
+      surf.poly([[tPts[0][0] + sw(0.4), shY + sc(0.4)], [midTop - sw(0.6), shY + sc(0.4)], [midBot - sw(1), shY + sc(4.2)], [tPts[0][0] + sw(0.6), shY + sc(4)]], hiLit, 0.58);
+      surf.line(shX + sw(0.2), shY + sc(2.2), hipX + sw(0.3), hipY - sc(1.2), h(ch.top.c[2]), 1, 0.32);
+      surf.ellipse(shX, shY + sc(0.3), sw(1.8), Math.max(1, sc(0.75)), h(ch.top.c[2]), 0.9);
+      surf.rect(hipL - sw(0.3), hipY - sc(0.2), Math.max(2, hipR - hipL + sw(0.6)), Math.max(1, sc(0.65)), h(ch.top.c[2]), 0.72);
+    }
     const tL = hipL + sw(0.15), tR = hipR - sw(0.15);
     if (ch.top.kind === "jersey" && ch.top.accent) {
       surf.poly([
@@ -32464,18 +32621,24 @@ table.worlds-card tr.you-row td {
     }
     const hx = Math.round(headX), hy = Math.round(headY);
     const hrX = headRx * W, hrY = headRy * S;
-    surf.rect(hx - sw(1), shY - sc(neck + 0.5), Math.max(1, sw(2)), Math.max(1, sc(neck + 1.3)), h(ch.skin[1]), 1);
-    if (totalPx > 26) surf.ellipse(hx, hy + S * 0.15, hrX + S * 0.42, hrY + S * 0.3, h(ch.skin[2]), 1);
+    surf.rect(hx - sw(1.05), shY - sc(neck + 0.5), Math.max(1, sw(2.1)), Math.max(1, sc(neck + 1.4)), h(ch.skin[1]), 1);
+    if (hiRes) surf.rect(hx - sw(1.05), shY - sc(neck + 0.5), Math.max(1, sw(2.1)), Math.max(1, sc(0.75)), h(ch.skin[2]), 0.75);
+    if (totalPx > 26) surf.ellipse(hx, hy + S * 0.15, hrX + S * 0.46, hrY + S * 0.34, h(ch.skin[2]), 1);
     if (pose.facingAway) {
-      surf.ellipse(hx, hy, hrX, hrY, h(ch.skin[1]), 1);
       const turnSide = (pose.headYaw || 0) >= 0 ? 1 : -1;
+      if (hiRes) surf.ellipse(hx + turnSide * hrX * 0.96, hy + hrY * 0.08, Math.max(1.2, sw(0.62)), Math.max(1.6, sc(0.95)), h(ch.skin[0]), 1);
+      surf.ellipse(hx, hy, hrX, hrY, h(ch.skin[1]), 1);
       surf.ellipse(hx + turnSide * hrX * 0.42, hy + hrY * 0.16, hrX * 0.5, hrY * 0.58, h(ch.skin[0]), 1);
       surf.ellipse(hx, hy - hrY * 0.24, hrX * 1.06, hrY * 0.92, h(ch.hair[0]), 1);
       surf.ellipse(hx - turnSide * hrX * 0.1, hy - hrY * 0.08, hrX * 1.02, hrY * 0.86, h(ch.hair[0]), 1);
-      surf.ellipse(hx + turnSide * hrX * 0.18, hy - hrY * 0.22, hrX * 0.68, hrY * 0.58, h(ch.hair[1]), 0.65);
+      surf.ellipse(hx + turnSide * hrX * 0.16, hy - hrY * 0.26, hrX * 0.66, hrY * 0.54, h(ch.hair[1]), 0.75);
+      if (hiRes) {
+        surf.ellipse(hx - turnSide * hrX * 0.28, hy - hrY * 0.42, hrX * 0.42, hrY * 0.28, h(mixHex2(ch.hair[1], "#ffffff", 0.22)), 0.55);
+        surf.rect(hx - hrX * 0.55, hy + hrY * 0.56, hrX * 1.1, Math.max(1, sc(0.55)), h(ch.hair[0]), 0.85);
+      }
       if (ch.ponytail) {
-        drawSeg(surf, hx - turnSide * sw(0.6), hy + sc(0.5), hx - turnSide * sw(2.2), hy + sc(4.4), Math.max(1, S * 1.25), h(ch.hair[0]));
-        surf.ellipse(hx - turnSide * sw(0.5), hy + sc(0.4), sw(0.9), sc(0.7), h("#e65c73"), 1);
+        drawTaperedSeg(surf, hx - turnSide * sw(0.6), hy + sc(0.5), hx - turnSide * sw(2.3), hy + sc(4.6), Math.max(1.1, S * 1.35), Math.max(0.7, S * 0.85), h(ch.hair[1]), h(ch.hair[0]), hiRes ? h("#181210") : null, hiRes);
+        surf.ellipse(hx - turnSide * sw(0.5), hy + sc(0.4), sw(0.95), sc(0.75), h("#e65c73"), 1);
       }
       if (ch.beard) {
         surf.ellipse(hx + turnSide * hrX * 0.48, hy + hrY * 0.46, hrX * 0.44, hrY * 0.34, h(ch.beard), 1);
@@ -32538,17 +32701,29 @@ table.worlds-card tr.you-row td {
       const hc = ch.hat.c;
       if (ch.hat.kind === "cap-back") {
         if (pose.facingAway) {
+          if (hiRes) surf.ellipse(hx, hy - hrY * 0.58, hrX * 1.16, hrY * 0.72, h(hc[2]), 1);
           surf.ellipse(hx, hy - hrY * 0.58, hrX * 1.12, hrY * 0.68, h(hc[0]), 1);
-          surf.ellipse(hx - sw(0.4), hy - hrY * 0.22, hrX * 0.96, Math.max(1, sc(1.1)), h(hc[1]), 1);
-          surf.rect(hx - hrX * 0.72, hy - hrY * 0.16, hrX * 1.44, Math.max(1, sc(0.75)), h(hc[2]), 0.85);
+          if (hiRes) {
+            surf.ellipse(hx + hrX * 0.28, hy - hrY * 0.54, hrX * 0.68, hrY * 0.58, h(hc[1]), 0.68);
+            surf.line(hx, hy - hrY * 1.22, hx, hy - hrY * 0.22, h(hc[2]), 1, 0.42);
+            surf.ellipse(hx, hy - hrY * 1.22, Math.max(1, sw(0.42)), Math.max(1, sc(0.32)), h(hc[2]), 0.9);
+          }
+          surf.ellipse(hx - sw(0.4), hy - hrY * 0.22, hrX * 0.98, Math.max(1.2, sc(1.15)), h(hc[1]), 1);
+          surf.rect(hx - hrX * 0.74, hy - hrY * 0.14, hrX * 1.48, Math.max(1, sc(0.75)), h(hc[2]), 0.9);
         } else {
           surf.ellipse(hx, hy - hrY * 0.72, hrX * 1.1, hrY * 0.58, h(hc[0]), 1);
           surf.rect(hx + sw(pose.turnedBack ? 1.6 : (pose.headYaw || 0) <= 0 ? 1.5 : -4.2), hy - hrY * 0.62, sw(2.9), Math.max(1, sc(0.95)), h(hc[1]), 1);
         }
       } else if (ch.hat.kind === "cap-fwd") {
+        if (hiRes) surf.ellipse(hx, hy - hrY * (pose.facingAway ? 0.58 : 0.7), hrX * 1.16, hrY * 0.7, h(hc[2]), 1);
         surf.ellipse(hx, hy - hrY * (pose.facingAway ? 0.58 : 0.7), hrX * 1.12, hrY * 0.66, h(hc[0]), 1);
+        if (hiRes) {
+          surf.ellipse(hx + hrX * 0.26, hy - hrY * (pose.facingAway ? 0.54 : 0.66), hrX * 0.68, hrY * 0.54, h(hc[1]), 0.68);
+          surf.ellipse(hx, hy - hrY * (pose.facingAway ? 1.2 : 1.3), Math.max(1, sw(0.42)), Math.max(1, sc(0.32)), h(hc[2]), 0.9);
+        }
         if (pose.facingAway) {
-          surf.rect(hx - sw(1.1), hy - hrY * 0.18, sw(2.2), Math.max(1, sc(1)), h(hc[2]), 1);
+          if (hiRes) surf.ellipse(hx, hy - hrY * 0.22, sw(0.85), sc(0.75), h(ch.hair[0]), 1);
+          surf.rect(hx - sw(1.15), hy - hrY * 0.16, sw(2.3), Math.max(1, sc(0.95)), h(hc[2]), 1);
         } else {
           surf.rect(hx + sw((pose.headYaw || 0) < 0 ? -4 : 0.8), hy - hrY * 0.56, sw(3.4), Math.max(1, sc(0.95)), h(hc[1]), 1);
         }
@@ -33643,15 +33818,35 @@ table.worlds-card tr.you-row td {
     }
     if (scene.lieKind === "tee" && !scene.seatacStudy) {
       if (scene.texasPark) {
-        const fL = cam.project(-2.7, 5.1, scene.groundAt ? scene.groundAt(-2.7, 5.1) + 0.08 : 0.08);
-        const fR = cam.project(2.7, 5.1, scene.groundAt ? scene.groundAt(2.7, 5.1) + 0.08 : 0.08);
-        if (fL && fR) surf.line(fL.sx, fL.sy, fR.sx, fR.sy, "#f7f5ed", 1.2, 0.92);
+        const gz = (x, y) => scene.groundAt ? scene.groundAt(x, y) : 0;
+        const fL = cam.project(-2.7, 5.1, gz(-2.7, 5.1) + 0.08);
+        const fR = cam.project(2.7, 5.1, gz(2.7, 5.1) + 0.08);
+        const mL = cam.project(-2.6, 0.8, gz(-2.6, 0.8) + 0.06);
+        const mR = cam.project(2.6, 0.8, gz(2.6, 0.8) + 0.06);
+        if (mL && mR) {
+          surf.line(mL.sx, mL.sy, mR.sx, mR.sy, "#7b838a", 1, 0.55);
+          surf.line(mL.sx, mL.sy + 1, mR.sx, mR.sy + 1, "#e8ecf0", 1, 0.35);
+        }
+        if (fL && fR) {
+          surf.line(fL.sx, fL.sy + 1.5, fR.sx, fR.sy + 1.5, "#4b5563", 1.4, 0.65);
+          surf.line(fL.sx, fL.sy, fR.sx, fR.sy, "#f7f5ed", 1.4, 0.96);
+        }
       } else if (!scene.worldsLook) {
         const t = [cam.project(-3.6, -4, 0), cam.project(3.6, -4, 0), cam.project(3.2, 5.2, 0), cam.project(-3.2, 5.2, 0)];
+        const mL = cam.project(-3.4, 0.6, 0), mR = cam.project(3.4, 0.6, 0);
         if (t.every(Boolean)) {
-          surf.poly(t.map((p) => [p.sx, p.sy + 1]), "#5a6878", 1);
-          surf.poly(t.map((p) => [p.sx, p.sy]), "#b4c0cc", 1);
-          surf.line(t[3].sx, t[3].sy, t[2].sx, t[2].sy, "#f5f9fc", 1.2, 0.95);
+          surf.poly(t.map((p) => [p.sx, p.sy + 2.2]), "#3c4a3d", 0.55);
+          surf.poly(t.map((p) => [p.sx, p.sy + 1.4]), "#64707d", 1);
+          surf.poly(t.map((p) => [p.sx, p.sy]), "#bfc8d1", 1);
+          surf.poly([[t[0].sx, t[0].sy], [(t[0].sx + t[1].sx) * 0.5, t[0].sy], [(t[3].sx + t[2].sx) * 0.5, t[3].sy], [t[3].sx, t[3].sy]], "#ced6de", 0.48);
+          if (mL && mR) {
+            surf.line(mL.sx, mL.sy, mR.sx, mR.sy, "#788491", 1, 0.72);
+            surf.line(mL.sx, mL.sy + 1, mR.sx, mR.sy + 1, "#e4ebf2", 1, 0.45);
+          }
+          surf.line(t[0].sx, t[0].sy, t[3].sx, t[3].sy, "#84919e", 1, 0.75);
+          surf.line(t[1].sx, t[1].sy, t[2].sx, t[2].sy, "#5c6875", 1, 0.75);
+          surf.line(t[3].sx, t[3].sy + 1, t[2].sx, t[2].sy + 1, "#687684", 1, 0.65);
+          surf.line(t[3].sx, t[3].sy, t[2].sx, t[2].sy, "#f7fafc", 1.5, 0.96);
         }
       } else if (cam.cameraMode === "tee" && !(typeof __DEMO_ONLY__ !== "undefined" && __DEMO_ONLY__)) {
         for (const side of [-1, 1]) {
@@ -34678,41 +34873,85 @@ table.worlds-card tr.you-row td {
     const cuesOn = Boolean(scene.readability?.groundPinCues);
     const bx = target.base.sx, by = target.base.sy, tx = target.band.sx, ty = target.band.sy;
     const r = Math.max(cuesOn ? 2.8 : 2.2, target.radiusPx), haze = makeFogger(target.depth, theme);
-    const inkCol = cuesOn ? "#121b26" : null;
-    surf.ellipse(bx + r * 0.6, by + 0.8, r * 1.15, Math.max(1.2, r * 0.36), haze("#19331f"), cuesOn ? 0.56 : 0.42);
-    if (inkCol) surf.line(bx, by, tx, ty, inkCol, Math.max(2.2, r * 0.34), 0.72);
-    surf.line(bx, by, tx, ty, haze("#90a1b5"), Math.max(1.2, r * 0.22), 1);
-    surf.line(bx - 0.6, by, tx - 0.6, ty, haze("#e6eff7"), 1, 0.9);
+    const inkCol = cuesOn ? "#121b26" : haze("#1e2a38");
+    const poleW = Math.max(1.4, r * 0.2);
+    surf.ellipse(bx + r * 0.65, by + 1, r * 1.28, Math.max(1.3, r * 0.38), haze("#162e1c"), cuesOn ? 0.56 : 0.42);
+    surf.ellipse(bx, by + 0.3, Math.max(1.5, poleW * 1.45), Math.max(1, poleW * 0.55), haze("#435261"), 0.92);
+    if (r >= 5) {
+      surf.rect(bx - poleW * 1.05, by - Math.max(1.5, r * 0.22), poleW * 2.1, Math.max(1.5, r * 0.22), haze("#5e6f82"), 1);
+      surf.set(bx - poleW * 0.5, by - Math.max(1, r * 0.16), haze("#d2e0ed"), 0.9);
+    }
+    surf.line(bx, by, tx, ty, inkCol, poleW + (cuesOn ? 1.5 : 1), 0.78);
+    surf.line(bx, by, tx, ty, haze("#8ea0b5"), poleW, 1);
+    surf.line(bx - Math.max(0.45, poleW * 0.3), by, tx - Math.max(0.45, poleW * 0.3), ty, haze("#eff6fc"), Math.max(0.8, poleW * 0.38), 0.92);
     const fPoly = (pts, c) => surf.poly(pts, c, 1);
     const fLine = (x0, y0, x1, y1, c) => surf.line(x0, y0, x1, y1, c, 1, 1);
     const fCols = {
-      ink: inkCol || haze("#263242"),
-      pole: haze("#e8f0f7"),
+      ink: inkCol,
+      pole: haze("#edf4fa"),
       flag: cuesOn ? "#ef3b33" : haze("#e0413a"),
       trim: cuesOn ? "#ffe066" : haze("#ffd54f"),
-      chain: haze("#cdd8e3"),
+      chain: haze("#d4dfe9"),
       hi: "#ffffff",
-      shadow: haze("#7a8b9e")
+      shadow: haze("#6e8094")
     };
     if (target.kind === "pole" || !target.cage) {
       surf.rect(tx - Math.max(2, r * 0.5), ty - 1, Math.max(4, r), Math.max(4, r * 0.85), haze("#f5c238"), 1);
-      surf.frame(tx - Math.max(2, r * 0.5), ty - 1, Math.max(4, r), Math.max(4, r * 0.85), inkCol || haze("#946610"), 1);
+      surf.frame(tx - Math.max(2, r * 0.5), ty - 1, Math.max(4, r), Math.max(4, r * 0.85), inkCol, 1);
       if (showFlag) drawPinFlag(fPoly, fLine, tx, ty - 1, Math.max(cuesOn ? 1.8 : 1.2, r * 0.52), scene.wind, scene.clockMs, fCols);
       return;
     }
-    const cy = target.cage.sy, cr = r * 1.1, chH = Math.max(2.2, r * 0.56), bh = Math.max(cuesOn ? 2.6 : 2.2, r * 0.48);
-    drawTargetChainsAnimated(target, scene.wind, scene.clockMs, fLine, fCols);
-    surf.ellipse(tx, cy + chH * 0.68, cr * 0.82, Math.max(1.2, r * 0.24), haze("#64768a"), 0.92);
-    for (const u of [-0.95, -0.48, 0, 0.48, 0.95]) {
-      surf.line(tx + u * cr, cy - 1, tx + u * cr * 0.8, cy + chH * 0.7, haze(u < 0 ? "#dbe5f0" : "#8596aa"), 1, 0.95);
+    const cy = target.cage.sy, cr = r * 1.12, rimRy = Math.max(1.5, r * 0.3);
+    const chH = Math.max(3, r * 0.72), bh = Math.max(cuesOn ? 3 : 2.5, r * 0.52);
+    if (r >= 5.5) {
+      surf.ellipse(tx, cy + chH * 0.12, cr * 0.94, rimRy * 0.92, haze("#20303f"), 0.28);
+      surf.ring(tx, cy - 1, cr, rimRy, haze("#5a6c80"), 1.1, 0.88);
     }
-    if (inkCol) surf.ring(tx, cy - 1, cr + 0.7, Math.max(1.6, r * 0.32), inkCol, 1, 0.78);
-    surf.ring(tx, cy - 1, cr, Math.max(1.3, r * 0.28), cuesOn ? "#f8fbff" : haze("#edf4fa"), 1.1, 0.96);
-    if (inkCol) surf.rect(tx - cr - 1, ty - bh * 0.55 - 1, cr * 2 + 2, bh + 2, inkCol, 0.92);
-    surf.rect(tx - cr, ty - bh * 0.55, cr * 2, bh, cuesOn ? "#f7c52d" : haze("#f5bf29"), 1);
-    surf.rect(tx - cr, ty - bh * 0.55, cr * 1.2, Math.max(1, bh * 0.42), cuesOn ? "#fff29c" : haze("#ffea85"), 1);
-    surf.rect(tx - cr, ty + bh * 0.45 - 1, cr * 2, 1, haze("#996810"), 1);
-    if (showFlag) drawPinFlag(fPoly, fLine, tx, ty - bh * 0.55, Math.max(cuesOn ? 1.8 : 1.2, r * 0.52), scene.wind, scene.clockMs, fCols);
+    drawTargetChainsAnimated(target, scene.wind, scene.clockMs, fLine, fCols);
+    if (r >= 5.5) {
+      const ringY = cy - Math.max(1.5, r * 0.24);
+      surf.ellipse(tx, ringY, Math.max(2.2, r * 0.36), Math.max(1, r * 0.14), haze("#607285"), 0.95);
+      surf.ring(tx, ringY, Math.max(2.2, r * 0.36), Math.max(1, r * 0.14), haze("#e4eef7"), 1, 0.92);
+    }
+    const botY = cy + chH * 0.78, botRx = cr * 0.76, botRy = Math.max(1.2, rimRy * 0.76);
+    surf.ellipse(tx, botY, botRx, botRy, haze("#516375"), 0.94);
+    surf.ring(tx, botY, botRx, botRy, haze("#9cb0c4"), 1, 0.92);
+    if (r >= 6) {
+      surf.ring(tx, cy + chH * 0.38, cr * 0.9, Math.max(1.2, rimRy * 0.82), haze("#7a8da1"), 1, 0.86);
+    }
+    const struts = r >= 7 ? [-0.96, -0.72, -0.46, -0.22, 0, 0.22, 0.46, 0.72, 0.96] : [-0.95, -0.48, 0, 0.48, 0.95];
+    for (const u of struts) {
+      const xTop = tx + u * cr, xBot = tx + u * botRx;
+      const yTop = cy - 1 + Math.sqrt(Math.max(0, 1 - u * u)) * rimRy * 0.85;
+      const yBot = botY + Math.sqrt(Math.max(0, 1 - u * u)) * botRy * 0.8;
+      const sCol = u < -0.15 ? "#e6f0f9" : u < 0.35 ? "#b3c4d6" : "#6b7e91";
+      surf.line(xTop, yTop, xBot, yBot, haze(sCol), 1, 0.96);
+    }
+    if (cuesOn || r >= 6) surf.ring(tx, cy - 1, cr + 0.8, rimRy + 0.5, inkCol, 1, 0.78);
+    surf.ring(tx, cy - 1, cr, rimRy, cuesOn ? "#f8fbff" : haze("#edf4fa"), r >= 8 ? 1.4 : 1.1, 0.98);
+    const bTop = ty - bh * 0.56, bBot = bTop + bh;
+    const bCapRy = Math.max(1, rimRy * 0.62);
+    if (cuesOn || r >= 5) {
+      surf.rect(tx - cr - 1, bTop - 1, cr * 2 + 2, bh + 2, inkCol, 0.92);
+      surf.ellipse(tx, bBot + 0.6, cr + 0.8, bCapRy + 0.6, inkCol, 0.85);
+      surf.ellipse(tx, bTop, cr + 0.8, bCapRy + 0.6, inkCol, 0.85);
+    }
+    surf.ellipse(tx, bBot, cr, bCapRy, haze("#a8720e"), 1);
+    surf.rect(tx - cr, bTop, cr * 2, bh, cuesOn ? "#f2ba24" : haze("#eeb622"), 1);
+    surf.rect(tx + cr * 0.35, bTop, cr * 0.65, bh, haze("#c98e14"), 0.9);
+    surf.rect(tx - cr, bTop, cr * 0.85, bh, cuesOn ? "#ffe159" : haze("#ffdc52"), 0.92);
+    if (r >= 6) {
+      surf.rect(tx - cr * 0.58, bTop, Math.max(1.5, cr * 0.24), bh, "#fff8c7", 0.88);
+      surf.rect(tx - cr, bBot - Math.max(1, bh * 0.18), cr * 2, Math.max(1, bh * 0.14), haze("#94610c"), 0.88);
+    }
+    surf.ellipse(tx, bTop, cr, bCapRy, cuesOn ? "#fff099" : haze("#ffea85"), 1);
+    if (r >= 7) surf.ring(tx, bTop, cr * 0.85, Math.max(0.8, bCapRy * 0.72), haze("#d69c1c"), 1, 0.65);
+    if (r >= 9.5) {
+      const pw = Math.max(4, Math.round(cr * 0.52)), ph = Math.max(3, Math.round(bh * 0.62));
+      surf.rect(tx - pw * 0.5, bTop + (bh - ph) * 0.5, pw, ph, "#17253d", 0.94);
+      surf.frame(tx - pw * 0.5, bTop + (bh - ph) * 0.5, pw, ph, "#fff5b8", 0.85);
+    }
+    if (showFlag) drawPinFlag(fPoly, fLine, tx, bTop - bCapRy * 0.4, Math.max(cuesOn ? 1.8 : 1.2, r * 0.52), scene.wind, scene.clockMs, fCols);
   }
   function drawWorldsObject(surf, it, scene, theme, cheerBoost) {
     const { sx: x, sy: y, scale: sc, depth } = it.proj;
@@ -34868,37 +35107,69 @@ table.worlds-card tr.you-row td {
       return;
     }
     if (it.kind === "tee-sign") {
+      const drawMiniHoleMap = (mx, my, mw, mh) => {
+        if (mw < 7 || mh < 8) return;
+        surf.rect(mx, my, mw, mh, h("#234c33"), 1);
+        const fw = Math.max(2, Math.round(mw * 0.38));
+        surf.rect(mx + Math.round((mw - fw) * 0.5), my + 1, fw, mh - 2, h("#5ca348"), 0.95);
+        const cxM = mx + Math.round(mw * 0.5);
+        for (let sy = my + mh - 3; sy > my + 2; sy -= 2) surf.set(cxM, sy, h("#fff7c2"), 0.9);
+        surf.rect(cxM - 1, my + 1, 2, 2, h("#f7c52d"), 1);
+        surf.set(mx + 1, my + Math.round(mh * 0.35), h("#153320"), 1);
+        surf.set(mx + mw - 2, my + Math.round(mh * 0.62), h("#153320"), 1);
+      };
       if (it.rustic) {
-        const postH2 = clamp24(sc * 4.6, 5, 36);
-        const boardW2 = clamp24(sc * 3.1, 5, 26);
-        const boardH2 = clamp24(sc * 2.3, 3, 17);
-        surf.ellipse(x + 1, y + 1, boardW2 * 0.55, Math.max(1, sc * 0.4), h("#1a3320"), 0.42);
-        const pw2 = Math.max(1.2, sc * 0.3);
-        surf.rect(x - pw2 * 0.5, y - postH2, pw2, postH2, h("#394048"), 1);
-        surf.ellipse(x - pw2 * 1.1, y, Math.max(1.2, sc * 0.45), Math.max(1, sc * 0.25), h("#7a8288"), 1);
-        surf.ellipse(x + pw2 * 1.1, y, Math.max(1.2, sc * 0.4), Math.max(1, sc * 0.22), h("#646d73"), 1);
-        const by2 = y - postH2 * 0.92;
-        surf.rect(x - boardW2 * 0.5, by2, boardW2, boardH2, h("#1e5638"), 1);
-        surf.frame(x - boardW2 * 0.5, by2, boardW2, boardH2, h("#cfe8d4"), 1);
-        if (boardW2 >= 12) {
-          surf.text(Math.round(x - boardW2 * 0.36), Math.round(by2 + 2), `#${it.holeNum}`, h("#fff2a6"), 1);
-          if (boardH2 >= 11) surf.text(Math.round(x - boardW2 * 0.36), Math.round(by2 + 8), `P${it.par}`, h("#e2f3e6"), 1);
+        const postH2 = clamp24(sc * 4.8, 6, 56);
+        const boardW2 = clamp24(sc * 3.4, 6, 42);
+        const boardH2 = clamp24(sc * 2.5, 4, 26);
+        surf.ellipse(x + 1.5, y + 1, boardW2 * 0.56, Math.max(1.2, sc * 0.42), h("#162d1c"), 0.45);
+        const pw2 = Math.max(1.5, sc * 0.32);
+        surf.rect(x - pw2 * 0.5 - 0.5, y - postH2, pw2 + 1, postH2, h("#1e262e"), 0.9);
+        surf.rect(x - pw2 * 0.5, y - postH2, pw2, postH2, h("#4a5562"), 1);
+        surf.rect(x - pw2 * 0.5, y - postH2, Math.max(1, pw2 * 0.38), postH2, h("#8c9aa8"), 0.85);
+        surf.ellipse(x - pw2 * 1.2, y, Math.max(1.4, sc * 0.48), Math.max(1, sc * 0.26), h("#828b92"), 1);
+        surf.ellipse(x + pw2 * 1.15, y + 0.3, Math.max(1.3, sc * 0.42), Math.max(1, sc * 0.24), h("#646d75"), 1);
+        const bx02 = Math.round(x - boardW2 * 0.5), by2 = Math.round(y - postH2 * 0.92);
+        const bw2 = Math.round(boardW2), bh2 = Math.round(boardH2);
+        surf.rect(bx02 - 1, by2 - 1, bw2 + 2, bh2 + 2, h("#102419"), 0.92);
+        surf.rect(bx02, by2, bw2, bh2, h("#1d5637"), 1);
+        surf.rect(bx02, by2, bw2, Math.max(2, Math.round(bh2 * 0.26)), h("#296f48"), 1);
+        surf.frame(bx02, by2, bw2, bh2, h("#cfe8d4"), 1);
+        if (bw2 >= 22 && bh2 >= 14) {
+          const mapW = Math.round(bw2 * 0.38);
+          drawMiniHoleMap(bx02 + bw2 - mapW - 2, by2 + 2, mapW, bh2 - 4);
+          surf.text(bx02 + 3, by2 + 3, `#${it.holeNum}`, h("#fff2a6"), 1);
+          surf.text(bx02 + 3, by2 + 10, `P${it.par}`, h("#e2f3e6"), 1);
+        } else if (bw2 >= 12) {
+          surf.text(bx02 + 2, by2 + 2, `#${it.holeNum}`, h("#fff2a6"), 1);
+          if (bh2 >= 11) surf.text(bx02 + 2, by2 + 8, `P${it.par}`, h("#e2f3e6"), 1);
         }
         return;
       }
-      const postH = clamp24(sc * (it.pergola ? 6.4 : 5.4), 5, 46);
-      const boardW = clamp24(sc * (it.pergola ? 4.4 : 3.6), 5, 34);
-      const boardH = clamp24(sc * 2.5, 3, 18);
-      surf.ellipse(x + boardW * 0.2, y + 1, boardW * 0.72, Math.max(1.2, sc * 0.5), h("#1a3320"), 0.42);
-      const pw = Math.max(1.2, sc * 0.34);
-      surf.rect(x - boardW * 0.42, y - postH, pw, postH, h("#7a4f2c"), 1);
-      surf.rect(x + boardW * 0.42 - pw, y - postH, pw, postH, h("#59371e"), 1);
-      const by = y - postH * 0.84;
-      surf.rect(x - boardW * 0.5, by, boardW, boardH, h("#182a45"), 1);
-      surf.frame(x - boardW * 0.5, by, boardW, boardH, h("#f2c144"), 1);
-      if (boardW >= 14) {
-        surf.text(Math.round(x - boardW * 0.38), Math.round(by + 2), `H${it.holeNum}`, h("#ffea85"), 1);
-        if (boardH >= 11) surf.text(Math.round(x - boardW * 0.38), Math.round(by + 8), `P${it.par}`, h("#e6f0fa"), 1);
+      const postH = clamp24(sc * (it.pergola ? 6.6 : 5.6), 6, 62);
+      const boardW = clamp24(sc * (it.pergola ? 4.6 : 3.9), 6, 48);
+      const boardH = clamp24(sc * 2.7, 4, 28);
+      surf.ellipse(x + boardW * 0.18, y + 1.2, boardW * 0.72, Math.max(1.3, sc * 0.48), h("#162d1c"), 0.45);
+      const pw = Math.max(1.6, sc * 0.36);
+      for (const sx of [x - boardW * 0.42, x + boardW * 0.42 - pw]) {
+        surf.rect(sx - 0.5, y - postH, pw + 1, postH, h("#2c1a0e"), 0.9);
+        surf.rect(sx, y - postH, pw, postH, h("#7a4f2c"), 1);
+        surf.rect(sx, y - postH, Math.max(1, pw * 0.4), postH, h("#a37146"), 0.85);
+      }
+      const bx0 = Math.round(x - boardW * 0.5), by = Math.round(y - postH * 0.86);
+      const bw = Math.round(boardW), bh = Math.round(boardH);
+      surf.rect(bx0 - 1, by - 1, bw + 2, bh + 2, h("#0b1322"), 0.92);
+      surf.rect(bx0, by, bw, bh, h("#182a45"), 1);
+      surf.rect(bx0, by, bw, Math.max(2, Math.round(bh * 0.24)), h("#25416b"), 1);
+      surf.frame(bx0, by, bw, bh, h("#f2c144"), 1);
+      if (bw >= 24 && bh >= 15) {
+        const mapW = Math.round(bw * 0.36);
+        drawMiniHoleMap(bx0 + bw - mapW - 2, by + 2, mapW, bh - 4);
+        surf.text(bx0 + 3, by + 3, `H${it.holeNum}`, h("#ffea85"), 1);
+        surf.text(bx0 + 3, by + 10, `P${it.par}`, h("#e6f0fa"), 1);
+      } else if (bw >= 14) {
+        surf.text(bx0 + 2, by + 2, `H${it.holeNum}`, h("#ffea85"), 1);
+        if (bh >= 11) surf.text(bx0 + 2, by + 8, `P${it.par}`, h("#e6f0fa"), 1);
       }
       if (it.pergola && postH >= 10) {
         const ry = y - postH;
@@ -35308,9 +35579,11 @@ table.worlds-card tr.you-row td {
       queue.push({
         depth: d.proj.depth - 0.5,
         draw: () => {
-          const r = Math.max(2, d.radiusPx);
-          surf.tiltedDisc(d.proj.sx, d.proj.sy, r + 0.65, d.bankDeg, d.spinRad, "#1a2738", "#ffe899");
+          const r = Math.max(2.2, d.radiusPx);
+          surf.tiltedDisc(d.proj.sx, d.proj.sy + Math.max(0.6, r * 0.14), r + 0.8, d.bankDeg, d.spinRad, "#111b2a", "#111b2a");
+          surf.tiltedDisc(d.proj.sx, d.proj.sy + Math.max(0.3, r * 0.08), r, d.bankDeg, d.spinRad, mixHex2(d.color || "#ffd15c", "#0d1524", 0.42), "#1a2738");
           surf.tiltedDisc(d.proj.sx, d.proj.sy, r, d.bankDeg, d.spinRad, d.color, "#ffffff");
+          if (r >= 3.8) surf.ellipse(d.proj.sx - r * 0.22, d.proj.sy - r * 0.14, r * 0.45, Math.max(0.8, r * 0.14), "#ffffff", 0.45);
         }
       });
     }
@@ -40103,6 +40376,14 @@ table.worlds-card tr.you-row td {
         ev.preventDefault();
         if (document.activeElement instanceof HTMLButtonElement && $("hud")?.contains(document.activeElement)) document.activeElement.blur();
         const now = typeof performance !== "undefined" ? performance.now() : game.lastNow || 0;
+        if (isTapIn(round)) {
+          if (down && !ev.repeat) {
+            game.lastNow = Math.max(game.lastNow, now);
+            tapInNow(round, game.lastNow);
+            if (round.phase === "round-done") onEndRound();
+          }
+          return true;
+        }
         if (down && !ev.repeat) {
           startHold("key", null, now);
           return true;
@@ -40143,6 +40424,12 @@ table.worlds-card tr.you-row td {
         }
         if (!usesHold(round) || round.phase !== "plan" && round.phase !== "putt-plan") return;
         const now = typeof performance !== "undefined" ? performance.now() : game.lastNow || 0;
+        if (isTapIn(round)) {
+          game.lastNow = Math.max(game.lastNow, now);
+          tapInNow(round, game.lastNow);
+          if (round.phase === "round-done") onEndRound();
+          return;
+        }
         startHold("pointer", ev.pointerType === "touch" ? ev.pointerId : null, now);
       });
       window.addEventListener("pointermove", (ev) => {
@@ -40251,6 +40538,18 @@ table.worlds-card tr.you-row td {
       }
       if (inPutt) {
         const distFt = round.st.distanceToTargetFt;
+        if (isTapIn(round)) {
+          round.liveCharge = null;
+          put("hold-bar", "hidden", true);
+          put("hold-btn-band", "hidden", true);
+          put("hold-btn-fill", "height", "0%");
+          put("hold-btn", "data-mode", "tapin");
+          put("hold-btn", "data-held", "false");
+          put("hold-btn", "data-state", "pace");
+          put("hold-btn-main", "text", "TAP IN");
+          put("hold-btn-sub", "text", phone ? `${Math.max(1, Math.round(distFt))} FT \xB7 TAP` : "SPACE \xB7 +1");
+          return;
+        }
         const st2 = holdPuttState({
           elapsedMs: holdShot.active ? Math.max(0, now - holdShot.startMs) : 0,
           distFt,
@@ -40770,18 +41069,24 @@ table.worlds-card tr.you-row td {
         put("map-legend", "text", "");
       }
       if (phase === "putt-plan") {
-        const feet2 = Math.round(round.st.distanceToTargetFt), stepOk = canStepOut(round), blocked = puttTrunkBlocked(round);
+        const feet2 = Math.max(1, Math.round(round.st.distanceToTargetFt)), tap = isTapIn(round);
+        const stepOk = !tap && canStepOut(round), blocked = !tap && puttTrunkBlocked(round);
         put("putt-step-ctl", "hidden", !stepOk);
         if (stepOk) {
           const sOff = round.plan.stepOutFt || 0;
           put("putt-step-btn", "text", sOff < 0 ? "LEAN L" : sOff > 0 ? "LEAN R" : "CENTER");
           put("putt-step-ctl", "data-blocked", String(blocked));
         }
-        put("putt-mode-ctl", "hidden", !canToggleShotMode(round));
-        const slope = puttSlope2(round), onPace = puttOnPace(round), targetFt = Math.round(round.st.distanceToTargetFt * onPace);
-        const lay = slope ? ` <em>${slope.words}</em>` : "", putter = putterOf(round);
-        const trunkWarn = blocked ? phone ? ' &middot; <b style="color:#ffa493">TRUNK \xB7 STRADDLE</b>' : ' &middot; <b style="color:#ffa493">TRUNK IN LINE (B TO STRADDLE)</b>' : "";
-        put("putt-readout", "html", phone ? `<span class="k">THE PUTT</span><span><b>${feet2} FT</b> &middot; HOLD TO <b>${targetFt} FT</b>${slope ? ` &middot; ${String(slope.words).toUpperCase()}` : ""}${trunkWarn}</span><span class="nm"><i class="dot" style="background:${putter.color}"></i>${putter.name}</span>` : `<em>${feet2} ft</em>${lay} &middot; hold to <em>${targetFt} ft</em>${trunkWarn}`);
+        put("putt-mode-ctl", "hidden", tap || !canToggleShotMode(round));
+        if (tap) {
+          const putter = putterOf(round);
+          put("putt-readout", "html", phone ? `<span class="k">TAP-IN</span><span><b>${feet2} FT</b> &middot; <b>+1 STROKE</b> &middot; TAP TO DROP IN</span><span class="nm"><i class="dot" style="background:${putter.color}"></i>${putter.name}</span>` : `<em>${feet2} ft</em> &middot; <em>TAP-IN (+1)</em> &middot; press Space or click to drop it in the chains`);
+        } else {
+          const slope = puttSlope2(round), onPace = puttOnPace(round), targetFt = Math.round(round.st.distanceToTargetFt * onPace);
+          const lay = slope ? ` <em>${slope.words}</em>` : "", putter = putterOf(round);
+          const trunkWarn = blocked ? phone ? ' &middot; <b style="color:#ffa493">TRUNK \xB7 STRADDLE</b>' : ' &middot; <b style="color:#ffa493">TRUNK IN LINE (B TO STRADDLE)</b>' : "";
+          put("putt-readout", "html", phone ? `<span class="k">THE PUTT</span><span><b>${feet2} FT</b> &middot; HOLD TO <b>${targetFt} FT</b>${slope ? ` &middot; ${String(slope.words).toUpperCase()}` : ""}${trunkWarn}</span><span class="nm"><i class="dot" style="background:${putter.color}"></i>${putter.name}</span>` : `<em>${feet2} ft</em>${lay} &middot; hold to <em>${targetFt} ft</em>${trunkWarn}`);
+        }
       }
       if (phase === "flight" && round.flight) {
         put("lean-fill", "width", pct((round.flight.leanFuel ?? 0) * 100));
@@ -40798,7 +41103,7 @@ table.worlds-card tr.you-row td {
           `Planned ${d.plannedCarryFt}. Threw ${d.carryFt}. Off by ${d.missFt}.`,
           ...d.reasons.filter(Boolean)
         ].map((t) => `<li>${t}</li>`).join(""));
-        put("debrief-btn", "html", d.holed ? "FINISH HOLE <kbd>SPACE</kbd>" : round.mode === "field" ? "NEXT THROW <kbd>SPACE</kbd>" : "WALK ON <kbd>SPACE</kbd>");
+        put("debrief-btn", "html", d.holed ? "FINISH HOLE <kbd>SPACE</kbd>" : d.tapInNext ? "WALK TO TAP-IN <kbd>SPACE</kbd>" : round.mode === "field" ? "NEXT THROW <kbd>SPACE</kbd>" : "WALK ON <kbd>SPACE</kbd>");
       }
       if (phase === "hole-done" && round.holeResult) {
         const r = round.holeResult, total = scoreSoFar(round), name = round.event?.rival?.name;
@@ -45235,8 +45540,8 @@ table.worlds-card tr.you-row td {
       const frame2 = mapFrame(round.hole, canvas.clientWidth, canvas.clientHeight, parkMode ? null : mapFocusFor(round), parkMode);
       const rect2 = canvas.getBoundingClientRect();
       Object.assign(onDeskMap, { id: ev.pointerId, frame: frame2, rect: rect2, landing, aim: round.plan.aimDeg });
-      const [wx, wy] = frame2.from(ev.clientX - rect2.left, ev.clientY - rect2.top);
-      placeOnMap(round, { x: wx, y: wy }, landing, round.plan.aimDeg);
+      const pt = frame2.from(ev.clientX - rect2.left, ev.clientY - rect2.top);
+      placeOnMap(round, pt, landing, round.plan.aimDeg);
       try {
         canvas.setPointerCapture(ev.pointerId);
       } catch (_) {
@@ -45245,8 +45550,8 @@ table.worlds-card tr.you-row td {
     $4("minimap")?.addEventListener("pointermove", (ev) => {
       const round = getGame2().round;
       if (onDeskMap.id !== ev.pointerId || !round || round.phase !== "plan") return;
-      const [wx, wy] = onDeskMap.frame.from(ev.clientX - onDeskMap.rect.left, ev.clientY - onDeskMap.rect.top);
-      placeOnMap(round, { x: wx, y: wy }, onDeskMap.landing, onDeskMap.aim);
+      const pt = onDeskMap.frame.from(ev.clientX - onDeskMap.rect.left, ev.clientY - onDeskMap.rect.top);
+      placeOnMap(round, pt, onDeskMap.landing, onDeskMap.aim);
     });
     for (const type of ["pointerup", "pointercancel"]) $4("minimap")?.addEventListener(type, (ev) => {
       if (onDeskMap.id === ev.pointerId) onDeskMap.id = null;
@@ -45257,8 +45562,8 @@ table.worlds-card tr.you-row td {
       const canvas = $4("minimap"), rect2 = canvas.getBoundingClientRect();
       const parkMode = Boolean(round.parkMapMode && isParkHole(round.hole));
       const frame2 = mapFrame(round.hole, canvas.clientWidth, canvas.clientHeight, parkMode ? null : mapFocusFor(round), parkMode);
-      const [wx, wy] = frame2.from(ev.clientX - rect2.left, ev.clientY - rect2.top);
-      dropPracticeLie(round, { x: wx, y: wy });
+      const pt = frame2.from(ev.clientX - rect2.left, ev.clientY - rect2.top);
+      dropPracticeLie(round, pt);
     });
     $4("more-btn")?.addEventListener("click", (ev) => {
       ev.currentTarget.blur();
@@ -45624,7 +45929,7 @@ table.worlds-card tr.you-row td {
   sendPlayLog(getGame());
 })();
 </script>
-<script>window.__BUILD__={"lane":"main","commit":"2b9eb7d","subject":"Add putting Coyote dwell/grace timing, honest green-band make mapping, and tall high-visibility vertical gauges","branch":"main","time":"2026-12-10T06:55:18.400Z","dirty":true};</script>
+<script>window.__BUILD__={"lane":"main","commit":"83b8e32","subject":"Explicit 10-ft walk-up tap-in UX, high-res 640p/768p non-tree sprites, and minimap click fix","branch":"main","time":"2026-12-10T07:19:04.197Z","dirty":true};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.
