@@ -16681,13 +16681,13 @@ table.worlds-card tr.you-row td {
       "lon": -96.63826744984578
     },
     "provenance": {
-      "source": "0.15m leaf-off Esri World Imagery concrete pads + ChainSpot global similarity fit + OpenStreetMap ways + USGS 3DEP 1m DEM + registered Meta/WRI 1m CHM (-36, +30)"
+      "source": "0.15m leaf-off Esri World Imagery concrete pads + ChainSpot global similarity fit + OpenStreetMap ways + USGS 3DEP 1m DEM + registered Meta/WRI 1m CHM (0, +16)"
     },
     "holes": [
       {
         "number": 1,
         "par": 3,
-        "lengthFt": 246.3,
+        "lengthFt": 230.2,
         "widthFt": 29.3,
         "elevationChangeFt": -5.1,
         "tee": [
@@ -16697,8 +16697,8 @@ table.worlds-card tr.you-row td {
         ],
         "pins": {
           "A": [
-            54,
-            175,
+            38,
+            177,
             556.9
           ]
         },
@@ -16709,8 +16709,8 @@ table.worlds-card tr.you-row td {
             562
           ],
           [
-            54,
-            175,
+            38,
+            177,
             556.9
           ]
         ]
@@ -17050,7 +17050,7 @@ table.worlds-card tr.you-row td {
     REC_US75_FRONTAGE.map(([x, y]) => Object.freeze([+(x - 22).toFixed(1), y]))
   );
   var REC_PAVILION_PAD = Object.freeze(
-    [[-212, 262], [-148, 262], [-148, 336], [-212, 336]].map((p) => Object.freeze(p))
+    [[-196, 262], [-128, 262], [-128, 340], [-196, 340]].map((p) => Object.freeze(p))
   );
   var REC_LAWN_POLY = Object.freeze(
     [
@@ -17066,7 +17066,7 @@ table.worlds-card tr.you-row td {
     ].map((p) => Object.freeze(p))
   );
   function isInsideRecPavilion(x, y) {
-    return x >= -214 && x <= -146 && y >= 260 && y <= 338;
+    return x >= -198 && x <= -126 && y >= 260 && y <= 342;
   }
   function recUs75CenterXAt(y) {
     const pts = REC_US75_FRONTAGE;
@@ -20615,8 +20615,8 @@ table.worlds-card tr.you-row td {
   }
 
   // src/game/realcourse/courses/the-rec/index.mjs
-  var CHM_REG_DX_FT = -31;
-  var CHM_REG_DY_FT = 26;
+  var CHM_REG_DX_FT = 0;
+  var CHM_REG_DY_FT = 16;
   var REC_ELEVATION = unpackGrid(ELEVATION);
   var _rawCover = unpackGrid(COVER);
   var REC_COVER = { ..._rawCover, x0: _rawCover.x0 + CHM_REG_DX_FT, y0: _rawCover.y0 + CHM_REG_DY_FT };
@@ -46204,7 +46204,7 @@ table.worlds-card tr.you-row td {
   sendPlayLog(getGame());
 })();
 </script>
-<script>window.__BUILD__={"lane":"main","commit":"91106b4","subject":"Ground REC photos, lift park fairway ceilings across 4 courses, fix Worlds H17 hill occlusion","branch":"main","time":"2026-12-10T08:40:24.302Z","dirty":true};</script>
+<script>window.__BUILD__={"lane":"main","commit":"0a6bc73","subject":"Fix REC CHM registration to true (0, +16) shadow-free alignment, restore H1 230ft pin & pavilion bounds","branch":"main","time":"2026-12-10T09:15:06.056Z","dirty":true};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.
