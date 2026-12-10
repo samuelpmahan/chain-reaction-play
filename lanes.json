@@ -9,10 +9,10 @@
  },
  "main": {
   "lane": "main",
-  "commit": "c1d2cee",
-  "subject": "Unify decurrent scaffold broadleaf tree anatomy across all courses and add 384p/512p/640p/768p Hi-Bit resolution steps",
+  "commit": "625f156",
+  "subject": "Add unified Hold-and-Release drive/putt controls and clean corner HUD",
   "branch": "main",
-  "time": "2026-12-10T04:31:26.335Z",
+  "time": "2026-12-10T05:23:19.061Z",
   "dirty": true
  },
  "career-exp": {

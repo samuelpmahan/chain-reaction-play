@@ -971,30 +971,64 @@ html[data-layout=wide] {
 #screen.phone #hud:has(#disc-tilt-dock:not([hidden])) #shape-pad {
   display: none;
 }
-#screen.phone[data-pull=on] #pull-stage {
-  left: 50%;
-  right: auto;
-  bottom: calc(var(--B) + 178px);
+#screen.phone[data-pull=on] #aim-view-ctl {
+  display: none;
+}
+#screen.phone[data-pull=on] #shot-corner {
+  right: var(--R);
+  bottom: var(--B);
+  gap: 6px;
+  z-index: 9;
+}
+#screen.phone[data-pull=on] #corner-tilt {
+  width: 184px;
+  padding: 5px 7px 4px;
+}
+#screen.phone[data-pull=on] .ct-step {
+  min-width: 30px;
+  min-height: 30px;
+  height: 30px;
+}
+#screen.phone[data-pull=on] #corner-height {
+  width: 58px;
+  height: 88px;
+}
+#screen.phone[data-pull=on] .ch-btn {
+  min-width: 0;
+  min-height: 26px;
+}
+#screen.phone[data-pull=on] #hold-btn {
+  width: 88px;
+  height: 88px;
+  min-width: 88px;
+  min-height: 88px;
+}
+#screen.phone[data-pull=on] #hold-bar {
+  left: var(--L);
+  right: var(--R);
+  bottom: calc(var(--B) + 174px);
+  transform: none;
+  width: auto;
 }
 #screen.phone[data-pull=on] #plan-lands {
   left: var(--L);
-  right: var(--R);
+  right: calc(var(--R) + 196px);
   bottom: var(--B);
 }
 #screen.phone[data-pull=on] #disc-btn {
   left: var(--L);
   right: auto;
-  bottom: calc(var(--B) + 38px);
+  bottom: calc(var(--B) + 42px);
   max-width: 152px;
 }
 #screen.phone[data-pull=on] #bag-chips {
   left: var(--L);
   right: auto;
-  bottom: calc(var(--B) + 90px);
+  bottom: calc(var(--B) + 94px);
 }
 #screen.phone[data-pull=on] #putt-readout {
   left: var(--L);
-  right: var(--R);
+  right: calc(var(--R) + 104px);
   bottom: var(--B);
   padding: 5px 9px;
   display: flex;
@@ -1004,20 +1038,22 @@ html[data-layout=wide] {
 }
 #screen.phone[data-pull=on] #putt-mode-ctl {
   right: var(--R);
-  bottom: calc(var(--B) + 56px);
+  bottom: calc(var(--B) + 102px);
 }
 #screen.phone[data-pull=on] #putt-step-ctl {
   right: var(--R);
-  bottom: calc(var(--B) + 108px);
+  bottom: calc(var(--B) + 154px);
 }
-#screen[data-layout=wide][data-pull=on] #pull-stage {
-  left: auto;
-  right: calc(var(--R) + 66px);
-  bottom: calc(var(--B) + 148px);
+#screen[data-layout=wide][data-pull=on] #hold-bar {
+  left: 50%;
+  right: auto;
+  width: min(380px, 60%);
+  transform: translateX(-50%);
+  bottom: 26%;
 }
 #screen[data-layout=wide][data-pull=on] #plan-lands {
   left: var(--L);
-  right: calc(var(--R) + 150px);
+  right: calc(var(--R) + 210px);
   bottom: var(--B);
 }
 #screen[data-layout=wide][data-pull=on] #disc-btn {
@@ -2667,211 +2703,588 @@ button:disabled {
   color: var(--gold);
   font-weight: 800;
 }
-#screen[data-pull=on] :is(#disc-tilt-dock, #shape-pad, #power-slide, #whip-btn, #aim-ctl, #height-ctl, #power-ctl, #angle-ctl, #nose-ctl, #tempo-ctl, #throw-btn, #putt-btn, #putt-aim-ctl, #putt-tempo-ctl) {
+#screen[data-pull=on] :is(#disc-tilt-dock, #shape-pad, #power-slide, #whip-btn, #aim-ctl, #height-ctl, #power-ctl, #angle-ctl, #tempo-ctl, #throw-btn, #putt-btn, #putt-aim-ctl, #putt-tempo-ctl, #look-ctl) {
   display: none !important;
 }
+#screen[data-pull=on]:not([data-lab=on]) #nose-ctl {
+  display: none !important;
+}
+#screen[data-pull=on][data-lab=on]:not(.phone) #nose-ctl {
+  display: flex !important;
+}
 #screen[data-pull=on]:not(.phone) #plan-bar {
-  width: auto;
-  max-width: calc(100% - 250px);
   left: var(--gap);
+  right: auto;
+  bottom: var(--gap);
   transform: none;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 4px;
+  width: auto;
+  max-width: min(610px, 53vw);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
   padding: 6px 8px;
+  background: rgba(13, 19, 34, 0.86);
+  border-color: rgba(246, 239, 217, 0.42);
+  border-radius: 8px;
 }
 #screen[data-pull=on]:not(.phone) #plan-controls {
+  order: 1;
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
   gap: 5px;
-  min-width: 0;
+  width: auto;
 }
 #screen[data-pull=on]:not(.phone) #bag-chips {
-  flex: 1 1 auto;
-  min-width: 0;
+  order: 2;
+  display: flex;
+  gap: 4px;
+  flex-wrap: nowrap;
+  width: auto;
+  overflow-x: auto;
 }
 #screen[data-pull=on]:not(.phone) .disc-chip {
   flex: 1 1 0;
-  min-width: 74px;
-  max-width: 148px;
+  min-width: 70px;
+  max-width: 118px;
   padding: 4px 6px;
+  border-radius: 6px;
 }
 #screen[data-pull=on]:not(.phone) #plan-readout {
-  grid-column: 1 / -1;
+  order: 3;
   margin-top: 0;
+  font-size: max(10px, calc(var(--px) * 2.5));
 }
 #screen[data-pull=on]:not(.phone) #putt-bar {
   left: var(--gap);
+  right: auto;
+  bottom: var(--gap);
   transform: none;
+  width: auto;
+  min-width: 0;
+  max-width: min(440px, 46vw);
+  padding: 7px 10px;
+  gap: 8px;
+  border-radius: 8px;
+  background: rgba(13, 19, 34, 0.86);
+  border-color: rgba(246, 239, 217, 0.42);
 }
-#pull-stage {
-  position: absolute;
-  right: 128px;
-  bottom: 204px;
-  width: 0;
-  height: 0;
-  z-index: 8;
-  pointer-events: none;
+.seg-ctl {
+  padding: 2px;
+  gap: 2px;
+  border-radius: 6px;
+  background: rgba(11, 16, 32, 0.82);
+  border: 1px solid rgba(246, 239, 217, 0.25);
 }
-#pull-stage[hidden] {
-  display: none;
+.seg-btn {
+  background: transparent !important;
+  border: 0 !important;
+  min-width: 0 !important;
+  height: 24px !important;
+  padding: 0 8px !important;
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: max(10px, calc(var(--px) * 2.5));
+  font-weight: 700;
+  color: var(--ink-dim);
+  white-space: nowrap;
 }
-#pull-readout {
+.seg-btn.on {
+  background: var(--ink) !important;
+  color: #111728 !important;
+}
+.seg-btn:hover:not(.on) {
+  color: var(--ink);
+}
+#hold-bar {
   position: absolute;
   left: 50%;
-  bottom: 56px;
+  bottom: 23%;
   transform: translateX(-50%);
-  white-space: nowrap;
-  padding: 4px 10px;
-  background: rgba(11, 16, 32, 0.9);
-  border: 1.5px solid var(--sky);
-  color: var(--ink);
-  font-family: var(--mono);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  pointer-events: none;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+  width: min(430px, 84%);
+  z-index: 12;
+  display: grid;
+  gap: 7px;
+  padding: 10px 14px 9px;
+  background: rgba(11, 18, 34, 0.90);
+  border: 2px solid rgba(246, 239, 217, 0.65);
+  border-radius: 10px;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.65);
+  pointer-events: auto;
 }
-#pull-readout[data-state=cancel] {
-  border-color: var(--red);
-  color: #ffa493;
+#hold-bar[hidden] {
+  display: none;
 }
-#pull-readout[data-state=live] {
-  border-color: var(--gold);
-  color: var(--gold);
-}
-#pull-readout[data-state=pace] {
+#hold-bar[data-state=pace] {
   border-color: var(--green);
+  box-shadow: 0 8px 26px rgba(34, 197, 94, 0.35);
+}
+#hold-bar[data-state=warn] {
+  border-color: #ff9f43;
+}
+#hold-bar[data-state=cancel] {
+  border-color: var(--red);
+}
+.hold-bar-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+#hold-bar-val {
+  font-family: var(--pixel);
+  font-size: max(16px, calc(var(--px) * 5.2));
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+#hold-bar[data-state=pace] #hold-bar-val {
   color: var(--green);
 }
-#pull-readout[data-state=warn] {
-  border-color: #ff9f43;
+#hold-bar[data-state=warn] #hold-bar-val {
   color: #ffbe76;
 }
-#pull-track {
-  position: absolute;
-  left: -24px;
-  top: 0;
-  width: 48px;
-  height: 142px;
-  background: rgba(11, 16, 32, 0.84);
-  border: 1.5px solid rgba(126, 200, 255, 0.55);
-  border-radius: 24px;
-  pointer-events: none;
-  overflow: visible;
+#hold-bar[data-state=cancel] #hold-bar-val {
+  color: var(--red);
 }
-#pull-track[hidden] {
-  display: none;
-}
-#pull-cancel-zone {
-  position: absolute;
-  left: 2px;
-  right: 2px;
-  top: 2px;
-  height: 18px;
-  border-radius: 18px 18px 4px 4px;
-  background: rgba(255, 107, 107, 0.2);
-  border-bottom: 1px dashed rgba(255, 107, 107, 0.55);
-  color: #ffa493;
+#hold-bar-sub {
+  flex: 1;
+  text-align: right;
   font-family: var(--mono);
-  font-size: 8px;
-  font-weight: 800;
+  font-size: max(11px, calc(var(--px) * 2.8));
+  font-weight: 700;
+  color: var(--ink-dim);
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#hold-bar[data-state=pace] #hold-bar-sub {
+  color: var(--green);
+}
+#hold-bar[data-state=warn] #hold-bar-sub {
+  color: #ffbe76;
+}
+#hold-bar[data-state=cancel] #hold-bar-sub {
+  color: #ffa493;
+}
+#hold-bar-cancel {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
   display: grid;
   place-items: center;
-  letter-spacing: 0.05em;
+  font-size: 15px;
+  line-height: 1;
 }
-#pull-fill {
+#hold-track {
+  position: relative;
+  height: 18px;
+  border-radius: 9px;
+  background: rgba(6, 10, 20, 0.92);
+  border: 1.5px solid rgba(246, 239, 217, 0.35);
+  overflow: hidden;
+}
+#hold-overreach {
   position: absolute;
-  left: 6px;
-  right: 6px;
-  top: 20px;
-  height: 0;
-  border-radius: 0 0 16px 16px;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  pointer-events: none;
+  z-index: 1;
+  background:
+    repeating-linear-gradient(
+      135deg,
+      rgba(255, 159, 67, 0.35) 0 6px,
+      rgba(255, 107, 107, 0.18) 6px 12px);
+  border-left: 2px dashed rgba(255, 159, 67, 0.85);
+}
+#hold-cap-mask {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  pointer-events: none;
+  z-index: 1;
+  background:
+    repeating-linear-gradient(
+      135deg,
+      rgba(148, 163, 184, 0.25) 0 5px,
+      rgba(15, 23, 42, 0.72) 5px 10px);
+  border-left: 2px solid var(--red);
+}
+#hold-putt-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+  z-index: 1;
+  background: rgba(123, 216, 143, 0.36);
+  border-left: 2px solid var(--green);
+  border-right: 2px solid var(--green);
+}
+#hold-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0%;
+  z-index: 2;
+  pointer-events: none;
   background:
     linear-gradient(
-      180deg,
-      rgba(126, 200, 255, 0.55),
-      rgba(255, 207, 74, 0.85));
-  pointer-events: none;
+      90deg,
+      var(--sky),
+      var(--gold));
+  border-radius: 7px 0 0 7px;
 }
-#pull-pace-zone {
+#hold-bar[data-state=pace] #hold-fill {
+  background:
+    linear-gradient(
+      90deg,
+      #4ade80,
+      #22c55e);
+}
+#hold-bar[data-state=warn] #hold-fill {
+  background:
+    linear-gradient(
+      90deg,
+      var(--gold),
+      #ff9f43);
+}
+#hold-bar[data-state=cancel] #hold-fill {
+  background: rgba(255, 107, 107, 0.65);
+}
+#hold-tick {
   position: absolute;
-  left: -4px;
-  right: -4px;
-  height: 18px;
-  top: 50%;
-  transform: translateY(-50%);
-  background: rgba(123, 216, 143, 0.34);
-  border-top: 2px solid var(--green);
-  border-bottom: 2px solid var(--green);
-  border-radius: 4px;
+  top: -1px;
+  bottom: -1px;
+  width: 4px;
+  margin-left: -2px;
+  z-index: 3;
   pointer-events: none;
+  background: #ffffff;
+  border-radius: 2px;
+  box-shadow: 0 0 6px rgba(0, 0, 0, 0.9), 0 0 4px #fff;
 }
-#pull-pace-zone[hidden] {
-  display: none;
-}
-#pull-hyz-caps {
-  position: absolute;
-  top: 58px;
-  left: -92px;
-  right: -92px;
+#hold-scale {
   display: flex;
   justify-content: space-between;
   font-family: var(--mono);
   font-size: 10px;
-  font-weight: 800;
-  color: rgba(246, 239, 217, 0.78);
-  text-shadow: 0 1px 3px #000;
+  font-weight: 700;
+  color: var(--ink-dim);
+  padding: 0 2px;
+}
+#shot-corner {
+  position: absolute;
+  right: var(--gap);
+  bottom: var(--gap);
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px;
   pointer-events: none;
 }
-#pull-puck {
+#shot-corner > * {
+  pointer-events: auto;
+}
+#shot-corner[hidden] {
+  display: none;
+}
+#corner-tilt {
+  width: 214px;
+  padding: 6px 8px 5px;
+  display: grid;
+  gap: 3px;
+  background: rgba(13, 19, 34, 0.88);
+  border-color: rgba(246, 239, 217, 0.42);
+  border-radius: 8px;
+}
+#corner-tilt[hidden] {
+  display: none;
+}
+.ct-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.ct-k {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--sky);
+  letter-spacing: 0.06em;
+}
+#corner-tilt-out {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink);
+  cursor: pointer;
+}
+#corner-tilt-out[data-strained=true] {
+  color: var(--red);
+}
+.ct-row {
+  display: grid;
+  grid-template-columns: 24px 1fr 24px;
+  align-items: center;
+  gap: 4px;
+}
+.ct-step {
+  height: 24px;
+  min-width: 24px;
+  padding: 0;
+  background: var(--panel-2);
+  border: 1px solid rgba(246, 239, 217, 0.35);
+  border-radius: 5px;
+  font-size: 15px;
+  line-height: 1;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+.ct-step:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.ct-rail {
+  position: relative;
+  height: 26px;
+  display: grid;
+  align-items: center;
+}
+#corner-tilt-comfort {
   position: absolute;
-  left: -46px;
-  top: -46px;
-  width: 92px;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 7px;
+  border-radius: 4px;
+  background: rgba(123, 216, 143, 0.34);
+  pointer-events: none;
+}
+.ct-zero {
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  bottom: 4px;
+  width: 2px;
+  margin-left: -1px;
+  background: rgba(246, 239, 217, 0.5);
+  pointer-events: none;
+}
+#corner-disc-svg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 34px;
+  height: 15px;
+  margin: -7.5px 0 0 -17px;
+  color: var(--gold);
+  pointer-events: none;
+  z-index: 2;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.85));
+  transition: transform 45ms linear;
+}
+#corner-tilt-slider {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  height: 26px;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+}
+.ct-caps {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--ink-dim);
+  letter-spacing: 0.04em;
+  padding: 0 26px;
+}
+#corner-action-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+#corner-height {
+  width: 66px;
   height: 92px;
-  border-radius: 50%;
-  background:
-    radial-gradient(
-      circle at 50% 42%,
-      rgba(24, 36, 68, 0.94),
-      rgba(10, 15, 30, 0.96));
-  border: 2.5px solid var(--gold);
-  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.55), 0 0 0 4px rgba(255, 207, 74, 0.18);
+  padding: 4px;
+  display: grid;
+  grid-template-rows: 26px 1fr 26px;
+  gap: 2px;
+  background: rgba(13, 19, 34, 0.88);
+  border-color: rgba(246, 239, 217, 0.42);
+  border-radius: 8px;
+}
+#corner-height[hidden] {
+  display: none;
+}
+.ch-btn {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  background: var(--panel-2);
+  border: 1px solid rgba(246, 239, 217, 0.3);
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.ch-btn:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.ch-btn kbd {
+  font-size: 9px;
+  padding: 0 3px;
+  margin: 0;
+}
+.ch-mid {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  cursor: grab;
+  line-height: 1.1;
+  cursor: pointer;
+}
+.ch-k {
+  font-family: var(--mono);
+  font-size: 8px;
+  font-weight: 800;
+  color: var(--sky);
+  letter-spacing: 0.06em;
+}
+#corner-height-out {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--ink);
+  white-space: nowrap;
+}
+#hold-btn {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2.5px solid rgba(255, 207, 74, 0.85);
+  background:
+    radial-gradient(
+      circle at 50% 35%,
+      #2b385a,
+      #11192e 78%);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65), 0 0 0 4px rgba(11, 16, 32, 0.55);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
   touch-action: none;
-  pointer-events: auto;
   user-select: none;
-  will-change: transform;
+  -webkit-user-select: none;
+  cursor: pointer;
 }
-#pull-puck[data-held=true] {
-  cursor: grabbing;
+#hold-btn:hover {
   border-color: #fff6c2;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.65), 0 0 0 6px rgba(255, 207, 74, 0.3);
 }
-#pull-puck[data-cancel=true] {
-  opacity: 0.7;
+#hold-btn[data-mode=putt] {
+  border-color: rgba(123, 216, 143, 0.85);
+}
+#hold-btn[data-held=true] {
+  transform: scale(0.97);
+  box-shadow: 0 4px 20px rgba(255, 207, 74, 0.4), 0 0 0 5px rgba(255, 207, 74, 0.22);
+}
+#hold-btn[data-state=pace] {
+  border-color: var(--green);
+  box-shadow: 0 4px 22px rgba(74, 222, 128, 0.55), 0 0 0 5px rgba(74, 222, 128, 0.25);
+}
+#hold-btn[data-state=warn] {
+  border-color: #ff9f43;
+}
+#hold-btn[data-state=cancel] {
   border-color: var(--red);
+  background:
+    radial-gradient(
+      circle at 50% 35%,
+      #4a1f28,
+      #1f0d14 78%);
 }
-#pull-disc-canvas {
-  display: block;
-  width: 76px;
-  height: 54px;
+.hold-ring {
+  position: absolute;
+  inset: -4px;
+  width: calc(100% + 8px);
+  height: calc(100% + 8px);
+  transform: rotate(-90deg);
   pointer-events: none;
 }
-#pull-puck-label {
+.hold-ring circle {
+  fill: none;
+  stroke-width: 6;
+}
+.hr-bg {
+  stroke: rgba(246, 239, 217, 0.16);
+}
+.hr-band {
+  stroke: rgba(123, 216, 143, 0.55);
+  stroke-linecap: butt;
+}
+.hr-prog {
+  stroke: var(--gold);
+  stroke-linecap: round;
+  stroke-dasharray: 276.46;
+  stroke-dashoffset: 276.46;
+}
+#hold-btn[data-mode=putt] .hr-prog {
+  stroke: var(--sky);
+}
+#hold-btn[data-state=pace] .hr-prog {
+  stroke: var(--green);
+}
+#hold-btn[data-state=warn] .hr-prog {
+  stroke: #ff9f43;
+}
+#hold-btn[data-state=cancel] .hr-prog {
+  stroke: var(--red);
+}
+#hold-btn-main {
   font-family: var(--pixel);
-  font-size: 9px;
+  font-size: 11px;
   color: var(--gold);
   letter-spacing: 0.04em;
-  margin-top: -4px;
   pointer-events: none;
+  z-index: 2;
+}
+#hold-btn[data-mode=putt] #hold-btn-main {
+  color: var(--green);
+}
+#hold-btn[data-state=cancel] #hold-btn-main {
+  color: #ffa493;
+  font-size: 10px;
+}
+#hold-btn-sub {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--ink);
+  letter-spacing: 0.04em;
+  pointer-events: none;
+  z-index: 2;
+}
+#hold-btn[data-state=pace] #hold-btn-sub {
+  color: var(--green);
 }
 #screen:not(.phone) #putt-aim-ctl {
   flex: 0 0 218px;
@@ -5231,18 +5644,65 @@ table.worlds-card tr.you-row td {
     </div>
     <div id="banner" hidden></div>
 
-    <!-- UNIFIED SPATIAL PULL-BACK THROW & PUTT PUCK (Desktop + Phone) -->
-    <div id="pull-stage" hidden>
-      <div id="pull-readout" aria-live="off">PULL DOWN TO THROW</div>
-      <div id="pull-track" hidden>
-        <div id="pull-cancel-zone">CANCEL</div>
-        <div id="pull-pace-zone" hidden></div>
-        <div id="pull-fill"></div>
-        <div id="pull-hyz-caps"><span id="pull-left-cap">HYZ</span><span id="pull-right-cap">ANH</span></div>
+    <!-- FLOATING CENTER HOLD-AND-RELEASE POWER / PUTT BAR (only visible while holding THROW/PUTT/SPACE) -->
+    <div id="hold-bar" class="panel" hidden aria-live="off">
+      <div class="hold-bar-head">
+        <div id="hold-bar-val">0%</div>
+        <div id="hold-bar-sub">HOLD TO CHARGE</div>
+        <button type="button" id="hold-bar-cancel" class="chip-btn" title="Cancel throw (ESC)">&times;</button>
       </div>
-      <div id="pull-puck" role="button" aria-label="Pull down for power, slide left or right for hyzer or anhyzer, release to throw">
-        <canvas id="pull-disc-canvas" width="96" height="72" aria-hidden="true"></canvas>
-        <span id="pull-puck-label">PULL</span>
+      <div id="hold-track">
+        <div id="hold-overreach" hidden></div>
+        <div id="hold-cap-mask" hidden></div>
+        <div id="hold-putt-band" hidden></div>
+        <div id="hold-fill"></div>
+        <div id="hold-tick" hidden></div>
+      </div>
+      <div id="hold-scale"><span>0%</span><span>50%</span><span>100%</span></div>
+    </div>
+
+    <!-- CLEAN BOTTOM-RIGHT SHOT CLUSTER (Desktop + Phone): Release Tilt + Height Rocker + Circular Hold Ring -->
+    <div id="shot-corner" hidden>
+      <div id="corner-tilt" class="panel" hidden>
+        <div class="ct-head">
+          <span class="ct-k">RELEASE</span>
+          <output id="corner-tilt-out" title="Double-click to flatten (0°)">FLAT</output>
+        </div>
+        <div class="ct-row">
+          <button type="button" class="ct-step" data-adj="hyzer:1" aria-label="More hyzer" title="More Hyzer (Q)">&#8249;</button>
+          <div class="ct-rail">
+            <div id="corner-tilt-comfort"></div>
+            <div class="ct-zero"></div>
+            <svg id="corner-disc-svg" viewBox="0 0 36 16" aria-hidden="true">
+              <ellipse cx="18" cy="8" rx="14" ry="3.2" fill="currentColor" stroke="#0b101d" stroke-width="1.4"/>
+              <line x1="6" y1="8" x2="30" y2="8" stroke="rgba(255,255,255,0.65)" stroke-width="1"/>
+            </svg>
+            <input type="range" id="corner-tilt-slider" min="-100" max="100" step="1" value="0" aria-label="Release tilt hyzer to anhyzer" title="Drag for Hyzer / Anhyzer · Double-click for Flat">
+          </div>
+          <button type="button" class="ct-step" data-adj="hyzer:-1" aria-label="More anhyzer" title="More Anhyzer (E)">&#8250;</button>
+        </div>
+        <div class="ct-caps"><span id="corner-tilt-l">HYZER</span><span id="corner-tilt-r">ANHYZER</span></div>
+      </div>
+
+      <div id="corner-action-row">
+        <div id="corner-height" class="panel" hidden>
+          <button type="button" class="ch-btn" data-adj="height:1" aria-label="Throw higher" title="Higher launch (W)">&#9650;<kbd>W</kbd></button>
+          <div class="ch-mid" id="corner-height-reset" title="Double-click for Level (9°)">
+            <span class="ch-k">HEIGHT</span>
+            <output id="corner-height-out">LEVEL</output>
+          </div>
+          <button type="button" class="ch-btn" data-adj="height:-1" aria-label="Throw lower" title="Lower launch (S)">&#9660;<kbd>S</kbd></button>
+        </div>
+
+        <button type="button" id="hold-btn" aria-label="Hold to charge power, release to throw">
+          <svg class="hold-ring" viewBox="0 0 100 100" aria-hidden="true">
+            <circle class="hr-bg" cx="50" cy="50" r="44"/>
+            <circle class="hr-band" id="hold-ring-band" cx="50" cy="50" r="44" hidden/>
+            <circle class="hr-prog" id="hold-ring-prog" cx="50" cy="50" r="44"/>
+          </svg>
+          <span id="hold-btn-main">THROW</span>
+          <span id="hold-btn-sub">HOLD</span>
+        </button>
       </div>
     </div>
 
@@ -5261,6 +5721,7 @@ table.worlds-card tr.you-row td {
         <div id="power-slide" class="phone-only" hidden><b id="power-pct"></b><div id="power-rail" role="group" aria-label="Power"><div id="power-fill"></div><i id="power-knob"></i></div><small>POWER</small></div>
         <div id="mode-ctls">
         <button type="button" id="disc-btn" class="phone-only" aria-haspopup="true" aria-expanded="false"></button>
+        <div class="ctl seg-ctl" id="aim-view-ctl"><button type="button" id="aim-mode-btn" class="seg-btn on" title="Drag course to aim L/R">AIM</button><button type="button" id="view-mode-btn" class="seg-btn" title="Drag course to scout/look around trees (or Right-Drag / V)">VIEW <kbd>V</kbd></button></div>
         <div class="ctl" id="grip-ctl"><span class="ctl-label">GRIP <kbd>F</kbd></span><button type="button" id="grip-btn" class="ctl-wide">BACKHAND</button></div>
         <div class="ctl" id="tempo-ctl"><span class="ctl-label">TEMPO <kbd>C</kbd></span><button type="button" id="tempo-btn" class="ctl-wide">STANDARD</button></div>
         <div class="ctl" id="line-ctl" hidden><span class="ctl-label">LINE <kbd>T</kbd></span><button type="button" id="line-btn" class="ctl-wide">FAIRWAY</button></div>
@@ -28784,7 +29245,10 @@ table.worlds-card tr.you-row td {
     }
     if (patch.aimDeg !== void 0) plan.aimDeg = stepped(wrapDeg(patch.aimDeg), PLAN_LIMITS.aimDeg);
     if (patch.hyzerDeg !== void 0) plan.hyzerDeg = stepped(patch.hyzerDeg, PLAN_LIMITS.hyzerDeg);
-    if (patch.effort !== void 0) plan.effort = Math.min(stepped(patch.effort, PLAN_LIMITS.effort), effortCap(round));
+    if (patch.effort !== void 0) {
+      const eLim = patch.fine ? [PLAN_LIMITS.effort[0], PLAN_LIMITS.effort[1], 0.01] : PLAN_LIMITS.effort;
+      plan.effort = Math.min(stepped(patch.effort, eLim), effortCap(round));
+    }
     if (patch.launchDeg !== void 0) plan.launchDeg = stepped(patch.launchDeg, [LAUNCH.min, LAUNCH.max, 1]);
     if (patch.noseDeg !== void 0) plan.noseDeg = stepped(patch.noseDeg, PLAN_LIMITS.noseDeg);
     if (patch.effort === void 0 && throwLevel(round) === "marked") followPower(round);
@@ -81931,76 +82395,119 @@ void main() {
     };
   }
 
-  // src/game/ui/pull-throw.mjs
+  // src/game/ui/hold-throw.mjs
   var clamp28 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-  var stepped4 = (v, [lo, hi, step]) => +clamp28(lo + Math.round((v - lo) / step) * step, lo, hi).toFixed(4) || 0;
-  var PULL_SPEC = Object.freeze({
-    cancelPx: 18,
-    // releasing within 18px of start cancels safely
-    maxPullPx: 136,
-    // full 100% power pull distance (px)
-    maxHyzerPx: 108,
-    // full +-66 deg bank swipe distance (px); middle 54px covers everyday +-20 deg
-    hyzerDeadPx: 7,
-    // small deadzone so straight-down pulls stay dead FLAT (0 deg)
-    puttMaxPullPx: 120
-    // pull distance for PUTT_METER_RANGE.high
+  var HOLD_SPEC = Object.freeze({
+    tapCancelMs: 110,
+    // tap shorter than 110 ms cancels safely (prevents accidental 15% drop-kicks)
+    driveRampMs: 1150,
+    // 15% -> 100% smooth rise time (clamps cleanly at effortCap — zero ping-pong!)
+    minDriveEffort: 0.15,
+    // softest touch chip when releasing right past tapCancelMs
+    puttMinFt: 4,
+    // softest tap-in start after tapCancelMs
+    puttBaseMaxFt: 70,
+    // default 0..70 ft putt ring/bar scale (auto-expands for uphill C2 edge putts)
+    puttRateFtPerS: 50,
+    // smooth ~50 ft/s climb (~1.32 s full 70-ft ring)
+    cancelDragPx: 68
+    // dragging pointer > 68 px outside the hold button cancels cleanly
   });
-  function pullToThrow({
-    dx = 0,
-    dy = 0,
-    grip = "backhand",
-    limits,
+  function holdDriveState({
+    elapsedMs = 0,
     effortCap: effortCap2 = 1,
-    maxPullPx = PULL_SPEC.maxPullPx,
-    maxHyzerPx = PULL_SPEC.maxHyzerPx,
-    cancelPx = PULL_SPEC.cancelPx,
-    hyzerDeadPx = PULL_SPEC.hyzerDeadPx
+    stats = null,
+    grip = "backhand",
+    basketEffort = null,
+    dragCancel = false,
+    spec = HOLD_SPEC
   } = {}) {
-    const [eLo, eHi, eStep] = limits.effort;
-    const cap = Math.max(eLo, Math.min(eHi, Number(effortCap2) || 1));
-    const pullY = Number(dy) || 0;
-    const cancelled = pullY < cancelPx;
-    const pullFrac = clamp28((pullY - cancelPx) / Math.max(1, maxPullPx - cancelPx), 0, 1);
-    const minSpatial = Math.max(eLo, 0.15);
-    const rawEffort = minSpatial + pullFrac * (eHi - minSpatial);
-    const effort = Math.min(cap, stepped4(rawEffort, [eLo, eHi, eStep]));
-    const rawX = Number(dx) || 0;
-    const effX = Math.abs(rawX) <= hyzerDeadPx ? 0 : Math.sign(rawX) * (Math.abs(rawX) - hyzerDeadPx);
-    const tick2 = clamp28(effX / Math.max(1, maxHyzerPx - hyzerDeadPx) * 100, -100, 100);
-    const hyzerDeg = curveTickToHyzer(tick2, grip, limits.hyzerDeg);
+    const ms = Math.max(0, Number(elapsedMs) || 0);
+    const cap = clamp28(Number(effortCap2) || 1, 0.05, 1);
+    const tapCancel = ms < spec.tapCancelMs;
+    const cancelled = Boolean(dragCancel || tapCancel);
+    const activeMs = Math.max(0, ms - spec.tapCancelMs);
+    const rawFrac = clamp28(activeMs / Math.max(1, spec.driveRampMs), 0, 1);
+    const minE = Math.min(cap, spec.minDriveEffort);
+    const rawEffort = tapCancel ? minE * (ms / Math.max(1, spec.tapCancelMs)) : minE + rawFrac * (1 - spec.minDriveEffort);
+    const effort = +clamp28(Math.round(Math.min(cap, rawEffort) * 100) / 100, 0.05, cap).toFixed(2);
+    const pct2 = Math.round((tapCancel ? rawEffort : effort) * 100);
+    const barFrac = +clamp28(tapCancel ? rawEffort : effort, 0, 1).toFixed(4);
+    const overreach = stats ? Math.max(0, (stats.power ?? 1) - (grip === "forehand" ? stats.forehand ?? 1 : stats.accuracy ?? 1)) : 0;
+    const hasOverreachZone = overreach > 0 && cap > OVERREACH.effortFloor;
+    const overreachStartFrac = hasOverreachZone ? OVERREACH.effortFloor : null;
+    const noseCreepDeg = !tapCancel && stats ? overreachNoseUp(stats, { grip, effort }) : 0;
+    const pushingForm = !cancelled && noseCreepDeg > 0.05;
+    const basketTickFrac = Number.isFinite(basketEffort) && basketEffort >= 0.05 && basketEffort <= cap + 1e-3 ? +clamp28(basketEffort, 0.05, cap).toFixed(4) : null;
     return {
       cancelled,
+      tapCancel,
+      dragCancel: Boolean(dragCancel),
       effort,
-      hyzerDeg,
-      pullFrac: +clamp28(pullY / Math.max(1, maxPullPx), 0, 1).toFixed(4),
-      bankFrac: +(tick2 / 100).toFixed(4)
+      pct: pct2,
+      barFrac,
+      capFrac: +cap.toFixed(4),
+      overreach,
+      overreachStartFrac,
+      noseCreepDeg,
+      pushingForm,
+      basketTickFrac,
+      atCap: !tapCancel && effort >= cap - 5e-3
     };
   }
-  function pullToPutt({
-    dy = 0,
-    range = { low: 0.72, high: 1.28 },
-    maxPullPx = PULL_SPEC.puttMaxPullPx,
-    cancelPx = PULL_SPEC.cancelPx
+  function holdPuttState({
+    elapsedMs = 0,
+    distFt = 25,
+    onPace = 1,
+    makeHalf = 0.045,
+    dragCancel = false,
+    spec = HOLD_SPEC
   } = {}) {
-    const pullY = Number(dy) || 0;
-    const cancelled = pullY < cancelPx;
-    const frac = clamp28((pullY - cancelPx) / Math.max(1, maxPullPx - cancelPx), 0, 1);
-    const powerFrac = +(range.low + frac * (range.high - range.low)).toFixed(3);
+    const ms = Math.max(0, Number(elapsedMs) || 0);
+    const dist7 = Math.max(4, Number(distFt) || 20);
+    const pace = clamp28(Number(onPace) || 1, 0.5, 1.5);
+    const half = Math.max(0.015, Number(makeHalf) || 0.045);
+    const targetFt = +(dist7 * pace).toFixed(2);
+    const halfBandFt = +Math.max(1.6, dist7 * half).toFixed(2);
+    const maxFt = Math.max(spec.puttBaseMaxFt, Math.ceil((targetFt + halfBandFt + 8) / 10) * 10);
+    const bandLowFt = +clamp28(targetFt - halfBandFt, 0, maxFt).toFixed(2);
+    const bandHighFt = +clamp28(targetFt + halfBandFt, 0, maxFt).toFixed(2);
+    const tapCancel = ms < spec.tapCancelMs;
+    const cancelled = Boolean(dragCancel || tapCancel);
+    const activeSec = Math.max(0, ms - spec.tapCancelMs) / 1e3;
+    const rawFt = tapCancel ? spec.puttMinFt * (ms / Math.max(1, spec.tapCancelMs)) : spec.puttMinFt + activeSec * spec.puttRateFtPerS;
+    const heldFt = +clamp28(rawFt, 0, maxFt).toFixed(1);
+    const barFrac = +clamp28(heldFt / maxFt, 0, 1).toFixed(4);
+    const powerFrac = +clamp28(heldFt / dist7, 0.35, 1.65).toFixed(4);
+    const inBand2 = !cancelled && heldFt >= bandLowFt && heldFt <= bandHighFt;
+    const zone = cancelled ? "cancel" : inBand2 ? "pace" : heldFt < bandLowFt ? "soft" : "hot";
     return {
       cancelled,
+      tapCancel,
+      dragCancel: Boolean(dragCancel),
+      heldFt,
+      maxFt,
+      targetFt,
+      bandLowFt,
+      bandHighFt,
+      barFrac,
+      targetFrac: +clamp28(targetFt / maxFt, 0, 1).toFixed(4),
+      bandLowFrac: +clamp28(bandLowFt / maxFt, 0, 1).toFixed(4),
+      bandHighFrac: +clamp28(bandHighFt / maxFt, 0, 1).toFixed(4),
       powerFrac,
-      pullFrac: +frac.toFixed(4)
+      inBand: inBand2,
+      zone
     };
   }
-  function puttPowerToFrac(powerFrac, range = { low: 0.72, high: 1.28 }) {
-    return +clamp28((powerFrac - range.low) / Math.max(1e-6, range.high - range.low), 0, 1).toFixed(4);
+  function isDragCancelled(clientX, clientY, rect2, thresholdPx = HOLD_SPEC.cancelDragPx) {
+    if (!rect2) return false;
+    const cx = rect2.left + rect2.width * 0.5;
+    const cy = rect2.top + rect2.height * 0.5;
+    return Math.hypot((Number(clientX) || 0) - cx, (Number(clientY) || 0) - cy) > thresholdPx;
   }
-  function puttPaceBand(spec, range = { low: 0.72, high: 1.22 }, trackPx = 102) {
-    const half = Math.max(0.015, Number(spec?.makeHalf) || 0.045);
-    const span2 = Math.max(1e-6, range.high - range.low);
-    const heightPx = +clamp28(2 * half / span2 * trackPx, 10, 44).toFixed(1);
-    return { makeHalf: half, heightPx };
+  function ringDashOffset(frac, radius = 40) {
+    const c = 2 * Math.PI * radius;
+    return +(c * (1 - clamp28(Number(frac) || 0, 0, 1))).toFixed(2);
   }
 
   // src/game/ui/layout.mjs
@@ -82527,6 +83034,266 @@ void main() {
     game.round = round;
     if (winNow(round)) endRound();
   }
+  var RING_R = 44;
+  var RING_C = 2 * Math.PI * RING_R;
+  var holdShot = {
+    active: false,
+    source: "",
+    pointerId: null,
+    mode: "",
+    startMs: 0,
+    startEffort: 1,
+    dragCancel: false,
+    basketKey: "",
+    basketEffort: null
+  };
+  function usesHold(round) {
+    return Boolean(round && !round.replay?.active && (throwLevel(round) === "preset" || round.phase === "putt-plan"));
+  }
+  function startHold(source, pointerId, nowMs) {
+    const round = game.round;
+    if (game.view !== "round" || !round || !usesHold(round)) return false;
+    if (round.phase !== "plan" && round.phase !== "putt-plan") return false;
+    if (game.moreOpen) openMore(false);
+    if (game.bagOpen) game.bagOpen = false;
+    Object.assign(holdShot, {
+      active: true,
+      source,
+      pointerId,
+      mode: round.phase,
+      startMs: nowMs,
+      startEffort: round.plan.effort,
+      dragCancel: false
+    });
+    return true;
+  }
+  function cancelHold({ restore = true } = {}) {
+    if (!holdShot.active) return false;
+    const round = game.round;
+    if (restore && holdShot.mode === "plan" && round?.phase === "plan") {
+      adjustPlan(round, { effort: holdShot.startEffort, fine: true });
+    }
+    holdShot.active = false;
+    holdShot.source = "";
+    holdShot.pointerId = null;
+    holdShot.mode = "";
+    holdShot.dragCancel = false;
+    put("hold-bar", "hidden", true);
+    put("hold-btn", "data-held", "false");
+    put("hold-btn", "data-state", "");
+    return true;
+  }
+  function commitHold(nowMs) {
+    if (!holdShot.active) return;
+    const round = game.round;
+    const mode = holdShot.mode;
+    const elapsedMs = Math.max(0, nowMs - holdShot.startMs);
+    const dragCancel = holdShot.dragCancel;
+    if (!round || round.phase !== mode) {
+      cancelHold({ restore: false });
+      return;
+    }
+    if (mode === "putt-plan") {
+      const st2 = holdPuttState({
+        elapsedMs,
+        distFt: round.st.distanceToTargetFt,
+        onPace: puttOnPace(round),
+        makeHalf: puttMeterSpec(round).makeHalf,
+        dragCancel
+      });
+      cancelHold({ restore: false });
+      if (!st2.cancelled) {
+        game.lastNow = Math.max(game.lastNow, nowMs);
+        puttWith(round, st2.powerFrac, game.lastNow);
+        if (round.phase === "round-done") endRound();
+      }
+      return;
+    }
+    const st = holdDriveState({
+      elapsedMs,
+      effortCap: effortCap(round),
+      stats: round.player?.stats,
+      grip: round.plan.grip,
+      basketEffort: round.hidePreviewArc ? null : holdShot.basketEffort,
+      dragCancel
+    });
+    cancelHold({ restore: st.cancelled });
+    if (!st.cancelled) {
+      game.lastNow = Math.max(game.lastNow, nowMs);
+      adjustPlan(round, { effort: st.effort, fine: true });
+      press(round, game.lastNow);
+      if (round.phase === "round-done") endRound();
+    }
+  }
+  function syncHoldHud(round, showCorner) {
+    const phase = round.phase;
+    if (holdShot.active && phase !== holdShot.mode) cancelHold({ restore: false });
+    if (phase === "plan" && !round.hidePreviewArc) {
+      const p = round.plan;
+      const bKey = `${round.hole?.name}|${round.holeIndex}|${round.st?.strokes}|${p.discId}|${p.grip}|${p.aimDeg}|${p.hyzerDeg}|${p.launchDeg}|${p.noseDeg}|${p.line}|${p.stepOutFt}|${Math.round(round.st?.distanceToTargetFt || 0)}`;
+      if (holdShot.basketKey !== bKey) {
+        holdShot.basketKey = bKey;
+        holdShot.basketEffort = effortForDistance(round, round.st.distanceToTargetFt);
+      }
+    } else if (phase !== "plan") {
+      holdShot.basketEffort = null;
+    }
+    if (!showCorner) {
+      put("hold-bar", "hidden", true);
+      return;
+    }
+    const on = controlsFor(round);
+    const inPlan = phase === "plan";
+    const inPutt = phase === "putt-plan";
+    const inFlight = phase === "flight";
+    const phone = onPhone();
+    const showTiltCard = inPlan && on.has("angle");
+    put("corner-tilt", "hidden", !showTiltCard);
+    if (showTiltCard) {
+      const plan = round.plan, preview = planPreview(round);
+      const strained = preview.comfort.mul > 1;
+      const rd = tiltReadout({ hyzerDeg: plan.hyzerDeg, noseDeg: 0, grip: plan.grip, strained });
+      put("corner-tilt-out", "text", `${rd.hyzText}${strained ? " !" : ""}`);
+      put("corner-tilt-out", "data-strained", String(strained));
+      put("corner-tilt-l", "text", plan.grip === "forehand" ? "ANHYZER" : "HYZER");
+      put("corner-tilt-r", "text", plan.grip === "forehand" ? "HYZER" : "ANHYZER");
+      const hTick = hyzerToCurveTick(plan.hyzerDeg, plan.grip);
+      const hStr = String(hTick);
+      if ($("corner-tilt-slider").value !== hStr) $("corner-tilt-slider").value = hStr;
+      const cDeg = preview.comfort?.deg ?? 22;
+      const bandPct = Math.min(100, Math.abs(hyzerToCurveTick(cDeg, "backhand")));
+      put("corner-tilt-comfort", "left", `${(50 - bandPct * 0.5).toFixed(1)}%`);
+      put("corner-tilt-comfort", "width", `${bandPct.toFixed(1)}%`);
+      const activeDisc = discOf(round);
+      const discSvg = $("corner-disc-svg");
+      const shiftPx = hTick / 100 * 52;
+      const tiltVisual = plan.grip === "forehand" ? plan.hyzerDeg * 0.55 : -plan.hyzerDeg * 0.55;
+      const svgStyle = `${shiftPx.toFixed(1)}|${tiltVisual.toFixed(1)}|${activeDisc?.color || "#ffcf4a"}`;
+      if (hudCache.get("corner-disc-svg") !== svgStyle) {
+        hudCache.set("corner-disc-svg", svgStyle);
+        discSvg.style.transform = `translateX(${shiftPx.toFixed(1)}px) rotate(${tiltVisual.toFixed(1)}deg)`;
+        discSvg.style.color = activeDisc?.color || "#ffcf4a";
+      }
+    }
+    const showHeightCard = inPlan && on.has("height");
+    put("corner-height", "hidden", !showHeightCard);
+    if (showHeightCard) {
+      const ld = round.plan.launchDeg;
+      put("corner-height-out", "text", ld === LAUNCH.normal ? "LEVEL" : `${heightWord(ld)} ${ld}\xB0`);
+    }
+    const aimViewOn = inPlan && on.has("look");
+    put("aim-view-ctl", "hidden", !aimViewOn);
+    if (aimViewOn) {
+      $("aim-mode-btn")?.classList.toggle("on", !game.lookMode);
+      $("view-mode-btn")?.classList.toggle("on", Boolean(game.lookMode));
+    }
+    const ringProg = $("hold-ring-prog");
+    const ringBand = $("hold-ring-band");
+    const now = typeof performance !== "undefined" ? performance.now() : game.lastNow || 0;
+    if (inFlight) {
+      put("hold-bar", "hidden", true);
+      put("hold-btn", "data-mode", "skip");
+      put("hold-btn", "data-held", "false");
+      put("hold-btn", "data-state", "");
+      put("hold-btn-main", "text", "SKIP");
+      put("hold-btn-sub", "text", phone ? "LAND" : "SPACE");
+      if (ringBand) ringBand.hidden = true;
+      if (ringProg) ringProg.style.strokeDashoffset = String(RING_C.toFixed(2));
+      return;
+    }
+    if (inPutt) {
+      const distFt = round.st.distanceToTargetFt;
+      const onPace = puttOnPace(round);
+      const spec = puttMeterSpec(round);
+      const st2 = holdPuttState({
+        elapsedMs: holdShot.active ? Math.max(0, now - holdShot.startMs) : 0,
+        distFt,
+        onPace,
+        makeHalf: spec.makeHalf,
+        dragCancel: holdShot.dragCancel
+      });
+      if (ringBand) {
+        ringBand.hidden = false;
+        const arcLen = Math.max(5, (st2.bandHighFrac - st2.bandLowFrac) * RING_C);
+        ringBand.style.strokeDasharray = `${arcLen.toFixed(2)} ${(RING_C - arcLen).toFixed(2)}`;
+        ringBand.style.strokeDashoffset = `${(-st2.bandLowFrac * RING_C).toFixed(2)}`;
+      }
+      put("hold-btn", "data-mode", "putt");
+      if (!holdShot.active) {
+        put("hold-bar", "hidden", true);
+        put("hold-btn", "data-held", "false");
+        put("hold-btn", "data-state", "");
+        put("hold-btn-main", "text", "PUTT");
+        put("hold-btn-sub", "text", `${Math.round(distFt)} FT`);
+        if (ringProg) ringProg.style.strokeDashoffset = String(RING_C.toFixed(2));
+        return;
+      }
+      const barState2 = st2.dragCancel ? "cancel" : st2.inBand ? "pace" : st2.zone === "hot" ? "warn" : "";
+      put("hold-bar", "hidden", false);
+      put("hold-bar", "data-state", barState2);
+      put("hold-btn", "data-held", "true");
+      put("hold-btn", "data-state", barState2);
+      put("hold-bar-val", "text", st2.dragCancel ? "CANCEL" : `${Math.round(st2.heldFt)} FT`);
+      put("hold-bar-sub", "text", st2.dragCancel ? "RELEASE TO CANCEL" : st2.tapCancel ? "KEEP HOLDING..." : st2.inBand ? "ON PACE \xB7 RELEASE TO SINK!" : st2.zone === "soft" ? `TARGET ${Math.round(st2.targetFt)} FT \xB7 HOLD...` : "HOT \xB7 PAST CHAINS");
+      put("hold-overreach", "hidden", true);
+      put("hold-cap-mask", "hidden", true);
+      put("hold-putt-band", "hidden", false);
+      put("hold-putt-band", "left", `${(st2.bandLowFrac * 100).toFixed(2)}%`);
+      put("hold-putt-band", "width", `${((st2.bandHighFrac - st2.bandLowFrac) * 100).toFixed(2)}%`);
+      put("hold-tick", "hidden", false);
+      put("hold-tick", "left", `${(st2.targetFrac * 100).toFixed(2)}%`);
+      put("hold-fill", "width", `${(st2.barFrac * 100).toFixed(2)}%`);
+      put("hold-scale", "html", `<span>0 FT</span><span>${Math.round(st2.maxFt / 2)} FT</span><span>${st2.maxFt} FT</span>`);
+      put("hold-btn-main", "text", st2.dragCancel ? "CANCEL" : `${Math.round(st2.heldFt)} FT`);
+      put("hold-btn-sub", "text", st2.dragCancel ? "ABORT" : st2.inBand ? "LET GO!" : st2.zone === "soft" ? "HOLD" : "HOT");
+      if (ringProg) ringProg.style.strokeDashoffset = String(ringDashOffset(st2.barFrac, RING_R));
+      return;
+    }
+    if (ringBand) ringBand.hidden = true;
+    put("hold-btn", "data-mode", "drive");
+    if (!holdShot.active) {
+      put("hold-bar", "hidden", true);
+      put("hold-btn", "data-held", "false");
+      put("hold-btn", "data-state", "");
+      put("hold-btn-main", "text", "THROW");
+      put("hold-btn-sub", "text", phone ? "HOLD" : "HOLD SPACE");
+      if (ringProg) ringProg.style.strokeDashoffset = String(RING_C.toFixed(2));
+      return;
+    }
+    const st = holdDriveState({
+      elapsedMs: Math.max(0, now - holdShot.startMs),
+      effortCap: effortCap(round),
+      stats: round.player?.stats,
+      grip: round.plan.grip,
+      basketEffort: round.hidePreviewArc ? null : holdShot.basketEffort,
+      dragCancel: holdShot.dragCancel
+    });
+    if (!st.cancelled && Math.abs(round.plan.effort - st.effort) >= 5e-3) {
+      adjustPlan(round, { effort: st.effort, fine: true });
+    } else if (st.dragCancel && Math.abs(round.plan.effort - holdShot.startEffort) >= 5e-3) {
+      adjustPlan(round, { effort: holdShot.startEffort, fine: true });
+    }
+    const barState = st.dragCancel ? "cancel" : st.pushingForm ? "warn" : "";
+    const carryFt = !round.hidePreviewArc ? Math.round(planPreview(round)?.carryFt || 0) : 0;
+    put("hold-bar", "hidden", false);
+    put("hold-bar", "data-state", barState);
+    put("hold-btn", "data-held", "true");
+    put("hold-btn", "data-state", barState);
+    put("hold-bar-val", "text", st.dragCancel ? "CANCEL" : `${st.pct}%`);
+    put("hold-bar-sub", "text", st.dragCancel ? "RELEASE TO CANCEL" : st.tapCancel ? "KEEP HOLDING..." : st.pushingForm ? `NOSE +${st.noseCreepDeg.toFixed(1)}\xB0 \xB7 OVER FORM CAP` : carryFt > 0 ? `~${carryFt} FT \xB7 RELEASE TO THROW` : "RELEASE TO THROW \xB7 ESC CANCEL");
+    put("hold-putt-band", "hidden", true);
+    put("hold-overreach", "hidden", st.overreachStartFrac == null);
+    if (st.overreachStartFrac != null) put("hold-overreach", "left", `${(st.overreachStartFrac * 100).toFixed(1)}%`);
+    put("hold-cap-mask", "hidden", st.capFrac >= 0.99);
+    if (st.capFrac < 0.99) put("hold-cap-mask", "left", `${(st.capFrac * 100).toFixed(1)}%`);
+    put("hold-tick", "hidden", st.basketTickFrac == null);
+    if (st.basketTickFrac != null) put("hold-tick", "left", `${(st.basketTickFrac * 100).toFixed(2)}%`);
+    put("hold-fill", "width", `${(st.barFrac * 100).toFixed(2)}%`);
+    put("hold-scale", "html", `<span>0%</span><span>50%</span><span>${Math.round(st.capFrac * 100)}%</span>`);
+    put("hold-btn-main", "text", st.dragCancel ? "CANCEL" : `${st.pct}%`);
+    put("hold-btn-sub", "text", st.dragCancel ? "ABORT" : st.pushingForm ? "NOSE+" : st.atCap ? "MAX" : "LET GO");
+    if (ringProg) ringProg.style.strokeDashoffset = String(ringDashOffset(st.barFrac, RING_R));
+  }
   function action() {
     const round = game.round;
     if (!round) return;
@@ -82772,9 +83539,26 @@ void main() {
     const round = game.round, key = ev.key.toLowerCase();
     if (key === "a" || key === "arrowleft") game.lean.left = down;
     if (key === "d" || key === "arrowright") game.lean.right = down;
+    if (down && key === "escape" && holdShot.active) {
+      ev.preventDefault();
+      cancelHold({ restore: true });
+      return;
+    }
     if (key === " " || key === "enter") {
       ev.preventDefault();
       if (document.activeElement instanceof HTMLButtonElement && $("hud")?.contains(document.activeElement)) document.activeElement.blur();
+      if (usesHold(round) && (round.phase === "plan" || round.phase === "putt-plan")) {
+        const now = typeof performance !== "undefined" ? performance.now() : game.lastNow || 0;
+        if (down && !ev.repeat) {
+          startHold("key", null, now);
+          return;
+        }
+        if (!down && holdShot.active && holdShot.source === "key") {
+          commitHold(now);
+          return;
+        }
+        return;
+      }
       if (!down && round.phase === "whip-pull") {
         if (typeof performance !== "undefined") game.lastNow = Math.max(game.lastNow, performance.now());
         releasePress(round, game.lastNow);
@@ -82858,13 +83642,18 @@ void main() {
       const btn = ev.target.closest("button");
       if (btn) btn.blur();
     });
-    const drag = { id: null, x: 0, y: 0, applied: 0, appliedY: 0, vertUnlocked: false, kind: "" };
+    const drag = { id: null, x: 0, y: 0, applied: 0, kind: "" };
+    $("scene").addEventListener("contextmenu", (ev) => {
+      if (game.view === "round" && game.round) ev.preventDefault();
+    });
     $("scene").addEventListener("pointerdown", (ev) => {
       const round = game.round;
-      if (game.view !== "round" || !round || ev.button > 0) return;
-      const kind = round.phase === "plan" && game.lookMode && shows(round, "look") ? "look" : round.phase === "plan" && shows(round, "aim") ? "aim" : round.phase === "putt-plan" ? "putt" : "";
+      if (game.view !== "round" || !round) return;
+      if (ev.button !== 0 && ev.button !== 2) return;
+      const rightPan = ev.button === 2 && round.phase === "plan" && shows(round, "look");
+      const kind = rightPan ? "look" : round.phase === "plan" && game.lookMode && shows(round, "look") ? "look" : round.phase === "plan" && shows(round, "aim") ? "aim" : round.phase === "putt-plan" ? "putt" : "";
       if (!kind) return;
-      Object.assign(drag, { id: ev.pointerId, x: ev.clientX, y: ev.clientY, applied: 0, appliedY: 0, vertUnlocked: false, kind });
+      Object.assign(drag, { id: ev.pointerId, x: ev.clientX, y: ev.clientY, applied: 0, kind });
       try {
         ev.currentTarget.setPointerCapture(ev.pointerId);
       } catch (_) {
@@ -82885,124 +83674,72 @@ void main() {
         else adjust(drag.kind, Math.sign(steps));
       }
       drag.applied += steps;
-      if (drag.kind === "aim" && shows(round, "height")) {
-        const dy = drag.y - ev.clientY;
-        if (!drag.vertUnlocked && Math.abs(dy) >= (onPhone() ? 16 : 12)) drag.vertUnlocked = true;
-        if (drag.vertUnlocked) {
-          const stepsY = dragSteps(dy, onPhone() ? 13 : 10, drag.appliedY);
-          for (let i = 0; i < Math.abs(stepsY); i += 1) adjust("height", Math.sign(stepsY));
-          drag.appliedY += stepsY;
-        }
-      }
     });
-    const pull = { id: null, mode: "", x: 0, y: 0, startEffort: 1, startHyzer: 0, last: null };
-    const resetPullVisual = () => {
-      const puck = $("pull-puck"), track = $("pull-track"), fill = $("pull-fill");
-      if (puck) {
-        puck.style.transform = "";
-        puck.dataset.held = "false";
-        puck.dataset.cancel = "false";
-      }
-      if (track) track.hidden = true;
-      if (fill) fill.style.height = "0px";
-    };
-    $("pull-puck").addEventListener("pointerdown", (ev) => {
+    $("aim-mode-btn").addEventListener("click", (ev) => {
+      ev.currentTarget.blur();
+      game.lookMode = false;
+      if (game.round) lookAround(game.round, 0);
+    });
+    $("view-mode-btn").addEventListener("click", (ev) => {
+      ev.currentTarget.blur();
+      if (!game.round || !shows(game.round, "look")) return;
+      game.lookMode = !game.lookMode;
+      if (!game.lookMode) lookAround(game.round, 0);
+    });
+    $("corner-tilt-slider").addEventListener("input", (ev) => {
+      const round = game.round;
+      if (!round || round.phase !== "plan") return;
+      adjustPlan(round, { hyzerDeg: curveTickToHyzer(Number(ev.currentTarget.value), round.plan.grip, PLAN_LIMITS.hyzerDeg) });
+    });
+    for (const id of ["corner-tilt-slider", "corner-tilt-out"]) $(id).addEventListener("dblclick", () => {
+      if (game.round?.phase === "plan") adjustPlan(game.round, { hyzerDeg: 0 });
+    });
+    $("corner-height-reset").addEventListener("dblclick", () => {
+      if (game.round?.phase === "plan") adjustPlan(game.round, { launchDeg: LAUNCH.normal });
+    });
+    $("hold-bar-cancel").addEventListener("click", (ev) => {
+      ev.currentTarget.blur();
+      cancelHold({ restore: true });
+    });
+    $("hold-btn").addEventListener("pointerdown", (ev) => {
       const round = game.round;
       if (game.view !== "round" || !round || ev.button > 0) return;
-      if (round.phase !== "plan" && round.phase !== "putt-plan") return;
-      Object.assign(pull, {
-        id: ev.pointerId,
-        mode: round.phase,
-        x: ev.clientX,
-        y: ev.clientY,
-        startEffort: round.plan.effort,
-        startHyzer: round.plan.hyzerDeg,
-        last: { cancelled: true }
-      });
-      const puck = $("pull-puck"), track = $("pull-track"), paceEl = $("pull-pace-zone"), capsEl = $("pull-hyz-caps");
-      puck.dataset.held = "true";
-      puck.dataset.cancel = "true";
-      track.hidden = false;
-      if (round.phase === "putt-plan") {
-        const frac = puttPowerToFrac(puttOnPace(round), PUTT_METER_RANGE);
-        const band = puttPaceBand(puttMeterSpec(round), PUTT_METER_RANGE, 102);
-        paceEl.hidden = false;
-        paceEl.style.top = `${(20 + frac * 102).toFixed(1)}px`;
-        paceEl.style.height = `${band.heightPx}px`;
-        capsEl.hidden = true;
-      } else {
-        paceEl.hidden = true;
-        capsEl.hidden = false;
-        const fh = round.plan.grip === "forehand";
-        $("pull-left-cap").textContent = fh ? "ANH" : "HYZ";
-        $("pull-right-cap").textContent = fh ? "HYZ" : "ANH";
+      ev.currentTarget.blur();
+      if (round.phase === "flight") {
+        action();
+        return;
       }
-      try {
-        ev.currentTarget.setPointerCapture(ev.pointerId);
-      } catch (_) {
-      }
-      if (game.moreOpen) openMore(false);
-      if (game.bagOpen) game.bagOpen = false;
+      if (!usesHold(round) || round.phase !== "plan" && round.phase !== "putt-plan") return;
+      const now = typeof performance !== "undefined" ? performance.now() : game.lastNow || 0;
+      startHold("pointer", ev.pointerType === "touch" ? ev.pointerId : null, now);
     });
-    $("pull-puck").addEventListener("pointermove", (ev) => {
-      const round = game.round;
-      if (pull.id !== ev.pointerId || !round || round.phase !== pull.mode) return;
-      const dx = ev.clientX - pull.x, dy = ev.clientY - pull.y;
-      const isPutt = pull.mode === "putt-plan";
-      const maxY = isPutt ? PULL_SPEC.puttMaxPullPx : PULL_SPEC.maxPullPx;
-      const vx = isPutt ? 0 : Math.max(-PULL_SPEC.maxHyzerPx, Math.min(PULL_SPEC.maxHyzerPx, dx));
-      const vy = Math.max(-8, Math.min(maxY, dy));
-      const puck = $("pull-puck"), fill = $("pull-fill"), rd = $("pull-readout");
-      puck.style.transform = `translate(${vx.toFixed(1)}px, ${vy.toFixed(1)}px)`;
-      fill.style.height = `${Math.max(0, vy - 18).toFixed(1)}px`;
-      if (isPutt) {
-        const res = pullToPutt({ dy, range: PUTT_METER_RANGE });
-        pull.last = res;
-        puck.dataset.cancel = String(res.cancelled);
-        const pace = puttOnPace(round);
-        const diff = res.powerFrac - pace;
-        const band = puttPaceBand(puttMeterSpec(round), PUTT_METER_RANGE, 102);
-        const onTarget = !res.cancelled && Math.abs(diff) <= band.makeHalf;
-        rd.dataset.state = res.cancelled ? "cancel" : onTarget ? "pace" : "live";
-        rd.textContent = res.cancelled ? "RELEASE TO CANCEL" : `${Math.round(res.powerFrac * 100)}% \xB7 ${onTarget ? "ON PACE" : diff < 0 ? "SOFT" : "HOT"}`;
-      } else {
-        const res = pullToThrow({ dx, dy, grip: round.plan.grip, limits: PLAN_LIMITS, effortCap: effortCap(round) });
-        pull.last = res;
-        puck.dataset.cancel = String(res.cancelled);
-        if (res.cancelled) {
-          adjustPlan(round, { effort: pull.startEffort, hyzerDeg: pull.startHyzer });
-          rd.dataset.state = "cancel";
-          rd.textContent = "RELEASE TO CANCEL";
-        } else {
-          adjustPlan(round, { effort: res.effort, hyzerDeg: res.hyzerDeg });
-          const pv = planPreview(round);
-          const hWord = res.hyzerDeg === 0 ? "FLAT" : `${res.hyzerDeg > 0 ? "HYZ" : "ANH"} ${Math.abs(res.hyzerDeg)}\xB0`;
-          const creep = pv?.overreach?.noseCreepDeg || 0;
-          const noseWarn = creep > 0.05 ? ` \xB7 NOSE +${creep.toFixed(1)}\xB0` : "";
-          const strained = (pv?.comfort?.mul || 1) > 1.001;
-          rd.dataset.state = creep > 0.05 || strained ? "warn" : "live";
-          rd.textContent = round.hidePreviewArc ? `${hWord} \xB7 ${Math.round(res.effort * 100)}%${noseWarn}` : `${hWord} \xB7 ${Math.round(res.effort * 100)}% \xB7 ${Math.round(pv?.carryFt || 0)} FT${noseWarn}`;
-        }
+    window.addEventListener("pointermove", (ev) => {
+      if (!holdShot.active || holdShot.source !== "pointer") return;
+      if (holdShot.pointerId != null && ev.pointerId != null && ev.pointerId !== holdShot.pointerId) return;
+      const btn = $("hold-btn");
+      if (btn) holdShot.dragCancel = isDragCancelled(ev.clientX, ev.clientY, btn.getBoundingClientRect(), HOLD_SPEC.cancelDragPx);
+    }, true);
+    const finishPointerHold = (ev, cancelled = false) => {
+      if (!holdShot.active || holdShot.source !== "pointer") return;
+      if (holdShot.pointerId != null && ev?.pointerId != null && ev.pointerId !== holdShot.pointerId) return;
+      if (cancelled) {
+        cancelHold({ restore: true });
+        return;
       }
-    });
-    for (const type of ["pointerup", "pointercancel"]) $("pull-puck").addEventListener(type, (ev) => {
-      if (pull.id !== ev.pointerId) return;
-      const round = game.round, mode = pull.mode, last = pull.last;
-      pull.id = null;
-      resetPullVisual();
-      if (!round || round.phase !== mode) return;
-      if (type === "pointerup" && last && !last.cancelled) {
-        if (typeof performance !== "undefined") game.lastNow = Math.max(game.lastNow, performance.now());
-        if (mode === "putt-plan") {
-          puttWith(round, last.powerFrac, game.lastNow);
-        } else {
-          adjustPlan(round, { effort: last.effort, hyzerDeg: last.hyzerDeg });
-          press(round, game.lastNow);
-        }
-        if (round.phase === "round-done") endRound();
-      } else if (mode === "plan") {
-        adjustPlan(round, { effort: pull.startEffort, hyzerDeg: pull.startHyzer });
+      const btn = $("hold-btn");
+      if (btn && Number.isFinite(ev?.clientX) && Number.isFinite(ev?.clientY)) {
+        holdShot.dragCancel = isDragCancelled(ev.clientX, ev.clientY, btn.getBoundingClientRect(), HOLD_SPEC.cancelDragPx);
       }
+      const now = typeof performance !== "undefined" ? performance.now() : game.lastNow || 0;
+      commitHold(now);
+    };
+    window.addEventListener("pointerup", (ev) => finishPointerHold(ev, false), true);
+    window.addEventListener("pointercancel", (ev) => finishPointerHold(ev, true), true);
+    window.addEventListener("mouseup", (ev) => finishPointerHold(ev, false), true);
+    window.addEventListener("touchend", (ev) => finishPointerHold(ev, false), true);
+    window.addEventListener("touchcancel", (ev) => finishPointerHold(ev, true), true);
+    window.addEventListener("blur", () => {
+      if (holdShot.active) cancelHold({ restore: true });
     });
     const onMap = { id: null, frame: null, start: null, landing: null, aim: 0, moved: false, rect: null };
     const mapPoint = (ev) => onMap.frame.from(ev.clientX - onMap.rect.left - 1.5, ev.clientY - onMap.rect.top - 1.5);
@@ -83778,47 +84515,14 @@ void main() {
     const inMeter = gaugeUp(phase);
     const canReplay = Boolean(round.lastThrow?.points?.length >= 2 && (round.mode === "range" || round.mode === "hole-practice" || phase === "debrief") && phase !== "flight" && !inMeter);
     const repActive = Boolean(canReplay && round.replay?.active);
-    const usePull = Boolean(!repActive && (throwLevel(round) === "preset" || phase === "putt-plan"));
-    const showPull = Boolean(usePull && (phase === "plan" || phase === "putt-plan") && !game.mapOpen && !game.moreOpen);
+    const usePull = usesHold(round);
+    const showCorner = Boolean(
+      usePull && !game.mapOpen && !game.moreOpen && (phase === "plan" || phase === "putt-plan" || phase === "flight" && isPractice(round))
+    );
     put("screen", "data-pull", usePull ? "on" : "off");
-    put("pull-stage", "hidden", !showPull);
-    if (showPull) {
-      const activeDisc = phase === "putt-plan" ? putterOf(round) : disc;
-      const hDeg = phase === "putt-plan" ? 0 : round.plan.hyzerDeg;
-      const nDeg = phase === "putt-plan" ? 0 : round.plan.noseDeg;
-      const gripNow = phase === "putt-plan" ? "backhand" : round.plan.grip;
-      const pKey = `${activeDisc?.id}|${activeDisc?.color}|${hDeg}|${nDeg}|${gripNow}`;
-      if (hudCache.get("pull-disc") !== pKey) {
-        hudCache.set("pull-disc", pKey);
-        const cv = $("pull-disc-canvas");
-        drawDiscTilt3D(cv.getContext("2d"), cv.width, cv.height, {
-          hyzerDeg: hDeg,
-          noseDeg: nDeg,
-          grip: gripNow,
-          color: activeDisc?.color || "#ffcf4a",
-          speed: activeDisc?.speed ?? 3,
-          shape: activeDisc?.id || null,
-          transparent: true
-        });
-      }
-      put("pull-puck-label", "text", phase === "putt-plan" ? "PUTT" : "PULL");
-      if ($("pull-puck").dataset.held !== "true") {
-        const rd2 = $("pull-readout");
-        rd2.dataset.state = "";
-        if (phase === "putt-plan") {
-          const feet2 = Math.round(round.st.distanceToTargetFt);
-          const onPace = Math.round(puttOnPace(round) * 100);
-          rd2.textContent = `PUTT ${feet2} FT \xB7 PULL TO ${onPace}%`;
-        } else {
-          const pv = planPreview(round);
-          const aimTag = round.plan.aimDeg === 0 ? "STRAIGHT" : `${Math.abs(round.plan.aimDeg)}\xB0 ${round.plan.aimDeg > 0 ? "R" : "L"}`;
-          const creep = pv?.overreach?.noseCreepDeg || 0;
-          const noseWarn = creep > 0.05 ? ` \xB7 NOSE +${creep.toFixed(1)}\xB0` : "";
-          if (creep > 0.05) rd2.dataset.state = "warn";
-          rd2.textContent = round.hidePreviewArc ? `${aimTag} \xB7 ${round.plan.launchDeg}\xB0 UP${noseWarn}` : `${aimTag} \xB7 ${round.plan.launchDeg}\xB0 UP \xB7 ${Math.round(pv?.carryFt || 0)} FT${noseWarn}`;
-        }
-      }
-    }
+    put("screen", "data-lab", round.specialtyPreset ? "on" : "off");
+    put("shot-corner", "hidden", !showCorner);
+    syncHoldHud(round, showCorner);
     put("plan-bar", "hidden", phase !== "plan" || repActive);
     if (phase !== "plan" || repActive) put("disc-tilt-dock", "hidden", true);
     put("putt-bar", "hidden", phase !== "putt-plan");
@@ -83836,7 +84540,7 @@ void main() {
     put("lean-bar", "hidden", phase !== "flight" || !shows(round, "lean"));
     put("debrief", "hidden", phase !== "debrief" || repActive);
     put("hole-card", "hidden", phase !== "hole-done");
-    put("replay-bar", "hidden", !canReplay);
+    put("replay-bar", "hidden", !canReplay || holdShot.active);
     if (canReplay) {
       const pts = round.lastThrow.points, lastIdx = pts.length - 1;
       const idx = Math.max(0, Math.min(lastIdx, round.replay ? round.replay.index : lastIdx));
@@ -84002,12 +84706,11 @@ void main() {
       const pAimVal = String(puttToCurveTick(aim));
       if ($("putt-aim-slider").value !== pAimVal) $("putt-aim-slider").value = pAimVal;
       put("putt-tempo-btn", "text", tempo.label);
-      const slope = puttSlope2(round), onPace = Math.round(puttOnPace(round) * 100);
+      const slope = puttSlope2(round), onPace = puttOnPace(round), targetFt = Math.round(round.st.distanceToTargetFt * onPace);
       const lay = slope ? ` <em>${slope.words}</em>` : "";
       const putter = putterOf(round);
       const trunkWarn = blocked ? phone ? ' &middot; <b style="color:#ffa493">TRUNK \xB7 STRADDLE</b>' : ' &middot; <b style="color:#ffa493">TRUNK IN LINE (B TO STRADDLE)</b>' : "";
-      const paceVerb = usePull ? "pull to" : "press at";
-      put("putt-readout", "html", phone ? `<span class="k">THE PUTT</span><span><b>${feet2} FT</b> &middot; ${usePull ? "PULL TO" : "PRESS AT"} <b>${onPace}%</b>${slope ? ` &middot; ${String(slope.words).toUpperCase()}` : ""}${trunkWarn}</span><span class="nm"><i class="dot" style="background:${putter.color}"></i>${putter.name}</span>` : `<em>${feet2} ft</em>${lay} &middot; ${paceVerb} <em>${onPace}%</em>${trunkWarn}`);
+      put("putt-readout", "html", phone ? `<span class="k">THE PUTT</span><span><b>${feet2} FT</b> &middot; ${usePull ? `HOLD TO <b>${targetFt} FT</b>` : `PRESS AT <b>${Math.round(onPace * 100)}%</b>`}${slope ? ` &middot; ${String(slope.words).toUpperCase()}` : ""}${trunkWarn}</span><span class="nm"><i class="dot" style="background:${putter.color}"></i>${putter.name}</span>` : `<em>${feet2} ft</em>${lay} &middot; ${usePull ? `hold to <em>${targetFt} ft</em>` : `press at <em>${Math.round(onPace * 100)}%</em>`}${trunkWarn}`);
     }
     if (inMeter) {
       const m = round.meter;
@@ -84290,7 +84993,7 @@ three/build/three.module.js:
    *)
 */
 </script>
-<script>window.__BUILD__={"lane":"main","commit":"c1d2cee","subject":"Unify decurrent scaffold broadleaf tree anatomy across all courses and add 384p/512p/640p/768p Hi-Bit resolution steps","branch":"main","time":"2026-12-10T04:31:26.335Z","dirty":true};</script>
+<script>window.__BUILD__={"lane":"main","commit":"625f156","subject":"Add unified Hold-and-Release drive/putt controls and clean corner HUD","branch":"main","time":"2026-12-10T05:23:19.061Z","dirty":true};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.
