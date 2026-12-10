@@ -1,1 +1,1 @@
-{"lane":"main","commit":"ad22d56","subject":"Remove leftover Midwest/corn OB fallback copy across gameplay and UI","branch":"main","time":"2026-12-10T05:30:04.903Z","dirty":true}
+{"lane":"main","commit":"3daa16a","subject":"Refactor to 4-layer SRP micro-engine: 100% 2.5D Hi-Bit, Hold-and-Release, Midwest/3D purge","branch":"main","time":"2026-12-10T06:14:06.912Z","dirty":true}
