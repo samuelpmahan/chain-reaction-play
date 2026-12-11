@@ -9,10 +9,10 @@
  },
  "main": {
   "lane": "main",
-  "commit": "b190a88",
-  "subject": "Fill REC Hole 9 C1 left and backdrop oak grove across monotonic CHM slope",
+  "commit": "2ec5b1e",
+  "subject": "Use real 2020 QL1 airborne LiDAR for 1:1 sub-canopy trunks and ceilings on The REC",
   "branch": "main",
-  "time": "2026-12-11T06:47:01.925Z",
+  "time": "2026-12-11T07:32:50.024Z",
   "dirty": true
  },
  "career-exp": {
