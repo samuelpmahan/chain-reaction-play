@@ -20727,10 +20727,23 @@ table.worlds-card tr.you-row td {
     { id: "rec8-right-guard-1", x: 20.5, y: 78, heightFt: 44, trunkRadiusFt: 1.2, canopyRadiusFt: 13, canopyBaseZFt: 15.5, species: "txoak", force: true },
     { id: "rec8-right-guard-2", x: 22, y: 138, heightFt: 46, trunkRadiusFt: 1.25, canopyRadiusFt: 13.5, canopyBaseZFt: 16, species: "txoak", force: true }
   ];
-  var REC9_LEFT_HIGHWAY_WALL = [
-    { id: "rec9-hw-wall-1", x: -4.5, y: 38, heightFt: 46, trunkRadiusFt: 1.1, canopyRadiusFt: 10.5, canopyBaseZFt: 17, species: "txoak", photoLean: -0.15, force: true },
-    { id: "rec9-hw-wall-2", x: -11.5, y: 54, heightFt: 47, trunkRadiusFt: 1.15, canopyRadiusFt: 11.5, canopyBaseZFt: 17, species: "txoak", force: true },
-    { id: "rec9-hw-wall-3", x: -16, y: 84, heightFt: 45, trunkRadiusFt: 1.15, canopyRadiusFt: 11.5, canopyBaseZFt: 17, species: "txoak", force: true }
+  var REC9_PHOTO_GROVE = [
+    // Left-center shield colonnade blocking direct 0-deg shots at the basket
+    { id: "rec9-hw-wall-1", x: -4.2, y: 36, heightFt: 46, trunkRadiusFt: 1.05, canopyRadiusFt: 10, canopyBaseZFt: 17, species: "txoak", photoLean: -0.15, force: true },
+    { id: "rec9-center-shield-1", x: -1, y: 52, heightFt: 48, trunkRadiusFt: 1.25, canopyRadiusFt: 11, canopyBaseZFt: 16.5, species: "txoak", force: true },
+    { id: "rec9-hw-wall-2", x: -11.5, y: 54, heightFt: 47, trunkRadiusFt: 1.15, canopyRadiusFt: 11, canopyBaseZFt: 17, species: "txoak", force: true },
+    { id: "rec9-hw-wall-3", x: -16, y: 84, heightFt: 45, trunkRadiusFt: 1.15, canopyRadiusFt: 11, canopyBaseZFt: 17, species: "txoak", force: true },
+    { id: "rec9-mid-shield-1", x: 0.8, y: 108, heightFt: 45, trunkRadiusFt: 1.15, canopyRadiusFt: 11.5, canopyBaseZFt: 15.5, species: "txoak", force: true },
+    { id: "rec9-mid-shield-2", x: -3.2, y: 142, heightFt: 46, trunkRadiusFt: 1.2, canopyRadiusFt: 12, canopyBaseZFt: 15, species: "txoak", force: true },
+    { id: "rec9-pin-guard-c", x: 3.5, y: 178, heightFt: 44, trunkRadiusFt: 1.1, canopyRadiusFt: 11, canopyBaseZFt: 15, species: "txoak", force: true },
+    { id: "rec9-pin-guard-l", x: -6.5, y: 186, heightFt: 44, trunkRadiusFt: 1.15, canopyRadiusFt: 11.5, canopyBaseZFt: 15.5, species: "txoak", force: true },
+    // Right-side dirt-path & rust-oak tunnel wall constraining the right hyzer corridor
+    { id: "rec9-right-1", x: 14.5, y: 46, heightFt: 44, trunkRadiusFt: 1.05, canopyRadiusFt: 11, canopyBaseZFt: 16.5, species: "txoak", photoLean: 0.12, force: true },
+    { id: "rec9-right-2", x: 22.5, y: 38, heightFt: 48, trunkRadiusFt: 1.25, canopyRadiusFt: 12, canopyBaseZFt: 17, species: "txoak", force: true },
+    { id: "rec9-right-3", x: 18.5, y: 78, heightFt: 45, trunkRadiusFt: 1.15, canopyRadiusFt: 12, canopyBaseZFt: 15, species: "txoak", force: true },
+    { id: "rec9-right-rust-1", x: 17.5, y: 114, heightFt: 38, trunkRadiusFt: 0.95, canopyRadiusFt: 12.5, canopyBaseZFt: 13.5, species: "txoak", force: true },
+    { id: "rec9-right-rust-2", x: 22, y: 148, heightFt: 42, trunkRadiusFt: 1.1, canopyRadiusFt: 13, canopyBaseZFt: 14, species: "txoak", force: true },
+    { id: "rec9-right-pin-1", x: 19.5, y: 184, heightFt: 44, trunkRadiusFt: 1.15, canopyRadiusFt: 12, canopyBaseZFt: 15.5, species: "txoak", force: true }
   ];
   function projectPath(frame2, pts, halfFt) {
     return pts.map(([cx, cy]) => {
@@ -20797,7 +20810,7 @@ table.worlds-card tr.you-row td {
           ...h.number === 3 ? [{ kind: "stems", stems: REC3_PHOTO_STEMS }] : [],
           ...h.number === 5 ? [{ kind: "stems", stems: REC5_LEFT_BRUSH }] : [],
           ...h.number === 8 ? [{ kind: "stems", stems: REC8_PHOTO_STEMS }] : [],
-          ...h.number === 9 ? [{ kind: "stems", stems: REC9_LEFT_HIGHWAY_WALL }] : []
+          ...h.number === 9 ? [{ kind: "stems", stems: REC9_PHOTO_GROVE }] : []
         ]
       };
     })
@@ -46204,7 +46217,7 @@ table.worlds-card tr.you-row td {
   sendPlayLog(getGame());
 })();
 </script>
-<script>window.__BUILD__={"lane":"main","commit":"0a6bc73","subject":"Fix REC CHM registration to true (0, +16) shadow-free alignment, restore H1 230ft pin & pavilion bounds","branch":"main","time":"2026-12-10T09:15:06.056Z","dirty":true};</script>
+<script>window.__BUILD__={"lane":"main","commit":"02cf169","subject":"Rebuild REC Hole 9 wooded corridor and basket shield from tee photos","branch":"main","time":"2026-12-11T05:27:08.216Z","dirty":true};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.
