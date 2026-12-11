@@ -20743,7 +20743,17 @@ table.worlds-card tr.you-row td {
     { id: "rec9-right-3", x: 18.5, y: 78, heightFt: 45, trunkRadiusFt: 1.15, canopyRadiusFt: 12, canopyBaseZFt: 15, species: "txoak", force: true },
     { id: "rec9-right-rust-1", x: 17.5, y: 114, heightFt: 38, trunkRadiusFt: 0.95, canopyRadiusFt: 12.5, canopyBaseZFt: 13.5, species: "txoak", force: true },
     { id: "rec9-right-rust-2", x: 22, y: 148, heightFt: 42, trunkRadiusFt: 1.1, canopyRadiusFt: 13, canopyBaseZFt: 14, species: "txoak", force: true },
-    { id: "rec9-right-pin-1", x: 19.5, y: 184, heightFt: 44, trunkRadiusFt: 1.15, canopyRadiusFt: 12, canopyBaseZFt: 15.5, species: "txoak", force: true }
+    { id: "rec9-right-pin-1", x: 19.5, y: 184, heightFt: 44, trunkRadiusFt: 1.15, canopyRadiusFt: 12, canopyBaseZFt: 15.5, species: "txoak", force: true },
+    // C1 left, back-left, and backdrop oak grove (CHM slopes monotonically down to US-75 here so
+    // local-max treetops emitted zero stems across a 53-ft band despite 28-44 ft canopy on 0.15m Esri)
+    { id: "rec9-c1-left-1", x: -16.5, y: 204, heightFt: 38, trunkRadiusFt: 1.05, canopyRadiusFt: 11.5, canopyBaseZFt: 17.5, species: "txoak", force: true },
+    { id: "rec9-c1-left-2", x: -29, y: 196, heightFt: 32, trunkRadiusFt: 0.95, canopyRadiusFt: 10.5, canopyBaseZFt: 16.5, species: "txoak", force: true },
+    { id: "rec9-c1-left-3", x: -36.5, y: 218, heightFt: 29, trunkRadiusFt: 0.9, canopyRadiusFt: 10, canopyBaseZFt: 16, species: "txoak", force: true },
+    { id: "rec9-c1-left-4", x: -22.5, y: 226, heightFt: 36, trunkRadiusFt: 1.05, canopyRadiusFt: 11.5, canopyBaseZFt: 17, species: "txoak", force: true },
+    { id: "rec9-c1-back-l", x: -11.5, y: 236, heightFt: 41, trunkRadiusFt: 1.15, canopyRadiusFt: 12, canopyBaseZFt: 17.5, species: "txoak", force: true },
+    { id: "rec9-c1-back-w", x: -32, y: 244, heightFt: 31, trunkRadiusFt: 0.95, canopyRadiusFt: 10.5, canopyBaseZFt: 16.5, species: "txoak", force: true },
+    { id: "rec9-c1-back-r", x: 6.5, y: 238, heightFt: 44, trunkRadiusFt: 1.15, canopyRadiusFt: 12, canopyBaseZFt: 18, species: "txoak", force: true },
+    { id: "rec9-c1-right-1", x: 15.5, y: 218, heightFt: 42, trunkRadiusFt: 1.1, canopyRadiusFt: 11.5, canopyBaseZFt: 17.5, species: "txoak", force: true }
   ];
   function projectPath(frame2, pts, halfFt) {
     return pts.map(([cx, cy]) => {
@@ -46217,7 +46227,7 @@ table.worlds-card tr.you-row td {
   sendPlayLog(getGame());
 })();
 </script>
-<script>window.__BUILD__={"lane":"main","commit":"02cf169","subject":"Rebuild REC Hole 9 wooded corridor and basket shield from tee photos","branch":"main","time":"2026-12-11T05:27:08.216Z","dirty":true};</script>
+<script>window.__BUILD__={"lane":"main","commit":"b190a88","subject":"Fill REC Hole 9 C1 left and backdrop oak grove across monotonic CHM slope","branch":"main","time":"2026-12-11T06:47:01.925Z","dirty":true};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.
