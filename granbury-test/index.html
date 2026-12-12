@@ -2136,6 +2136,19 @@ html[data-layout=wide] {
   width: 110px;
 }
 
+/* src/game/ui/modes.css */
+html[data-mode=play] .debug-only {
+  display: none !important;
+}
+#wind-plate {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+#screen.phone .ph-tip {
+  display: none;
+}
+
 /* src/game/game.css */
 :root {
   --px: 3px;
@@ -4108,9 +4121,6 @@ button:disabled {
   gap: calc(var(--px) * 1.4);
   padding-top: calc(var(--px) * 1);
 }
-.tier-block.tier-locked {
-  opacity: 0.78;
-}
 .tier-head {
   display: flex;
   justify-content: space-between;
@@ -5225,20 +5235,20 @@ table.worlds-card tr.you-row td {
       <button type="button" id="sfx-btn" class="chip-btn" title="Toggle sound effects (0)">SFX: ON <kbd>0</kbd></button>
       <button type="button" id="arc-btn" class="chip-btn" title="Toggle preview flight arc on/off (L)">ARC: ON <kbd>L</kbd></button>
       <button type="button" id="walk-btn" class="chip-btn" data-on="false" title="Freely walk the course (WASD move, Drag look, Click map to jump, G toggle)">WALK <kbd>G</kbd></button>
-      <button type="button" id="clarity-btn" class="chip-btn" title="Compare >150 ft pixel-art readability levers (click to open toggles, 9 toggles all)">CLARITY: 4/4 <kbd>9</kbd></button>
+      <button type="button" id="clarity-btn" class="chip-btn debug-only" title="Compare >150 ft pixel-art readability levers (click to open toggles, 9 toggles all)">CLARITY: 4/4 <kbd>9</kbd></button>
     </div>
-    <div id="clarity-bar" class="panel" hidden role="group" aria-label="Pixel-art readability toggles">
+    <div id="clarity-bar" class="panel debug-only" hidden role="group" aria-label="Pixel-art readability toggles">
       <button type="button" class="chip-btn" data-clarity="all" title="Toggle all 4 readability upgrades on/off (9)">ALL</button>
       <button type="button" class="chip-btn" data-clarity="depthBands" title="#1 Depth-band silhouettes &amp; far shadows">1 BANDS</button>
       <button type="button" class="chip-btn" data-clarity="highCam" title="#2 Elevated arcade-golf tee camera">2 CAM</button>
       <button type="button" class="chip-btn" data-clarity="hiRes" title="#3 Cycle Hi-Bit resolution: 384p / 512p / 640p / 768p">3 640p</button>
       <button type="button" class="chip-btn" data-clarity="groundPinCues" title="#4 3DEP slope/mow-band ground &amp; outlined pin pop">4 CUES</button>
     </div>
-    <!-- CHEATS (off until switched on with the backquote key): get through it fast, still see it -->
-    <div id="cheat-bar" class="panel" hidden><span>CHEATS <kbd>`</kbd></span><button type="button" class="chip-btn" data-cheat="best" title="The best throw or putt from here, thrown for real">BEST THROW <kbd>B</kbd></button><button type="button" class="chip-btn" id="arcs-btn" data-cheat="arcs" title="Draw the whole flight at 80, 90 and 100% power">ARCS 80-100% <kbd>L</kbd></button><button type="button" class="chip-btn" data-cheat="win" title="Play the rest out now and take the win, with its XP">SKIP: WIN + XP</button></div>
+    <!-- CHEATS (debug mode only, debug-mode.mjs): get through it fast, still see it -->
+    <div id="cheat-bar" class="panel" hidden><span>DEBUG <kbd>`</kbd></span><button type="button" class="chip-btn" data-cheat="best" title="The best throw or putt from here, thrown for real">BEST THROW <kbd>B</kbd></button><button type="button" class="chip-btn" id="arcs-btn" data-cheat="arcs" title="Draw the whole flight at 80, 90 and 100% power">ARCS 80-100% <kbd>L</kbd></button><button type="button" class="chip-btn" data-cheat="win" title="Play the rest out now and take the win, with its XP">SKIP: WIN + XP</button></div>
     </div>
-    <!-- LIVE COURSE EDITOR (Practice mode only: nudge/move tees, pins, bends, add/delete trees & copy JSON) -->
-    <section id="course-editor" class="panel" hidden aria-label="Live course editor"></section>
+    <!-- LIVE COURSE EDITOR (Practice mode, debug mode only: nudge/move tees, pins, bends, add/delete trees & copy JSON) -->
+    <section id="course-editor" class="panel debug-only" hidden aria-label="Live course editor"></section>
     <div id="banner" hidden></div>
 
     <!-- DIEGETIC VERTICAL HI-BIT REACH-BACK / CHAIN-PACE COLUMN (rises beside the console while holding; never blocks center fairway!) -->
@@ -5334,7 +5344,7 @@ table.worlds-card tr.you-row td {
         <button type="button" id="walk-park-btn" class="chip-btn" hidden title="Toggle whole park map to click-teleport anywhere (TAB)">PARK MAP <kbd>TAB</kbd></button>
         <button type="button" id="walk-exit-btn" class="chip-btn" title="Return to your lie (G or ESC)">EXIT <kbd>G</kbd></button>
       </div>
-      <div class="walk-hint">WASD walk &middot; Shift sprint &middot; Drag / &larr;&rarr; look &middot; R/F or scroll height &middot; Click map to jump</div>
+      <div class="walk-hint debug-only">WASD walk &middot; Shift sprint &middot; Drag / &larr;&rarr; look &middot; R/F or scroll height &middot; Click map to jump</div>
     </section>
 
     <!-- PUTT (Bottom-Left Corner: Stance / Mode / Readout) -->
@@ -5361,7 +5371,7 @@ table.worlds-card tr.you-row td {
         <button type="button" id="replay-next" class="chip-btn" title="Step forward (])">&#9654;</button>
         <button type="button" id="replay-speed" class="chip-btn" title="Replay speed">1&times;</button>
         <button type="button" id="replay-cam" class="chip-btn" title="Toggle Follow / Tee camera">CAM: FOLLOW</button>
-        <button type="button" id="replay-vec" class="chip-btn" title="Toggle 3D force &amp; attitude vector overlay (O)" data-on="true">3D VEC <kbd>O</kbd>: ON</button>
+        <button type="button" id="replay-vec" class="chip-btn debug-only" title="Toggle 3D force &amp; attitude vector overlay (O)" data-on="true">3D VEC <kbd>O</kbd>: ON</button>
         <button type="button" id="replay-rethrow" class="chip-btn replay-accent" title="Rethrow this shot (R)">RETHROW <kbd>R</kbd></button>
         <button type="button" id="replay-close" class="chip-btn" title="Back to tee view" hidden>EXIT <kbd>ESC</kbd></button>
       </div>
@@ -27928,6 +27938,11 @@ table.worlds-card tr.you-row td {
     flora: Object.freeze({ trees: TREES6, canopyVolume: CANOPY_VOLUME6, cover: COVER6 ?? null })
   });
   var GRANBURY_CITY_PARK = packToCourseSpec(GRANBURY_CITY_PARK_PACK);
+  function granburyCityParkHole(number, wind = { vx: 0, vy: 0 }) {
+    const hole2 = buildHole(GRANBURY_CITY_PARK, number, { pin: "A" });
+    if (wind && typeof wind.vx === "number") hole2.defaultWind = wind;
+    return hole2;
+  }
 
   // src/game/realcourse/registry.mjs
   var COURSE_REGISTRY = /* @__PURE__ */ new Map();
@@ -30422,6 +30437,34 @@ table.worlds-card tr.you-row td {
     eventPar: (event2) => event2.holes.reduce((sum, n) => sum + (ALEX_CLARK.holes.find((h) => h.number === n)?.par ?? 3), 0),
     holeFor: (event2, n, wind) => alexClarkHole(n, wind)
   });
+  var GRANBURY_HOLES = Object.freeze(GRANBURY_CITY_PARK.holes.map((h) => h.number));
+  var GRANBURY_EVENTS = Object.freeze([
+    Object.freeze({
+      id: "gcp-full-22",
+      course: "granbury-city-park",
+      region: "tx",
+      name: "Granbury City Park \xB7 All 22",
+      blurb: "All 22 holes along Lambert Branch and the four ponds in Granbury City Park.",
+      holes: GRANBURY_HOLES,
+      windMph: [3, 7],
+      windFromDeg: 180,
+      requires: null,
+      rival: { id: "wes-granbury", name: "Wes Talley", title: "Granbury Sunday doubles regular (~-2)", perHole: -0.1, swing: 0.55 },
+      xpWin: 260,
+      prize: "ridge-runner-7",
+      prizeBlurb: "Ridge Runner 7 (7 | 5 | -1 | 2) \u2014 straight controlled woods fairway"
+    })
+  ]);
+  var GRANBURY_COURSE = Object.freeze({
+    id: "granbury-city-park",
+    clubId: "granbury-city-park",
+    title: "Granbury City Park \xB7 Granbury, TX",
+    club: GRANBURY_CITY_PARK.name,
+    events: GRANBURY_EVENTS,
+    exposure: () => 0.9,
+    eventPar: (event2) => event2.holes.reduce((sum, n) => sum + (GRANBURY_CITY_PARK.holes.find((h) => h.number === n)?.par ?? 3), 0),
+    holeFor: (event2, n, wind) => granburyCityParkHole(n, wind)
+  });
   var ROADMAP_COURSES = Object.freeze([
     Object.freeze({
       id: "gateway-park",
@@ -30460,47 +30503,42 @@ table.worlds-card tr.you-row td {
     Object.freeze({
       id: "rec",
       division: "REC",
-      title: "Tier 1 \xB7 REC",
+      title: "REC",
       venue: "The REC \xB7 McKinney, TX (9H)",
       subtitle: "Level 1 park opener. Master straight lines, nose-level control, and green-band putting.",
-      eventIds: Object.freeze(["rec-casual-9", "rec-park-challenge", "rec-club-open"]),
-      unlockText: "Open from Day 1"
+      eventIds: Object.freeze(["rec-casual-9", "rec-park-challenge", "rec-club-open"])
     }),
     Object.freeze({
       id: "tx-open",
       division: "OPEN TX",
       title: "North Texas Open Circuit",
-      venue: "L.L. Woods & Alex Clark \xB7 DFW (36H)",
-      subtitle: "Play Lewisville and McKinney in any order \u2014 dynamic ditch water, park hazards, and full Career ratings & payouts.",
-      eventIds: Object.freeze(["llw-front-9", "llw-back-9", "llw-full-18", "ac-front-9", "ac-back-9", "ac-full-18"]),
-      unlockText: "Open from Day 1 \u2014 Play any order"
+      venue: "L.L. Woods, Alex Clark & Granbury (58H)",
+      subtitle: "Play Lewisville, McKinney and Granbury in any order \u2014 dynamic ditch water, park hazards, and full Career ratings & payouts.",
+      eventIds: Object.freeze(["llw-front-9", "llw-back-9", "llw-full-18", "ac-front-9", "ac-back-9", "ac-full-18", "gcp-full-22"])
     }),
     Object.freeze({
       id: "ma3",
       division: "MA3",
-      title: "Tier 2 \xB7 MA3",
+      title: "MA3",
       venue: "Dash's Track \xB7 Frisco, TX (18H)",
       subtitle: "B.F. Phillips Park: tight oak tunnels and creekside shaping across Front 9, Back 9 & Full 18.",
-      eventIds: Object.freeze(["dashs-front-9", "dashs-back-9", "dashs-full-18"]),
-      unlockText: "Win The REC Club Open or reach 900+ Rating"
+      eventIds: Object.freeze(["dashs-front-9", "dashs-back-9", "dashs-full-18"])
     }),
     Object.freeze({
       id: "ma2-ma1",
       division: "MA2 \u2192 MA1",
-      title: "Tier 3 \xB7 MA2 \u2192 MA1",
+      title: "MA2 \u2192 MA1",
       venue: "Pine Landing & PNW Tour",
       subtitle: "Tall Pacific Northwest firs, elevation drops, and carved regional championship corridors.",
-      eventIds: PNW_LADDER_IDS,
-      unlockText: "Win Dash's Full 18 Championship or reach 930+ Rating"
+      eventIds: PNW_LADDER_IDS
     }),
     Object.freeze({
       id: "mpo",
       division: "MPO",
-      title: "Tier 4 \xB7 MPO",
+      title: "MPO",
       venue: "Northwest Worlds \xB7 Steelhead Bluff",
       subtitle: "Final-round lead card closing stretch (Holes 15\u201318). Prove pure backhand or dual-grip mastery.",
-      eventIds: Object.freeze([WORLDS_DEMO_EVENT]),
-      unlockText: "Win Cascade Ridge Classic or reach 965+ Rating with 6+ wins"
+      eventIds: Object.freeze([WORLDS_DEMO_EVENT])
     })
   ]);
   var CAREER_EVENT_ORDER = Object.freeze(CAREER_TIERS.flatMap((t) => t.eventIds));
@@ -30508,6 +30546,7 @@ table.worlds-card tr.you-row td {
     ...THE_REC_EVENTS,
     ...LL_WOODS_EVENTS,
     ...ALEX_CLARK_EVENTS,
+    ...GRANBURY_EVENTS,
     ...DASHS_TRACK_EVENTS,
     ...PNW_EVENTS,
     ...PNW_TOUR_EVENTS,
@@ -30519,6 +30558,7 @@ table.worlds-card tr.you-row td {
     if (event2.course === "the-rec") return THE_REC_COURSE.eventPar(event2);
     if (event2.course === "ll-woods") return LL_WOODS_COURSE.eventPar(event2);
     if (event2.course === "alex-clark") return ALEX_CLARK_COURSE.eventPar(event2);
+    if (event2.course === "granbury-city-park") return GRANBURY_COURSE.eventPar(event2);
     if (event2.course === "dashs-track") return DASHS_TRACK_COURSE.eventPar(event2);
     if (event2.course === "pnw") return event2.holes.reduce((s, n) => s + (pnwHoleDef(n)?.par ?? 3), 0);
     if (event2.course === "pnw-tour") return pnwTourPar(event2);
@@ -30551,6 +30591,8 @@ table.worlds-card tr.you-row td {
     // Open park + OB concrete Prairie Creek
     "alex-clark": 0.26,
     // Bottomland pecans, canyon & doglegs
+    "granbury-city-park": 0.24,
+    // Open Cross Timbers parkland, creek & ponds (first guess; not measured by bots)
     "dashs-track": 0.24,
     // Par 27/54 -> Par = 952, -2 (9H) = 996, -4 (18H) = 996
     pnw: 0.08,
@@ -30601,58 +30643,14 @@ table.worlds-card tr.you-row td {
     const beaten = player?.beaten || {};
     return CAREER_EVENT_ORDER.filter((id) => Boolean(beaten[id])).length;
   }
-  function careerTierUnlocked(player, tierId) {
-    const beaten = player?.beaten || {};
-    const rating = careerPlayerRating(player);
-    if (tierId === "rec" || tierId === "tx-open") return true;
-    if (tierId === "ma3") return Boolean(beaten["rec-club-open"]) || rating >= 900;
-    if (tierId === "ma2-ma1") return Boolean(beaten["dashs-full-18"]) || rating >= 930;
-    if (tierId === "mpo") return Boolean(beaten["cascade-ridge-classic"]) || careerWinsCount(player) >= 6 && rating >= 965;
-    return false;
-  }
   function careerDivision(player) {
     const rating = careerPlayerRating(player);
     const beaten = player?.beaten || {};
-    if (beaten[WORLDS_DEMO_EVENT] || careerTierUnlocked(player, "mpo") || rating >= 980) return CAREER_DIVISIONS[4];
+    if (beaten[WORLDS_DEMO_EVENT] || beaten["cascade-ridge-classic"] || rating >= 980 || careerWinsCount(player) >= 6 && rating >= 965) return CAREER_DIVISIONS[4];
     if (beaten["cascade-classic"] || beaten["timber-park-league"] || rating >= 955) return CAREER_DIVISIONS[3];
-    if (careerTierUnlocked(player, "ma2-ma1") || rating >= 925) return CAREER_DIVISIONS[2];
-    if (careerTierUnlocked(player, "ma3") || rating >= 890) return CAREER_DIVISIONS[1];
+    if (beaten["dashs-full-18"] || rating >= 925) return CAREER_DIVISIONS[2];
+    if (beaten["rec-club-open"] || rating >= 890) return CAREER_DIVISIONS[1];
     return CAREER_DIVISIONS[0];
-  }
-  var SPINE_REQUIRES = Object.freeze({
-    "rec-casual-9": null,
-    "rec-park-challenge": "rec-casual-9",
-    "rec-club-open": "rec-park-challenge",
-    "llw-front-9": null,
-    "llw-back-9": null,
-    "llw-full-18": null,
-    "ac-front-9": null,
-    "ac-back-9": null,
-    "ac-full-18": null,
-    "dashs-front-9": null,
-    // gated by Tier 2 unlock
-    "dashs-back-9": "dashs-front-9",
-    "dashs-full-18": "dashs-back-9",
-    "cedar-league": null,
-    // gated by Tier 3 unlock
-    "fir-open": "cedar-league",
-    "cascade-classic": "fir-open",
-    "timber-park-league": "cascade-classic",
-    "riverbend-gorge-open": "timber-park-league",
-    "cascade-ridge-classic": "riverbend-gorge-open",
-    [WORLDS_DEMO_EVENT]: null
-    // gated by Tier 4 unlock
-  });
-  function tierForEvent(eventId) {
-    return CAREER_TIERS.find((t) => t.eventIds.includes(eventId)) || null;
-  }
-  function careerEventOpen(player, eventId) {
-    const tier = tierForEvent(eventId);
-    if (!tier || !careerTierUnlocked(player, tier.id)) return false;
-    const req = SPINE_REQUIRES[eventId];
-    if (!req) return true;
-    if (eventId === "timber-park-league" && careerPlayerRating(player) >= 955) return true;
-    return Boolean(player?.beaten?.[req]);
   }
   function careerNextEvent(eventId) {
     const idx = CAREER_EVENT_ORDER.indexOf(eventId);
@@ -30669,6 +30667,7 @@ table.worlds-card tr.you-row td {
     "ac-front-9": Object.freeze({ finish: 35, win: 60 }),
     "ac-back-9": Object.freeze({ finish: 40, win: 70 }),
     "ac-full-18": Object.freeze({ finish: 65, win: 115 }),
+    "gcp-full-22": Object.freeze({ finish: 70, win: 125 }),
     "dashs-front-9": Object.freeze({ finish: 40, win: 65 }),
     "dashs-back-9": Object.freeze({ finish: 45, win: 75 }),
     "dashs-full-18": Object.freeze({ finish: 65, win: 110 }),
@@ -30826,7 +30825,8 @@ table.worlds-card tr.you-row td {
     [THE_REC_COURSE.id]: THE_REC_COURSE,
     [LL_WOODS_COURSE.id]: LL_WOODS_COURSE,
     [ALEX_CLARK_COURSE.id]: ALEX_CLARK_COURSE,
-    [DASHS_TRACK_COURSE.id]: DASHS_TRACK_COURSE
+    [DASHS_TRACK_COURSE.id]: DASHS_TRACK_COURSE,
+    [GRANBURY_COURSE.id]: GRANBURY_COURSE
   });
   var courseEntry = (id) => COURSES[id] || LINK_COURSES[id];
   var allEvents = () => COURSE_IDS.flatMap((id) => COURSES[id].events);
@@ -30858,7 +30858,7 @@ table.worlds-card tr.you-row td {
   }
   var HOME_REGION = "pnw";
   function courseUnlocked(player, courseId) {
-    return courseId === "pnw" || courseId === "pnw-tour";
+    return Boolean(courseEntry(courseId));
   }
   var EVENT_LEVEL = Object.freeze({
     "cedar-league": 1,
@@ -30872,7 +30872,7 @@ table.worlds-card tr.you-row td {
     "cascade-ridge-classic": 8
   });
   var eventLevel = (event2) => EVENT_LEVEL[event2?.id] ?? 1;
-  var eventOpen = (player, event2) => courseUnlocked(player, courseOf(event2)) && (!event2.requires || Boolean(player?.beaten?.[event2.requires]));
+  var eventOpen = (player, event2) => courseUnlocked(player, courseOf(event2));
   var successorOf = (eventId) => allEvents().find((e) => e.requires === eventId) || null;
   var defaultClub = (player) => {
     const id = player?.farm ? farmBiomeId(player.farm) : HOME_REGION;
@@ -34160,16 +34160,16 @@ table.worlds-card tr.you-row td {
     const slope = puttSlope2(round);
     const spec = puttMeterSpec(round);
     const onPace = slope?.power ?? 1;
-    const dev = powerFrac - onPace;
-    const absDev = Math.abs(dev);
+    const dev2 = powerFrac - onPace;
+    const absDev = Math.abs(dev2);
     let effectivePowerFrac = powerFrac;
     let timingAimOffsetFt = 0;
     let timingTag = "on pace";
     if (absDev <= spec.pureHalf) {
-      effectivePowerFrac = onPace + dev * 0.4;
+      effectivePowerFrac = onPace + dev2 * 0.4;
       timingTag = "pure";
     } else {
-      const sign = dev < 0 ? -1 : 1;
+      const sign = dev2 < 0 ? -1 : 1;
       const beyondPure = absDev - spec.pureHalf;
       const outsideMake = Math.max(0, absDev - spec.makeHalf);
       const skillFactor = 1.25 - 0.45 * spec.skill;
@@ -34635,12 +34635,13 @@ table.worlds-card tr.you-row td {
     const shiftKey = Boolean(ev.shiftKey);
     const repeat = Boolean(ev.repeat);
     const nowMs = hooks.nowMs || 0;
-    if (key === "b" && hooks.cheatsOn) {
+    const debug = Boolean(hooks.debugOn);
+    if (key === "b" && debug) {
       hooks.onCheatBest?.();
       return { handled: true, preventDefault: false, intent: "cheat-best" };
     }
     if (key === "l" && !repeat) {
-      if (hooks.cheatsOn) {
+      if (debug) {
         hooks.onToggleArcs?.();
         return { handled: true, preventDefault: false, intent: "toggle-arcs" };
       }
@@ -34674,11 +34675,7 @@ table.worlds-card tr.you-row td {
     if (!repeat && key === "r" && (round.phase === "debrief" || round.phase === "flight")) {
       if (rethrowLast(round, nowMs)) return { handled: true, preventDefault: true, intent: "rethrow" };
     }
-    if (!repeat && key === "m") {
-      hooks.onCycleRenderStyle?.();
-      return { handled: true, preventDefault: true, intent: "render-style" };
-    }
-    if (!repeat && key === "9") {
+    if (!repeat && key === "9" && debug) {
       hooks.onToggleClarity?.();
       return { handled: true, preventDefault: true, intent: "toggle-clarity" };
     }
@@ -34689,7 +34686,7 @@ table.worlds-card tr.you-row td {
     if (!repeat && key === "tab" && hooks.onToggleParkMap) {
       if (hooks.onToggleParkMap()) return { handled: true, preventDefault: true, intent: "toggle-park-map" };
     }
-    if (!repeat && key === "n") {
+    if (!repeat && key === "n" && debug) {
       if (hooks.onToggleNoScatter) hooks.onToggleNoScatter();
       else toggleNoScatter(round);
       return { handled: true, preventDefault: true, intent: "toggle-no-scatter" };
@@ -34703,7 +34700,7 @@ table.worlds-card tr.you-row td {
         toggleReplayPlay(round);
         return { handled: true, preventDefault: true, intent: "replay-play" };
       }
-      if (!repeat && key === "o") {
+      if (!repeat && key === "o" && debug) {
         if (!round.replay?.active) {
           round.replayVectors = true;
           scrubReplay(round, Math.floor(round.lastThrow.points.length * 0.55));
@@ -34742,8 +34739,6 @@ table.worlds-card tr.you-row td {
       else if (key === "q") adjustRound(round, "hyzer", 1, { shiftKey });
       else if (key === "e") adjustRound(round, "hyzer", -1, { shiftKey });
       else if (!repeat && key === "f" && shows(round, "grip")) adjustPlan(round, { grip: round.plan.grip === "backhand" ? "forehand" : "backhand" });
-      else if (!repeat && key === "c" && shows(round, "tempo")) hooks.onCycleTempo?.();
-      else if (!repeat && key === "y") hooks.onCycleThrowLevel?.();
       else if (!repeat && key === "t") hooks.onToggleLine?.();
       else if (!repeat && key === "b") cycleStepOut(round);
       else if (!repeat && /^[1-9]$/.test(key) && round.player.bag[Number(key) - 1]) adjustPlan(round, { discId: round.player.bag[Number(key) - 1].id });
@@ -34754,7 +34749,6 @@ table.worlds-card tr.you-row td {
       if (key === "arrowleft" || key === "a") adjustRound(round, "putt", -1, { shiftKey });
       else if (key === "arrowright" || key === "d") adjustRound(round, "putt", 1, { shiftKey });
       else if (!repeat && key === "b") cycleStepOut(round);
-      else if (!repeat && key === "c") hooks.onCycleTempo?.();
       else return NOOP;
       return { handled: true, preventDefault: true, intent: `putt:${key}` };
     }
@@ -34762,7 +34756,6 @@ table.worlds-card tr.you-row td {
   }
 
   // src/game/cheats.mjs
-  var CHEATS_KEY = "chain-reaction.cheats.v1";
   var SAFE = /* @__PURE__ */ new Set(["fairway", "green", "basket", "holed", "rough", void 0, null, ""]);
   var throwCost = (preview) => preview ? preview.toPinFt + (SAFE.has(preview.predictedOutcome) ? 0 : 250) : Infinity;
   function bestThrow(round) {
@@ -44333,7 +44326,7 @@ table.worlds-card tr.you-row td {
   function drawReplayVectorOverlay(ctx, w, h, scene, round) {
     const rep = round?.replay;
     const lt = round?.lastThrow;
-    if (!rep?.active || round.replayVectors === false || !lt?.points?.length || !scene?.cam) return;
+    if (!rep?.active || !round.debug || round.replayVectors === false || !lt?.points?.length || !scene?.cam) return;
     const idx = clamp30(rep.index || 0, 0, lt.points.length - 1);
     const pt = lt.points[idx];
     const vec = pt?.vec;
@@ -44522,7 +44515,6 @@ table.worlds-card tr.you-row td {
     Object.freeze({ id: "hibit", label: "2.5D HI-BIT" })
   ]);
   var renderEra = "hibit";
-  var renderStyleId = () => renderEra;
   var READABILITY_KEYS = Object.freeze(["depthBands", "highCam", "hiRes", "groundPinCues"]);
   var RES_STEPS = Object.freeze([384, 512, 640, 768]);
   var _inBrowser = typeof window !== "undefined";
@@ -44925,7 +44917,7 @@ table.worlds-card tr.you-row td {
     const wc = round.walkCam?.active ? round.walkCam : null;
     const moving = Boolean(wc) || round.phase !== "plan" && round.phase !== "putt-plan" && round.phase !== "debrief" && round.phase !== "hole-done" || Boolean(rep?.active && rep.playing) || atPineLanding(round.hole) && Boolean(shadowAt(passAt(planeClock.seed, planeClock.at(nowMs))));
     if (round.phase === "plan" && !wc) planPreview(round);
-    const repKey = rep?.active ? `|R${rep.index}:${rep.cam}:${round.replayVectors !== false ? 1 : 0}` : "";
+    const repKey = rep?.active ? `|R${rep.index}:${rep.cam}:${round.debug && round.replayVectors !== false ? 1 : 0}` : "";
     const walkKey = wc ? `|W${wc.x.toFixed(1)},${wc.y.toFixed(1)},${(wc.eyeH ?? 5.8).toFixed(1)},${(wc.yawRad || 0).toFixed(3)},${(wc.pitchOffset || 0).toFixed(3)}` : "";
     const condKey = `${round.moodId || ""}:${round.waterId || ""}`;
     const slot = `${renderEra}|C${readabilityCacheKey()}|${condKey}|${round.hole?.id || ""}|${round.phase}|${Math.floor(nowMs / (moving ? 16 : 110))}|${round.previewKey}|${round.puttAimFt}|${round.plan?.stepOutFt || 0}|${round.lookDeg || 0}|${round.camView || "tee"}|${canvas.clientWidth}x${canvas.clientHeight}${repKey}${walkKey}`;
@@ -46221,6 +46213,21 @@ table.worlds-card tr.you-row td {
   }
   var LINE_BRIEF = Object.freeze({ pin: "AT BASKET", fairway: "FAIRWAY" });
 
+  // src/game/debug-mode.mjs
+  var DEBUG_KEY = "chain-reaction.debug.v1";
+  var OLD_CHEATS_KEY = "chain-reaction.cheats.v1";
+  var DEBUG_PARAMS = Object.freeze(["edit", "rng", "wobble", "profile", "loop", "clarity", "cheats", "composition", "mood", "water"]);
+  var OFF_WORDS = /* @__PURE__ */ new Set(["0", "off", "false", "no"]);
+  function debugFromAddress(search = "", stored = null) {
+    const q = new URLSearchParams(search);
+    if (q.has("debug")) {
+      const on = !OFF_WORDS.has(String(q.get("debug")).toLowerCase());
+      return { on, remember: on ? "1" : "0" };
+    }
+    if (DEBUG_PARAMS.some((p) => q.has(p))) return { on: true, remember: null };
+    return { on: stored === "1", remember: null };
+  }
+
   // src/ui/storage.mjs
   var SAVE_KEY = "chain-reaction.midwest.v1";
   var REC_SAVE_KEY = "chain-reaction.rec-career.v5";
@@ -46354,21 +46361,26 @@ table.worlds-card tr.you-row td {
       };
     }
   }
-  function cheatsOn(game) {
-    if (game.cheats === void 0) {
-      let stored = false;
+  function debugOn(game) {
+    if (game.debug === void 0) {
+      let stored = null;
       try {
-        stored = localStorage.getItem(CHEATS_KEY) === "1";
+        stored = localStorage.getItem(DEBUG_KEY) ?? (localStorage.getItem(OLD_CHEATS_KEY) === "1" ? "1" : null);
       } catch (_) {
       }
-      game.cheats = stored || /[?&]cheats\b/.test(typeof location !== "undefined" ? location.search : "");
+      const { on, remember } = debugFromAddress(typeof location !== "undefined" ? location.search : "", stored);
+      if (remember !== null) try {
+        localStorage.setItem(DEBUG_KEY, remember);
+      } catch (_) {
+      }
+      game.debug = on;
     }
-    return game.cheats;
+    return game.debug;
   }
-  function toggleCheatsPref(game, onRefresh = null) {
-    game.cheats = !cheatsOn(game);
+  function toggleDebugPref(game, onRefresh = null) {
+    game.debug = !debugOn(game);
     try {
-      localStorage.setItem(CHEATS_KEY, game.cheats ? "1" : "0");
+      localStorage.setItem(DEBUG_KEY, game.debug ? "1" : "0");
     } catch (_) {
     }
     onRefresh?.();
@@ -46376,18 +46388,18 @@ table.worlds-card tr.you-row td {
   function arcsOn(game) {
     if (game.arcs === void 0) {
       try {
-        game.arcs = localStorage.getItem(`${CHEATS_KEY}.arcs`) === "1";
+        game.arcs = localStorage.getItem(`${DEBUG_KEY}.arcs`) === "1";
       } catch (_) {
         game.arcs = false;
       }
     }
-    return cheatsOn(game) && game.arcs;
+    return debugOn(game) && game.arcs;
   }
   function toggleArcsPref(game, onCacheClear = null) {
-    if (!cheatsOn(game)) return;
+    if (!debugOn(game)) return;
     game.arcs = !game.arcs;
     try {
-      localStorage.setItem(`${CHEATS_KEY}.arcs`, game.arcs ? "1" : "0");
+      localStorage.setItem(`${DEBUG_KEY}.arcs`, game.arcs ? "1" : "0");
     } catch (_) {
     }
     onCacheClear?.();
@@ -47142,7 +47154,7 @@ table.worlds-card tr.you-row td {
       drag.id = null;
       round.banner = {
         text: "FREE WALK",
-        sub: "WASD move \xB7 Shift sprint \xB7 Drag look \xB7 R/F height \xB7 Click map to jump \xB7 G exit",
+        sub: round.debug ? "WASD move \xB7 Shift sprint \xB7 Drag look \xB7 R/F height \xB7 Click map to jump \xB7 G exit" : "Drag to look around \xB7 Tap the map to jump there",
         good: true,
         untilMs: (getGame2().lastNow || 0) + 1900
       };
@@ -47224,7 +47236,7 @@ table.worlds-card tr.you-row td {
         ev.preventDefault();
         return true;
       }
-      if (down && !ev.repeat && key === "t" && round.mode === "hole-practice") {
+      if (down && !ev.repeat && key === "t" && round.mode === "hole-practice" && round.debug) {
         dropLieHere(round);
         ev.preventDefault();
         return true;
@@ -47333,8 +47345,8 @@ table.worlds-card tr.you-row td {
       if (!on) return;
       const wc = round.walkCam;
       const eyeTxt = `EYE ${Math.round(wc.eyeH)} FT`;
-      set("walk-readout", "text", `${groundElevText(round, wc)} \xB7 ${eyeTxt} \xB7 ${nearestLandmarkText(round, wc)}`);
-      set("walk-drop-btn", "hidden", round.mode !== "hole-practice");
+      set("walk-readout", "text", round.debug ? `${groundElevText(round, wc)} \xB7 ${eyeTxt} \xB7 ${nearestLandmarkText(round, wc)}` : nearestLandmarkText(round, wc));
+      set("walk-drop-btn", "hidden", round.mode !== "hole-practice" || !round.debug);
       set("walk-park-btn", "hidden", !isParkHole(round.hole));
       set("walk-park-btn", "html", round.parkMapMode ? "HOLE MAP <kbd>TAB</kbd>" : "PARK MAP <kbd>TAB</kbd>");
     }
@@ -47762,7 +47774,7 @@ table.worlds-card tr.you-row td {
       lastSig: ""
     };
     function isSupported(round) {
-      return Boolean(round?.mode === "hole-practice" && courseIdForRound(round));
+      return Boolean(round?.mode === "hole-practice" && getGame2().debug && courseIdForRound(round));
     }
     function isActive(round = getGame2().round) {
       return Boolean(ui.open && isSupported(round));
@@ -47977,6 +47989,7 @@ table.worlds-card tr.you-row td {
   var feet = (n) => `${Math.round(n)} FT`;
   var sideWords = (ft) => Math.round(Math.abs(ft)) === 0 ? "ON THE LINE" : `${Math.round(Math.abs(ft))} FT ${ft > 0 ? "RIGHT" : "LEFT"}`;
   var plusMinus = (n, count) => count < 2 ? "" : ` <i>&plusmn;${Math.round(n)}</i>`;
+  var dev = (round, html) => round.debug ? html : "";
   var button = (key, label, cap, value = "") => `<button type="button" class="chip-btn" data-practice="${key}">${label} <kbd>${cap}</kbd>${value ? ` <b>${value}</b>` : ""}</button>`;
   function standardRow(round) {
     const status = standardStatus(round);
@@ -47991,7 +48004,6 @@ table.worlds-card tr.you-row td {
     const sum = rangeSummary(range, planKey(round.plan, range));
     if (range.worlds) {
       const holeNum = 14 + (range.holeNumber || 1);
-      const styleLabel = RENDER_STYLES.find((s) => s.id === renderStyleId())?.label || "HI-BIT";
       const lastRow2 = last ? `<span class="ps-k">LAST</span> <b>${feet(last.carryFt)}</b> &middot; <b>${sideWords(last.sideFt)}</b> &middot; APEX <b>${feet(last.apexFt)}</b> &middot; AIR <b>${(last.airTimeS || 0).toFixed(1)}S</b> &middot; <b class="ps-grade" data-grade="${last.grade}">${GRADE_WORDS[last.grade].toUpperCase()}</b> &middot; <span class="${last.result.hit ? "ps-hit" : "ps-miss"}">${last.result.text}</span>` : `<span class="ps-k">LAST</span> Ready on Worlds Hole ${holeNum} (${round.player.name} \xB7 Big Arm). Throw, scrub the replay, or hit Rethrow.`;
       const avgRow2 = sum.n ? `<span class="ps-k">AVG OF ${sum.n}</span> <b>${feet(sum.carryFt)}</b>${plusMinus(sum.carrySpreadFt, sum.n)} &middot; <b>${sideWords(sum.sideFt)}</b>${plusMinus(sum.sideSpreadFt, sum.n)}` : `<span class="ps-k">BAG</span> ${round.player.name} (Power ${round.player.stats.power}) &middot; ${disc.name}`;
       const lineBtn = pinIsHidden(round) ? button("t", "LINE", "T", round.plan.line === "pin" ? "PIN" : "FAIRWAY") : "";
@@ -48002,7 +48014,7 @@ table.worlds-card tr.you-row td {
         score: `GHOST LINES <b>${range.traces.length}</b>`,
         pinFeet: String(Math.round(round.st.distanceToTargetFt)),
         pinUnit: "FT TO PIN",
-        strip: `<div class="ps-row">${lastRow2}</div><div class="ps-row">${avgRow2}</div><div class="ps-keys">${button("r", "RETHROW", "R")}${button("n", "RNG", "N", round.noScatter ? "OFF" : "ON")}${button("g", "WIND", "G", rangeWindById(range.windId).label)}${lineBtn}${button("style", "STYLE", "M", styleLabel)}${button("h", "HOLE", "H", `W${holeNum}`)}<span>SPACE in air skips</span></div>`
+        strip: `<div class="ps-row">${lastRow2}</div><div class="ps-row">${avgRow2}</div><div class="ps-keys">${button("r", "RETHROW", "R")}${dev(round, button("n", "RNG", "N", round.noScatter ? "OFF" : "ON"))}${button("g", "WIND", "G", rangeWindById(range.windId).label)}${lineBtn}${dev(round, `${button("h", "HOLE", "H", `W${holeNum}`)}<span>SPACE in air skips</span>`)}</div>`
       };
     }
     if (round.specialtyLab) {
@@ -48010,7 +48022,7 @@ table.worlds-card tr.you-row td {
       const presetBtns = SPECIALTY_SHOTS.map((s) => `<button type="button" class="chip-btn${s.id === active.id ? " on" : ""}" data-practice="preset:${s.id}">${s.label}</button>`).join("");
       const invTag = round.plan.inverted ? " \xB7 UPSIDE-DOWN" : "";
       const lastRow2 = last ? `<span class="ps-k">LAST</span> <b>${feet(last.carryFt)}</b> &middot; <b>${sideWords(last.sideFt)}</b> &middot; APEX <b>${feet(last.apexFt)}</b> &middot; AIR <b>${(last.airTimeS || 0).toFixed(1)}S</b>` : `<span class="ps-k">${active.label}</span> ${active.sub}`;
-      const setupRow = `<span class="ps-k">SETUP</span> <b>${disc.name}</b> &middot; L <b>${round.plan.launchDeg}&deg;</b> &middot; N <b>${round.plan.noseDeg >= 0 ? "+" : ""}${round.plan.noseDeg}&deg;</b> &middot; H <b>${round.plan.hyzerDeg}&deg;</b>${invTag} &middot; <i>SPACE throw &middot; P+O 3D vectors &middot; 1-7 swap discs</i>`;
+      const setupRow = `<span class="ps-k">SETUP</span> <b>${disc.name}</b> &middot; L <b>${round.plan.launchDeg}&deg;</b> &middot; N <b>${round.plan.noseDeg >= 0 ? "+" : ""}${round.plan.noseDeg}&deg;</b> &middot; H <b>${round.plan.hyzerDeg}&deg;</b>${invTag}${dev(round, " &middot; <i>SPACE throw &middot; P+O 3D vectors &middot; 1-7 swap discs</i>")}`;
       return {
         title: `PHYSICS LAB \xB7 ${active.label}`,
         par: `${disc.name.toUpperCase()}${invTag} \xB7 PURE PHYSICS`,
@@ -48031,7 +48043,7 @@ table.worlds-card tr.you-row td {
       score: MECHANICS.notes ? `NOTES ON ${disc.name.toUpperCase()} <b>${Math.round(notesKnown(disc) * 100)}%</b>` : "",
       pinFeet: String(targetFeet(target)),
       pinUnit: PIN_UNIT[target.id],
-      strip: `<div class="ps-row">${lastRow}</div><div class="ps-row">${avgRow}</div>${standardRow(round)}<div class="ps-keys">${button("t", "TARGET", "T", target.label)}${button("g", "WIND", "G", rangeWindById(range.windId).label)}${button("r", "THROW AGAIN", "R")}<span>SPACE in the air skips to the landing</span></div>`
+      strip: `<div class="ps-row">${lastRow}</div><div class="ps-row">${avgRow}</div>${standardRow(round)}<div class="ps-keys">${button("t", "TARGET", "T", target.label)}${button("g", "WIND", "G", rangeWindById(range.windId).label)}${button("r", "THROW AGAIN", "R")}${dev(round, "<span>SPACE in the air skips to the landing</span>")}</div>`
     };
   }
   function greenHud(round) {
@@ -48072,8 +48084,8 @@ table.worlds-card tr.you-row td {
     const windLabel = practiceWindById(hp.windId).label;
     const par = hole2.par;
     const plays = hole2.playsFt && Math.abs(hole2.riseFt || 0) >= 8 ? ` \xB7 PLAYS ${hole2.playsFt}` : "";
-    const statsPart = hp.attempts > 0 ? `<span class="ps-k">LOOP</span> <b>#${hp.attempts + 1}</b> &middot; BEST <b>${hp.best} (${formatToPar(hp.best - par)})</b> &middot; AVG <b>${(hp.totalStrokes / hp.attempts).toFixed(1)}</b>` : `<span class="ps-k">PRACTICE</span> <b>${hp.courseName} #${hp.entry.number}</b> &middot; ${hp.loopKind === "tee" ? "Tee-loop mode (auto-reset to tee)" : "Full hole loop"} &middot; <i>Shift+Click map to drop lie</i>`;
-    const lastPart = last ? `<span class="ps-k">LAST</span> <b>${feet(last.carryFt)}</b> &middot; APEX <b>${feet(last.apexFt)}</b> &middot; AIR <b>${(last.airTimeS || 0).toFixed(1)}S</b> &middot; <b>${last.headline || ""}</b>` : `<span class="ps-k">BAG</span> <b>${round.player.name}</b> (Pow ${round.player.stats.power}) &middot; ${discOf(round).name} &middot; <i>SPACE in air skips</i>`;
+    const statsPart = hp.attempts > 0 ? `<span class="ps-k">LOOP</span> <b>#${hp.attempts + 1}</b> &middot; BEST <b>${hp.best} (${formatToPar(hp.best - par)})</b> &middot; AVG <b>${(hp.totalStrokes / hp.attempts).toFixed(1)}</b>` : round.debug ? `<span class="ps-k">PRACTICE</span> <b>${hp.courseName} #${hp.entry.number}</b> &middot; ${hp.loopKind === "tee" ? "Tee-loop mode (auto-reset to tee)" : "Full hole loop"} &middot; <i>Shift+Click map to drop lie</i>` : "";
+    const lastPart = last ? `<span class="ps-k">LAST</span> <b>${feet(last.carryFt)}</b> &middot; APEX <b>${feet(last.apexFt)}</b> &middot; AIR <b>${(last.airTimeS || 0).toFixed(1)}S</b> &middot; <b>${last.headline || ""}</b>` : round.debug ? `<span class="ps-k">BAG</span> <b>${round.player.name}</b> (Pow ${round.player.stats.power}) &middot; ${discOf(round).name} &middot; <i>SPACE in air skips</i>` : "";
     const firstName = String(round.player.name || "PRO").split(" ")[0].toUpperCase();
     const clearBtn = hp.traces.length ? plainBtn("clear-traces", "CLEAR GHOSTS", String(hp.traces.length)) : "";
     const condBtns = isParkHole(hole2) ? `${button("mood", "MOOD", "M", moodById(round.moodId).shortLabel)}${button("water", "WATER", "U", waterById(round.waterId).shortLabel)}` : "";
@@ -48086,7 +48098,7 @@ table.worlds-card tr.you-row td {
       score: hp.attempts > 0 ? `BEST <b>${hp.best}</b> (${formatToPar(hp.best - par)})<br>AVG <b>${(hp.totalStrokes / hp.attempts).toFixed(1)}</b> \xB7 LOOP ${hp.attempts + 1}` : `LOOP <b>1</b> \xB7 ${hp.loopKind === "tee" ? "TEE ONLY" : "PLAY HOLE"}<br>GHOSTS <b>${hp.traces.length}</b>`,
       pinFeet: round.st.holed ? "IN" : String(Math.round(round.st.distanceToTargetFt)),
       pinUnit: round.st.holed ? "THE BASKET" : "FT TO PIN",
-      strip: `<div class="ps-row">${statsPart}</div><div class="ps-row">${lastPart}</div><div class="ps-keys">${button("restart", "TEE", "&#9003;")}${button("r", hp.loopKind === "tee" ? "RETHROW" : "MULLIGAN", "R")}${plainBtn("loop", "MODE", hp.loopKind === "tee" ? "TEE LOOP" : "PLAY HOLE")}${plainBtn("drop-landing", "DROP LP1")}${plainBtn("drop-putt", "PUTT 25FT")}${button("g", "WIND", "G", windLabel)}${condBtns}${button("n", "RNG", "N", round.noScatter ? "OFF" : "ON")}${oatBtn}${editBtn}${plainBtn("profile", "ARM", firstName)}${clearBtn}${plainBtn("prev-hole", "&#9664;")}${button("h", "HOLE", "H", `${hp.holeIndex + 1}/${hp.holeCount}`)}${plainBtn("pick-hole", "PICK HOLE")}</div>`
+      strip: (statsPart ? `<div class="ps-row">${statsPart}</div>` : "") + (lastPart ? `<div class="ps-row">${lastPart}</div>` : "") + `<div class="ps-keys">${button("restart", "TEE", "&#9003;")}${button("r", hp.loopKind === "tee" ? "RETHROW" : "MULLIGAN", "R")}` + dev(round, `${plainBtn("loop", "MODE", hp.loopKind === "tee" ? "TEE LOOP" : "PLAY HOLE")}${plainBtn("drop-landing", "DROP LP1")}${plainBtn("drop-putt", "PUTT 25FT")}`) + `${button("g", "WIND", "G", windLabel)}` + dev(round, `${condBtns}${button("n", "RNG", "N", round.noScatter ? "OFF" : "ON")}${oatBtn}${editBtn}${plainBtn("profile", "ARM", firstName)}${clearBtn}`) + `${plainBtn("prev-hole", "&#9664;")}${button("h", "HOLE", "H", `${hp.holeIndex + 1}/${hp.holeCount}`)}${plainBtn("pick-hole", "PICK HOLE")}</div>`
     };
   }
   function practiceHud(round) {
@@ -48143,7 +48155,7 @@ table.worlds-card tr.you-row td {
     }
     return `<table class="mini-card"><tr><th>HOLE</th><th>PAR</th><th>YOU</th>${rival ? `<th>${rival}</th>` : ""}</tr>` + card.map((c, i) => `<tr${mark(i)}><td>${c.hole ?? first + i + 1}</td><td>${c.par}</td><td${tone2(c.you, c.par)}>${c.you}</td>${rival ? `<td${tone2(c.rival, c.par)}>${c.rival}</td>` : ""}</tr>`).join("") + `<tr class="sum"><td>TO PAR</td><td></td><td>${you}</td>${rival ? `<td>${them}</td>` : ""}</tr></table>`;
   }
-  function createHudSync({ getGame: getGame2, onPhone: onPhone2, holdCtrl: holdCtrl2, cheatsOn: cheatsOn2, previewArcOn: previewArcOn2, demoOnly }) {
+  function createHudSync({ getGame: getGame2, onPhone: onPhone2, holdCtrl: holdCtrl2, debugOn: debugOn2, previewArcOn: previewArcOn2, demoOnly }) {
     const hudCache = /* @__PURE__ */ new Map();
     function put(id, prop, value) {
       const key = `${id}.${prop}`;
@@ -48224,7 +48236,7 @@ table.worlds-card tr.you-row td {
     function syncHud(round) {
       const game = getGame2();
       const phase = round.phase, putting = isPutting(round), disc = discOf(round);
-      const practice = practiceHud(round), phone = onPhone2();
+      const practice = practiceHud(round), phone = onPhone2(), debug = debugOn2();
       put("practice-strip", "hidden", !practice);
       const [practiceRows, practiceKeys = ""] = !practice ? [""] : phone ? String(practice.strip).split('<div class="ps-keys">') : [practice.strip];
       const practiceAsk = practice && phone && round.mode !== "range" ? `<div class="ps-row ps-ask"><b>${practice.par}</b></div>` : "";
@@ -48240,9 +48252,10 @@ table.worlds-card tr.you-row td {
       put("arc-btn", "data-on", String(arcOn));
       const rCfg = getReadabilityConfig();
       const rCount = READABILITY_KEYS.filter((k) => rCfg[k]).length;
+      put("clarity-btn", "hidden", !debug);
       put("clarity-btn", "html", `CLARITY: ${rCount}/4 <kbd>9</kbd>`);
       put("clarity-btn", "data-on", String(rCount > 0));
-      const showClarity = Boolean(game.clarityOpen && !game.moreOpen && !game.mapOpen);
+      const showClarity = Boolean(debug && game.clarityOpen && !game.moreOpen && !game.mapOpen);
       put("clarity-bar", "hidden", !showClarity);
       if (showClarity) {
         const bar = $4("clarity-bar");
@@ -48307,7 +48320,7 @@ table.worlds-card tr.you-row td {
       holdCtrl2.syncHud(round, showCorner);
       put("plan-bar", "hidden", walking || phase !== "plan" || repActive);
       put("putt-bar", "hidden", walking || phase !== "putt-plan");
-      put("cheat-bar", "hidden", !cheatsOn2() || phase === "round-done");
+      put("cheat-bar", "hidden", !debug || phase === "round-done");
       const hasParkMap = isParkHole(round.hole);
       put("map-mode-btn", "hidden", !hasParkMap);
       if (hasParkMap) {
@@ -48333,7 +48346,8 @@ table.worlds-card tr.you-row td {
         put("replay-play", "html", round.replay?.playing ? "&#10074;&#10074; PAUSE <kbd>P</kbd>" : "&#9654; PLAY <kbd>P</kbd>");
         put("replay-speed", "text", `${round.replay?.speed || 1}\xD7`);
         put("replay-cam", "text", `CAM: ${(round.replay?.cam || "follow").toUpperCase()}`);
-        const vecOn = round.replayVectors !== false;
+        const vecOn = debug && round.replayVectors !== false;
+        put("replay-vec", "hidden", !debug);
         put("replay-vec", "html", `3D VEC <kbd>O</kbd>: ${vecOn ? "ON" : "OFF"}`);
         put("replay-vec", "data-on", String(vecOn));
         put("replay-close", "hidden", !repActive);
@@ -48342,7 +48356,8 @@ table.worlds-card tr.you-row td {
         if (scrub.value !== String(idx)) scrub.value = String(idx);
         const err = round.lastThrow.releaseErr, fmtD = (v) => `${v >= 0 ? "+" : ""}${v.toFixed(1)}\xB0`;
         const errStr = round.lastThrow.noScatter ? " &middot; <em>RNG OFF</em>" : err && (Math.abs(err.aim) >= 0.05 || Math.abs(err.hyz) >= 0.05 || Math.abs(err.launch) >= 0.05) ? ` &middot; RNG &Delta; aim <b>${fmtD(err.aim)}</b> hyz <b>${fmtD(err.hyz)}</b> up <b>${fmtD(err.launch)}</b>` : "";
-        put("replay-readout", "html", `<em>${(pt.time ?? 0).toFixed(2)}s / ${endT.toFixed(2)}s</em> (${pctDone}%) &middot; <b>${spd.toFixed(0)} MPH</b> (FWD ${fwd.toFixed(0)} / SIDE ${sideStr}) &middot; H <b>${agl} FT</b> &middot; &alpha; <b>${al >= 0 ? "+" : ""}${al.toFixed(1)}&deg;</b> &middot; BANK <b>${bkStr}</b>${pt.phase === "slide" ? " &middot; <em>SLIDE</em>" : ""}${errStr}`);
+        const goneFt = Math.round(Math.hypot((pt.x ?? 0) - (pts[0].x ?? 0), (pt.y ?? 0) - (pts[0].y ?? 0)));
+        put("replay-readout", "html", !debug ? `<b>${goneFt} FT</b> OUT &middot; <b>${agl} FT</b> UP` : `<em>${(pt.time ?? 0).toFixed(2)}s / ${endT.toFixed(2)}s</em> (${pctDone}%) &middot; <b>${spd.toFixed(0)} MPH</b> (FWD ${fwd.toFixed(0)} / SIDE ${sideStr}) &middot; H <b>${agl} FT</b> &middot; &alpha; <b>${al >= 0 ? "+" : ""}${al.toFixed(1)}&deg;</b> &middot; BANK <b>${bkStr}</b>${pt.phase === "slide" ? " &middot; <em>SLIDE</em>" : ""}${errStr}`);
       }
       const sign = teeSign(round);
       put("hint-line", "hidden", !sign || Boolean(practice));
@@ -48800,7 +48815,6 @@ table.worlds-card tr.you-row td {
   function eventCardHtml(player, eventId) {
     const ev = careerEventById(eventId);
     if (!ev) return "";
-    const open = careerEventOpen(player, eventId);
     const beaten = Boolean(player.beaten?.[eventId]);
     const best = player.best?.[eventId];
     const bestTag = best === void 0 ? "" : ` &middot; BEST ${best === 0 ? "E" : best > 0 ? `+${best}` : best}`;
@@ -48808,13 +48822,13 @@ table.worlds-card tr.you-row td {
     const par = careerEventPar(ev);
     const pay = eventPayout(eventId, { won: true, firstWin: !beaten, toPar: 0 });
     const condTag = ev.mood || ev.water ? ` &middot; <span class="tag">${esc2(moodById(ev.mood).shortLabel)} &middot; ${esc2(waterById(ev.water || moodById(ev.mood).defaultWater).shortLabel)}</span>` : "";
-    return `<div class="card${beaten ? " done" : open ? " go" : " locked"}">
-    <div class="row"><span class="name">${esc2(ev.name)}</span><span class="tag${beaten ? "" : open ? " gold" : ""}">${beaten ? "WON" : open ? "OPEN" : "LOCKED"}</span></div>
+    return `<div class="card${beaten ? " done" : " go"}">
+    <div class="row"><span class="name">${esc2(ev.name)}</span><span class="tag${beaten ? "" : " gold"}">${beaten ? "WON" : "OPEN"}</span></div>
     <p>${esc2(ev.blurb)}</p>
     <p class="ev-meta">${ev.holes.length}H Par ${par} &middot; vs. <b>${esc2(ev.rival.name)}</b> (${esc2(ev.rival.title)})${bestTag}${condTag}</p>
     <p class="ev-prize">PAYOUT: <b>$${pay.finish}</b> finish / <b>$${pay.total}</b> win${prize ? ` &middot; PRIZE: <b>${esc2(prize.name)}</b> (${esc2(prize.stampText)})` : ""}</p>
     <div class="btn-row" style="justify-content:flex-start">
-      <button type="button" class="${open ? "go-btn" : "quiet"}" data-act="rec-event" data-arg="${ev.id}"${open ? "" : " disabled"}>${beaten ? "PLAY AGAIN" : "TEE OFF"}</button>
+      <button type="button" class="go-btn" data-act="rec-event" data-arg="${ev.id}">${beaten ? "PLAY AGAIN" : "TEE OFF"}</button>
     </div>
   </div>`;
   }
@@ -48897,14 +48911,13 @@ table.worlds-card tr.you-row td {
     </div>`).join("")}</div>
   </div>`;
     const tiersHtml = CAREER_TIERS.map((tier) => {
-      const unlocked = careerTierUnlocked(player, tier.id);
       const cards = tier.eventIds.map((id) => eventCardHtml(player, id)).join("");
-      const block = `<div class="tier-block${unlocked ? "" : " tier-locked"}">
+      const block = `<div class="tier-block">
       <div class="tier-head">
         <h3>${esc2(tier.title)} &middot; ${esc2(tier.venue)}</h3>
-        <span class="tag${unlocked ? " gold" : ""}">${unlocked ? esc2(tier.division) : "LOCKED"}</span>
+        <span class="tag gold">${esc2(tier.division)}</span>
       </div>
-      <p class="tier-sub">${esc2(unlocked ? tier.subtitle : tier.unlockText)}</p>
+      <p class="tier-sub">${esc2(tier.subtitle)}</p>
       <div class="tier-events">${cards}</div>
     </div>`;
       return tier.id === "ma3" ? `${block}${roadmapHtml}` : block;
@@ -48916,7 +48929,7 @@ table.worlds-card tr.you-row td {
       <h2>THE REC CAREER &middot; <span class="div-pill">${esc2(div.id)}</span></h2>
       <span class="sub">RATING <b>${rating}</b> &middot; CREDIT <b>$${credits}</b> &middot; LV ${player.level} (${pct2}% XP) &middot; ${player.rounds || 0} RD${(player.rounds || 0) === 1 ? "" : "S"} &middot; <button type="button" class="chip-btn" data-act="rec-reset" title="Wipe career save and start fresh at Level 1">START FRESH</button> <button type="button" class="chip-btn" data-act="title">TITLE</button></span>
     </div>
-    <p>Climb one unified save across <b>The REC (McKinney)</b>, <b>Dash&rsquo;s Track (Frisco)</b>, the <b>North Texas Open Circuit (L.L. Woods &amp; Alex Clark &mdash; open Day 1 in any order!)</b>, <b>Pine Landing &amp; PNW Tour</b>, and <b>Northwest Worlds</b>.</p>
+    <p>Every course is open from Day 1: play where you want. <b>The REC (McKinney)</b>, the <b>North Texas parks (L.L. Woods, Alex Clark &amp; Granbury)</b>, <b>Dash&rsquo;s Track (Frisco)</b>, <b>Pine Landing &amp; PNW Tour</b>, and <b>Northwest Worlds</b>, all on one save.</p>
     <div class="cols career-cols">
       <div class="col">
         <h3>YOUR PRO ${player.points > 0 ? `<span class="tag gold">${player.points} PT${player.points === 1 ? "" : "S"} TO SPEND</span>` : ""}</h3>
@@ -48945,7 +48958,7 @@ table.worlds-card tr.you-row td {
   // src/game/screens.mjs
   var esc3 = (text) => String(text).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   var pips = (value, max = STAT_MAX) => `<span class="pips">${Array.from({ length: max }, (_, i) => `<i class="${i < value ? "on" : ""}"></i>`).join("")}</span>`;
-  function titleScreen(saved) {
+  function titleScreen(saved, debug = false) {
     return `<div class="title-box">
     <div class="sub">CHAIN REACTION</div>
     <h1>NORTHWEST<br>TOUR</h1>
@@ -48953,13 +48966,14 @@ table.worlds-card tr.you-row td {
     <div class="btn-row title-hero">
       <button type="button" class="go-btn" data-act="rec-career" autofocus>CAREER MODE &middot; REC &rarr; MPO</button>
       ${saved ? `<button type="button" class="plain-btn" data-act="continue">CONTINUE &middot; ${esc3(saved.name)} LV ${saved.level}</button>` : ""}
-      <button type="button" class="plain-btn" data-act="worlds">WORLDS DEMO &middot; HOLES 15 TO 18</button>
+      ${debug ? '<button type="button" class="plain-btn" data-act="worlds">WORLDS DEMO &middot; HOLES 15 TO 18</button>' : ""}
     </div>
     <div class="btn-row title-modes">
       <button type="button" class="plain-btn" data-act="play-the-rec">THE REC &middot; TX (9H)</button>
       <button type="button" class="plain-btn" data-act="play-dashs-track">DASH&rsquo;S TRACK &middot; TX (18H)</button>
       <button type="button" class="plain-btn" data-act="play-ll-woods">L.L. WOODS &middot; TX (18H)</button>
       <button type="button" class="plain-btn" data-act="play-alex-clark">ALEX CLARK &middot; TERRAIN (18H)</button>
+      <button type="button" class="plain-btn" data-act="play-granbury-city-park">GRANBURY CITY PARK &middot; TX (22H)</button>
       <button type="button" class="plain-btn" data-act="practice-hole">PRACTICE HOLE</button>
     </div>
     <div class="btn-row title-modes">
@@ -48967,7 +48981,7 @@ table.worlds-card tr.you-row td {
       <button type="button" class="plain-btn" data-act="play-pl25">PINE LANDING &middot; #25</button>
       <button type="button" class="plain-btn" data-act="worlds-range">DRIVING RANGE</button>
     </div>
-    <div class="title-links">
+    ${debug ? `<div class="title-links">
       <button type="button" class="chip-btn" data-act="air-bounce">PHYSICS LAB</button>
       <button type="button" class="chip-btn" data-act="new">NEW GAME (CAREER)</button>
       <button type="button" class="chip-btn" data-act="showcase">ART &amp; AUDIO</button>
@@ -48978,7 +48992,7 @@ table.worlds-card tr.you-row td {
       <a class="chip-btn" style="text-decoration:none" href="/seatac-holes/hole-25/">H25 DOSSIER</a>
       <a class="chip-btn" style="text-decoration:none" href="/seatac-photos">SEATAC PHOTOS</a>
       <a class="chip-btn" style="text-decoration:none" href="/seatac-audit">27-HOLE AUDIT</a>
-    </div>
+    </div>` : ""}
   </div>`;
   }
   function worldsDemoScreen() {
@@ -49028,7 +49042,7 @@ table.worlds-card tr.you-row td {
     ${jumpRow}
   </div>`;
   }
-  function practiceHoleScreen(cfg, saved = null) {
+  function practiceHoleScreen(cfg, saved = null, debug = false) {
     const courseId = cfg.courseId || "worlds";
     const profileId = cfg.profileId || "varga";
     const windId = cfg.windId || "calm";
@@ -49041,6 +49055,9 @@ table.worlds-card tr.you-row td {
       ...saved ? [{ id: "save", label: `${saved.name} (Lv ${saved.level})`, tag: "Your career save" }] : []
     ];
     const profilePills = profiles2.map((p) => `<button type="button" class="sc-pill${p.id === profileId ? " on" : ""}" data-act="ph-profile" data-arg="${p.id}" title="${esc3(p.tag)}">${esc3(p.label.split(" ")[0].toUpperCase())}</button>`).join("");
+    const park = Boolean(getCoursePack(courseId));
+    const pills = (act, ids, byId, current) => ids.map((id) => `<button type="button" class="sc-pill${id === current ? " on" : ""}" data-act="${act}" data-arg="${id}">${esc3(byId(id).shortLabel)}</button>`).join("");
+    const moodId = moodById(cfg.moodId).id, waterId = waterById(cfg.waterId || moodById(moodId).defaultWater).id;
     const windPills = PRACTICE_WINDS.map((w) => `<button type="button" class="sc-pill${w.id === windId ? " on" : ""}" data-act="ph-wind" data-arg="${w.id}">${esc3(w.label)}</button>`).join("");
     const holeCard = (h) => `<button type="button" class="ph-hole" data-act="ph-go" data-arg="${courseId}|${h.index}">
     <span class="ph-num">#${h.number} &middot; PAR ${h.par}</span>
@@ -49065,19 +49082,21 @@ table.worlds-card tr.you-row td {
     </div>
     <div class="sc-tabs">${courseTabs}</div>
     <div class="ph-opts">
-      <div class="ph-opt"><span class="ph-k">ARM / BAG</span><div class="sc-pills">${profilePills}</div></div>
+      ${debug ? `<div class="ph-opt"><span class="ph-k">ARM / BAG</span><div class="sc-pills">${profilePills}</div></div>` : ""}
       <div class="ph-opt"><span class="ph-k">WIND</span><div class="sc-pills">${windPills}</div></div>
-      <div class="ph-opt"><span class="ph-k">LOOP</span><div class="sc-pills">
+      ${park ? `<div class="ph-opt"><span class="ph-k">LIGHT</span><div class="sc-pills">${pills("ph-mood", MOOD_IDS, moodById, moodId)}</div></div>
+      <div class="ph-opt"><span class="ph-k">WATER</span><div class="sc-pills">${pills("ph-water", WATER_IDS, waterById, waterId)}</div></div>` : ""}
+      ${debug ? `<div class="ph-opt"><span class="ph-k">LOOP</span><div class="sc-pills">
         <button type="button" class="sc-pill${loopKind === "play" ? " on" : ""}" data-act="ph-loop" data-arg="play">PLAY HOLE</button>
         <button type="button" class="sc-pill${loopKind === "tee" ? " on" : ""}" data-act="ph-loop" data-arg="tee">TEE ONLY</button>
       </div></div>
       <div class="ph-opt"><span class="ph-k">RNG SCATTER</span><div class="sc-pills">
         <button type="button" class="sc-pill${noScatter ? " on" : ""}" data-act="ph-rng" data-arg="off">PURE (OFF)</button>
         <button type="button" class="sc-pill${!noScatter ? " on" : ""}" data-act="ph-rng" data-arg="on">NORMAL</button>
-      </div></div>
+      </div></div>` : ""}
     </div>
     <div class="ph-body">${gridHtml}</div>
-    <p class="ph-tip">In-hole QoL: <b>&#9003;</b> reset to tee &middot; <b>R</b> mulligan / rethrow &middot; <b>G</b> wind &middot; <b>H</b> next hole &middot; <b>Shift+Click</b> minimap to drop lie anywhere &middot; <b>P / O</b> replay &amp; 3D vectors.</p>
+    <p class="ph-tip"><b>&#9003;</b> back to the tee &middot; <b>R</b> mulligan &middot; <b>G</b> wind &middot; <b>H</b> next hole${debug ? " &middot; <b>Shift+Click</b> the map to drop a lie &middot; <b>P / O</b> replay and 3D vectors" : ""}</p>
   </div>`;
   }
   function newGameScreen(draft) {
@@ -52170,6 +52189,9 @@ table.worlds-card tr.you-row td {
 
   // src/ui/screens-router.mjs
   var $5 = (id) => document.getElementById(id);
+  var LAB_LINKS = /* @__PURE__ */ new Set(["air-bounce", "airbounce", "lab", "specialty", "os-roller", "cut-roller", "us-roller", "grenade", "inv-flip", "flare-skip", "skip"]);
+  var RANGE_LINKS = /* @__PURE__ */ new Set(["worlds-range", "dr", "range"]);
+  var PRACTICE_LINK_PARAMS = Object.freeze(["edit", "loop", "profile", "wobble", "rng", "mood", "water"]);
   var CLUB_TABS = Object.freeze([["play", "PLAY"], ["practice", "DRILLS"], ["you", "YOU"], ["bag", "BAG"]]);
   function createScreensRouter({ getGame: getGame2, demoOnly, onOpenMore, onClearHudCache, onCheatWin, onCancelHold, onOpenEditor }) {
     const save = () => savePlayer(getGame2(), demoOnly);
@@ -52200,20 +52222,20 @@ table.worlds-card tr.you-row td {
         requestAnimationFrame(() => overlay.querySelectorAll("canvas[data-pro]").forEach((c) => drawProPortrait(c, c.dataset.pro)));
       } else if (targetView === "title") {
         game.visiting = false;
-        overlay.innerHTML = titleScreen(loadSave());
+        overlay.innerHTML = titleScreen(loadSave(), debugOn(game));
       } else if (targetView === "new") {
         overlay.innerHTML = newGameScreen(game.draft);
       } else if (targetView === "worlds") {
         overlay.innerHTML = worldsDemoScreen();
         requestAnimationFrame(() => overlay.querySelectorAll("canvas[data-pro]").forEach((c) => drawProPortrait(c, c.dataset.pro)));
       } else if (targetView === "practice-hole") {
-        overlay.innerHTML = practiceHoleScreen(game.practicePick, loadSave());
+        overlay.innerHTML = practiceHoleScreen(game.practicePick, loadSave(), debugOn(game));
       } else if (targetView === "showcase") {
         overlay.innerHTML = showcaseScreenHtml();
         game.editor = mountShowcase(overlay, { onBack: () => show("title"), onPlayScene: playShowcaseScene });
       } else if (targetView === "clubhouse") {
-        overlay.innerHTML = clubhouseScreen(game.player, game.club, playLogInfo(game));
-        if (cheatsOn(game)) overlay.querySelectorAll('button[data-act="event"]').forEach((btn) => btn.insertAdjacentHTML("beforebegin", `<button type="button" class="quiet" data-act="cheat-win" data-arg="${btn.dataset.arg}" title="Cheat: skip this event as a win, with its XP">SKIP: WIN + XP</button>`));
+        overlay.innerHTML = clubhouseScreen(game.player, game.club, debugOn(game) ? playLogInfo(game) : null);
+        if (debugOn(game)) overlay.querySelectorAll('button[data-act="event"]').forEach((btn) => btn.insertAdjacentHTML("beforebegin", `<button type="button" class="quiet" data-act="cheat-win" data-arg="${btn.dataset.arg}" title="Cheat: skip this event as a win, with its XP">SKIP: WIN + XP</button>`));
         const sheet = overlay.querySelector(".sheet[data-club]");
         if (sheet) {
           const points = game.player.points > 0 ? ` <b>+${game.player.points}</b>` : "";
@@ -52349,6 +52371,18 @@ table.worlds-card tr.you-row td {
       game.player = event2?.course === "the-rec" && !visitor.arm && !visitor.level ? newRecCareerPlayer() : visitorPlayer(visitor);
       game.club = clubOf(event2);
       beginRound(startEventRoundAt(game.player, id, hole2));
+    }
+    function courseRoundEvent(courseId) {
+      return Object.values(LINK_COURSES).find((c) => c.id === courseId)?.events?.[0] || null;
+    }
+    function playCourse(courseId, hole2 = 1) {
+      const event2 = courseRoundEvent(courseId);
+      if (event2) {
+        playLinkEvent(event2.id, {}, hole2);
+        return;
+      }
+      const list = practiceHolesFor(courseId), byNum = list.findIndex((h) => h.number === Number(hole2));
+      startPracticeHoleSession(courseId, byNum >= 0 ? byNum : 0);
     }
     function playShowcaseScene(sceneId) {
       const game = getGame2();
@@ -52503,6 +52537,13 @@ table.worlds-card tr.you-row td {
       } else if (act === "ph-loop") {
         game.practicePick.loopKind = arg === "tee" ? "tee" : "play";
         show("practice-hole");
+      } else if (act === "ph-mood") {
+        game.practicePick.moodId = arg;
+        game.practicePick.waterId = null;
+        show("practice-hole");
+      } else if (act === "ph-water") {
+        game.practicePick.waterId = arg;
+        show("practice-hole");
       } else if (act === "ph-rng") {
         game.practicePick.noScatter = arg === "off";
         show("practice-hole");
@@ -52515,7 +52556,7 @@ table.worlds-card tr.you-row td {
       else if (act === "lead") startWorldsDemo(arg);
       else if (act === "nineteenth") playLinkEvent("the-nineteenth");
       else if (act === "play-pl25") startPracticeHoleSession("pnw", 24);
-      else if (act.startsWith("play-") && getCoursePack(act.slice(5))) startPracticeHoleSession(act.slice(5), 0);
+      else if (act.startsWith("play-") && getCoursePack(act.slice(5))) playCourse(act.slice(5));
       else if (act === "tab") clubTab(arg);
       else if (act === "title") show("title");
       else if (act === "style") {
@@ -52566,7 +52607,7 @@ table.worlds-card tr.you-row td {
         beginRound(startEventRound(game.player, arg));
       } else if (act === "cheat-win") {
         const event2 = eventById(arg);
-        if (event2 && cheatsOn(game)) {
+        if (event2 && debugOn(game)) {
           game.club = clubOf(event2);
           onCheatWin(startEventRound(game.player, arg));
         }
@@ -52594,6 +52635,8 @@ table.worlds-card tr.you-row td {
         }
         return false;
       }
+      const devPage = id === "showcase" || q.has("showcase") || q.has("composition") || LAB_LINKS.has(id) || RANGE_LINKS.has(id);
+      if (devPage) game.debug = true;
       if (id === "showcase" || q.has("showcase")) {
         show("showcase");
         return true;
@@ -52607,6 +52650,10 @@ table.worlds-card tr.you-row td {
         return true;
       }
       const aliasCid = resolvePracticeCourseAlias(id);
+      if (aliasCid && !PRACTICE_LINK_PARAMS.some((k) => q.has(k))) {
+        playCourse(aliasCid, Number(q.get("hole")) || 1);
+        return true;
+      }
       if (id === "practice" || id === "practice-hole" || aliasCid) {
         const cid = aliasCid || (q.get("course") || "worlds");
         const rawHole = Number(q.get("hole")) || 1, list = practiceHolesFor(cid);
@@ -52623,12 +52670,12 @@ table.worlds-card tr.you-row td {
         startPracticeHoleSession(cid, holeIdx);
         return true;
       }
-      if (id === "air-bounce" || id === "airbounce" || id === "lab" || id === "specialty" || id === "os-roller" || id === "cut-roller" || id === "us-roller" || id === "grenade" || id === "inv-flip" || id === "flare-skip" || id === "skip") {
+      if (LAB_LINKS.has(id)) {
         const presetId = id === "lab" || id === "specialty" || id === "airbounce" ? q.get("preset") || "air-bounce" : id === "skip" ? "flare-skip" : id;
         startAirBounceDemo({ presetId, discId: q.get("disc") || null });
         return true;
       }
-      if (id === "worlds-range" || id === "dr" || id === "range") {
+      if (RANGE_LINKS.has(id)) {
         const rawHole = Number(q.get("hole")) || 1;
         const holeNumber = rawHole >= 15 && rawHole <= 18 ? rawHole - 14 : Math.max(1, Math.min(4, rawHole));
         startWorldsRangeDemo({ holeNumber, windId: q.get("wind") || "calm" });
@@ -52645,6 +52692,7 @@ table.worlds-card tr.you-row td {
 
   // src/ui/input-router.mjs
   var $6 = (id) => document.getElementById(id);
+  var DEBUG_HOLD_MS = 2e3;
   function bindInputRouter({
     getGame: getGame2,
     onPhone: onPhone2,
@@ -52661,25 +52709,25 @@ table.worlds-card tr.you-row td {
     onToggleSfx,
     onTogglePreviewArc,
     onToggleClarity,
-    onToggleCheats,
+    onToggleDebug,
     onToggleArcs,
     onCheatBest,
     onCheatWin,
     onOpenMore,
-    cheatsOn: cheatsOn2,
+    debugOn: debugOn2,
     loadSave: loadSave2
   }) {
     function onKey(ev, down) {
       const game = getGame2();
       const typing = ev.target instanceof HTMLInputElement && ev.target.type !== "range" || ev.target instanceof HTMLTextAreaElement || ev.target instanceof HTMLSelectElement;
       if (down && ev.key === "`" && !typing) {
-        onToggleCheats();
+        onToggleDebug();
         return;
       }
       if (game.view !== "round" || !game.round) return;
       if (typing) return;
       const round = game.round, key = ev.key.toLowerCase();
-      if (key === "/") {
+      if (key === "/" && debugOn2()) {
         ev.preventDefault();
         setPeek(down && round.phase === "plan");
         return;
@@ -52695,7 +52743,7 @@ table.worlds-card tr.you-row td {
       if (!down) return;
       const res = dispatchRoundKey(round, ev, {
         nowMs: game.lastNow || 0,
-        cheatsOn: cheatsOn2(),
+        debugOn: debugOn2(),
         onAction,
         onQuit,
         onCheatBest,
@@ -52937,13 +52985,30 @@ table.worlds-card tr.you-row td {
     });
     $6("minimap")?.addEventListener("click", (ev) => {
       const game = getGame2(), round = game.round;
-      if (!round || round.mode !== "hole-practice" || !ev.shiftKey) return;
+      if (!round || round.mode !== "hole-practice" || !ev.shiftKey || !debugOn2()) return;
       const canvas = $6("minimap"), rect2 = canvas.getBoundingClientRect();
       const parkMode = Boolean(round.parkMapMode && isParkHole(round.hole));
       const frame2 = mapFrame(round.hole, canvas.clientWidth, canvas.clientHeight, parkMode ? null : mapFocusFor(round), parkMode);
       const pt = frame2.from(ev.clientX - rect2.left, ev.clientY - rect2.top);
       dropPracticeLie(round, pt);
     });
+    const windHold = { timer: 0, x: 0, y: 0 };
+    const endWindHold = () => {
+      clearTimeout(windHold.timer);
+      windHold.timer = 0;
+    };
+    $6("wind-plate")?.addEventListener("pointerdown", (ev) => {
+      endWindHold();
+      Object.assign(windHold, { x: ev.clientX, y: ev.clientY, timer: setTimeout(() => {
+        windHold.timer = 0;
+        onToggleDebug();
+      }, DEBUG_HOLD_MS) });
+    });
+    $6("wind-plate")?.addEventListener("pointermove", (ev) => {
+      if (windHold.timer && Math.hypot(ev.clientX - windHold.x, ev.clientY - windHold.y) > 12) endWindHold();
+    });
+    for (const type of ["pointerup", "pointercancel", "pointerleave"]) $6("wind-plate")?.addEventListener(type, endWindHold);
+    $6("wind-plate")?.addEventListener("contextmenu", (ev) => ev.preventDefault());
     $6("more-btn")?.addEventListener("click", (ev) => {
       ev.currentTarget.blur();
       onOpenMore(!getGame2().moreOpen);
@@ -53162,7 +53227,7 @@ table.worlds-card tr.you-row td {
     document.documentElement.dataset.layout = nextLayout;
     screen.dataset.layout = nextLayout;
     screen.classList.toggle("phone", phone);
-    screen.classList.toggle("shell", typeof window.__BUILD__ === "object");
+    screen.classList.toggle("shell", typeof window.__BUILD__ === "object" && debugOn(game));
     if (phone) {
       const b = sceneBox({ width: screen.clientWidth, height: screen.clientHeight, layout: nextLayout });
       screen.style.setProperty("--scene-x", `${b.x}px`);
@@ -53180,13 +53245,26 @@ table.worlds-card tr.you-row td {
     }
   }
   window.addEventListener("resize", resize);
+  function applyMode() {
+    const mode = debugOn(getGame()) ? "debug" : "play";
+    document.documentElement.dataset.mode = mode;
+    resize();
+    hud.hudCache.clear();
+  }
+  function toggleDebug() {
+    const game = getGame();
+    toggleDebugPref(game);
+    applyMode();
+    if (game.round) game.round.banner = { text: game.debug ? "DEBUG ON" : "DEBUG OFF", sub: game.debug ? "Developer controls and numbers shown." : "Play mode.", good: true, untilMs: (game.lastNow || 0) + 1400 };
+    else if (game.view === "title" || game.view === "clubhouse" || game.view === "practice-hole") screens.show(game.view);
+  }
   var screens;
   var holdCtrl;
   var hud = createHudSync({
     getGame,
     onPhone,
     holdCtrl: { syncHud: (r, s) => holdCtrl.syncHud(r, s), isActive: () => holdCtrl.isActive() },
-    cheatsOn: () => cheatsOn(getGame()),
+    debugOn: () => debugOn(getGame()),
     previewArcOn: () => previewArcOn(getGame()),
     demoOnly: DEMO_ONLY
   });
@@ -53234,7 +53312,7 @@ table.worlds-card tr.you-row td {
     onOpenEditor: (on, r) => editorCtrl.setOpen(on, r),
     onCheatWin: (r = getGame().round) => {
       const g = getGame();
-      if (!r || !cheatsOn(g)) return;
+      if (!r || !debugOn(g)) return;
       g.round = r;
       if (winNow(r)) screens.endRound();
     }
@@ -53265,25 +53343,22 @@ table.worlds-card tr.you-row td {
     onToggleSfx: () => toggleSfxPref(getGame()),
     onTogglePreviewArc: () => togglePreviewArcPref(getGame(), () => hud.hudCache.clear()),
     onToggleClarity: (key) => toggleClarityPref(getGame(), key, true, () => hud.hudCache.clear()),
-    onToggleCheats: () => toggleCheatsPref(getGame(), () => {
-      hud.hudCache.clear();
-      if (getGame().view === "clubhouse") screens.show("clubhouse");
-    }),
+    onToggleDebug: toggleDebug,
     onToggleArcs: () => toggleArcsPref(getGame(), () => hud.hudCache.clear()),
     onCheatBest: () => {
       const g = getGame(), r = g.round;
-      if (!r || !cheatsOn(g)) return;
+      if (!r || !debugOn(g)) return;
       const made = bestThrow(r);
       if (made) r.banner = { text: made === "putt" ? "CHEAT: PUTT ON PACE" : "CHEAT: BEST THROW", sub: "", good: true, untilMs: g.lastNow + 1100 };
     },
     onCheatWin: (r = getGame().round) => {
       const g = getGame();
-      if (!r || !cheatsOn(g)) return;
+      if (!r || !debugOn(g)) return;
       g.round = r;
       if (winNow(r)) screens.endRound();
     },
     onOpenMore: openMore,
-    cheatsOn: () => cheatsOn(getGame()),
+    debugOn: () => debugOn(getGame()),
     loadSave
   });
   function frame(now) {
@@ -53294,6 +53369,7 @@ table.worlds-card tr.you-row td {
     const round = game.round;
     if (game.view === "round" && round) {
       round.lean = round.phase === "flight" && shows(round, "lean") ? (game.lean.right ? 1 : 0) - (game.lean.left ? 1 : 0) : 0;
+      round.debug = debugOn(game);
       round.showArcs = arcsOn(game);
       round.hidePreviewArc = !previewArcOn(game);
       walkCtrl.tick(round, dt);
@@ -53333,7 +53409,9 @@ table.worlds-card tr.you-row td {
     requestAnimationFrame(frame);
   }
   resize();
-  if (!screens.openFromLink()) screens.show("title");
+  var openedFromLink = screens.openFromLink();
+  applyMode();
+  if (!openedFromLink) screens.show("title");
   requestAnimationFrame(frame);
   if (typeof window !== "undefined") window.__midwest = { get game() {
     return getGame();
@@ -53341,11 +53419,12 @@ table.worlds-card tr.you-row td {
   sendPlayLog(getGame());
 })();
 </script>
-<script>window.__BUILD__={"lane":"granbury-test","commit":"c620fb5","subject":"Rebuild game.html for the phone POWER stepper and practice NEXT HOLE","branch":"","time":"2026-12-12T22:29:02.431Z","dirty":false};</script>
+<script>window.__BUILD__={"lane":"granbury-test","commit":"23c4c6a","subject":"Play mode and debug mode: one switch hides the developer HUD","branch":"main","time":"2026-12-12T22:40:47.431Z","dirty":true};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.
-//   - a chip showing which build this is; it turns bright when a newer one is published
+//   - a chip showing which build this is; it turns bright when a newer one is published.
+//     In the game's play mode (html[data-mode=play], debug-mode.mjs) the chip shows only then.
 //   - NOTE: one line from you, sent as a pre-filled issue with the build, screen and game state
 //   - CHECK: looks for controls off the screen, tap targets under 44 px, small text, sideways scroll
 // Plain browser script, no imports. window.__BUILD__ is set just before it.
@@ -53432,16 +53511,25 @@ table.worlds-card tr.you-row td {
 
   item('NOTE', note); item('CHECK', showCheck); item('RELOAD', reload);
   item('ALL BUILDS', function () { location.href = '../'; });
-  chip.addEventListener('click', function () { if (fresh) { reload(); return; } menu.style.display = menu.style.display === 'none' ? 'flex' : 'none'; });
+  chip.addEventListener('click', function () { if (fresh) { reload(); return; } if (document.documentElement.dataset.mode === 'play') return; menu.style.display = menu.style.display === 'none' ? 'flex' : 'none'; });
   bar.appendChild(chip); bar.appendChild(menu);
-  var mount = function () { document.body.appendChild(bar); };
+  // Play mode: no chip until there is a newer build, and then a small one at the top middle.
+  function placeForMode() {
+    var play = document.documentElement.dataset.mode === 'play';
+    bar.style.display = play && !fresh ? 'none' : 'flex';
+    bar.style.left = play ? '50%' : 'max(4px,env(safe-area-inset-left))';
+    bar.style.transform = play ? 'translateX(-50%)' : '';
+    if (play) menu.style.display = 'none';
+  }
+  new MutationObserver(placeForMode).observe(document.documentElement, { attributes: true, attributeFilter: ['data-mode'] });
+  var mount = function () { document.body.appendChild(bar); placeForMode(); };
   if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
 
   // Is there a newer build of this lane?
   function poll() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (v && v.commit && (v.commit !== build.commit || v.time !== build.time)) {
-        fresh = v; chip.textContent = 'NEW BUILD ' + v.commit + ': tap'; chip.style.background = '#e9b949'; chip.style.color = '#111728'; chip.style.minHeight = '44px';
+        fresh = v; placeForMode(); chip.textContent = 'NEW BUILD ' + v.commit + ': tap'; chip.style.background = '#e9b949'; chip.style.color = '#111728'; chip.style.minHeight = '44px';
       }
     }).catch(function () { /* offline or a local file: no check */ });
   }

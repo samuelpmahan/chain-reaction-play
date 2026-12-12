@@ -25,10 +25,10 @@
  },
  "granbury-test": {
   "lane": "granbury-test",
-  "commit": "c620fb5",
-  "subject": "Rebuild game.html for the phone POWER stepper and practice NEXT HOLE",
-  "branch": "",
-  "time": "2026-12-12T22:29:02.431Z",
-  "dirty": false
+  "commit": "23c4c6a",
+  "subject": "Play mode and debug mode: one switch hides the developer HUD",
+  "branch": "main",
+  "time": "2026-12-12T22:40:47.431Z",
+  "dirty": true
  }
 }
