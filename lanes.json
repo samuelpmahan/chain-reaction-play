@@ -9,10 +9,10 @@
  },
  "main": {
   "lane": "main",
-  "commit": "639fef3",
-  "subject": "Fix Practice nose-up, WYSIWYG canopy collisions, terrain occlusion, right-lane cars & LLW/AC tees",
+  "commit": "d434bb8",
+  "subject": "Restore manual nose angle HUD control",
   "branch": "main",
-  "time": "2026-12-12T09:53:50.055Z",
+  "time": "2026-12-12T10:06:58.510Z",
   "dirty": true
  },
  "career-exp": {

@@ -1342,7 +1342,7 @@ html[data-layout=wide] {
 #screen[data-layout=wide] #nose-ctl {
   left: var(--L);
   top: auto;
-  bottom: calc(var(--B) + 180px);
+  bottom: calc(var(--B) + 96px);
   width: 214px;
 }
 #screen[data-layout=wide] #replay-bar[data-active=false] {
@@ -2360,12 +2360,6 @@ button:disabled {
   color: var(--gold);
   font-weight: 800;
 }
-#screen:not([data-lab=on]) #nose-ctl {
-  display: none !important;
-}
-#screen[data-lab=on]:not(.phone) #nose-ctl {
-  display: flex !important;
-}
 #screen[data-pull=on]:not(.phone) #plan-bar {
   left: var(--gap);
   right: auto;
@@ -3066,6 +3060,10 @@ button:disabled {
 #screen:not(.phone) :is(#aim-ctl, #height-ctl, #putt-aim-ctl) output {
   flex: none;
   min-width: 44px;
+  cursor: pointer;
+}
+#screen:not(.phone) #nose-ctl output {
+  min-width: 62px;
   cursor: pointer;
 }
 #screen:not(.phone) .plan-row {
@@ -5163,7 +5161,7 @@ table.worlds-card tr.you-row td {
       </button>
     </div>
 
-    <!-- PLAN (Bottom-Left Corner: Pills + Disc Bag; Physics Lab adds #nose-ctl) -->
+    <!-- PLAN (Bottom-Left Corner: Pills + Disc Bag + Nose Control) -->
     <section id="plan-bar" class="panel" hidden>
       <div id="bag-chips" role="group" aria-label="Your bag"></div>
       <div id="plan-controls">
@@ -5175,7 +5173,7 @@ table.worlds-card tr.you-row td {
         <div class="ctl" id="line-ctl" hidden><span class="ctl-label">LINE <kbd>T</kbd></span><button type="button" id="line-btn" class="ctl-wide">FAIRWAY</button></div>
         <div class="ctl" id="step-ctl" hidden><span class="ctl-label">STANCE <kbd>B</kbd></span><button type="button" id="step-btn" class="ctl-wide" title="Lean / straddle step-out left or right around a trunk (B)">CENTER</button></div>
         <div class="ctl" id="shot-mode-ctl" hidden><span class="ctl-label">MODE <kbd>J</kbd></span><button type="button" id="shot-mode-btn" class="ctl-wide" title="Switch to Putt mode (J)">TO PUTT</button></div>
-        <div class="ctl" id="nose-ctl" hidden><span class="ctl-label">NOSE <kbd>I</kbd><kbd>K</kbd></span><button type="button" data-adj="nose:-1" aria-label="Nose down">&#9660;</button><output id="nose-out">LEVEL 0&deg;</output><button type="button" data-adj="nose:1" aria-label="Nose up">&#9650;</button></div>
+        <div class="ctl" id="nose-ctl" hidden><span class="ctl-label">NOSE <kbd>I</kbd><kbd>K</kbd></span><button type="button" data-adj="nose:-1" aria-label="Nose down">&#9660;</button><output id="nose-out" title="Double-click for Level (0°)">LEVEL 0&deg;</output><button type="button" data-adj="nose:1" aria-label="Nose up">&#9650;</button></div>
         </div>
       </div>
       <div id="plan-readout"></div>
@@ -33247,13 +33245,12 @@ table.worlds-card tr.you-row td {
   function controlsFor(round) {
     if (!round) return /* @__PURE__ */ new Set();
     if (round.mode === "academy") return new Set(TUTORIAL[Math.min(round.holeIndex, TUTORIAL.length - 1)]);
-    const on = /* @__PURE__ */ new Set(["aim", "angle", "height", "power", "look"]);
+    const on = /* @__PURE__ */ new Set(["aim", "angle", "height", "nose", "power", "look"]);
     if (MECHANICS.lean) on.add("lean");
     if ((round.player?.bag?.length || 0) > 1) on.add("bag");
     if ((round.player?.level || 1) >= 3) {
       on.add("grip");
       on.add("tempo");
-      on.add("nose");
     }
     return on;
   }
@@ -46265,7 +46262,6 @@ table.worlds-card tr.you-row td {
       const repActive = Boolean(canReplay && round.replay?.active && !walking);
       const showCorner = Boolean(!walking && !repActive && !game.mapOpen && !game.moreOpen && (phase === "plan" || phase === "putt-plan" || phase === "flight" && isPractice(round)));
       put("screen", "data-pull", "on");
-      put("screen", "data-lab", round.specialtyPreset ? "on" : "off");
       put("shot-corner", "hidden", !showCorner);
       holdCtrl2.syncHud(round, showCorner);
       put("plan-bar", "hidden", walking || phase !== "plan" || repActive);
@@ -46334,8 +46330,9 @@ table.worlds-card tr.you-row td {
           put("step-btn", "text", sOff < 0 ? "LEAN L" : sOff > 0 ? "LEAN R" : "CENTER");
         }
         put("shot-mode-ctl", "hidden", !canToggleShotMode(round));
-        put("nose-ctl", "hidden", !round.specialtyPreset);
-        if (round.specialtyPreset) put("nose-out", "text", noseWord(plan.noseDeg));
+        const noseOk = on.has("nose");
+        put("nose-ctl", "hidden", !noseOk);
+        if (noseOk) put("nose-out", "text", noseWord(plan.noseDeg));
         const seen = preview.shownOutcome, pitching = pitchOut(round), strained = preview.comfort.mul > 1;
         const flag = (t) => `<span class="warn">${t}</span>`;
         const arcs = round.showArcs ? powerArcs(round) : [];
@@ -50777,6 +50774,10 @@ table.worlds-card tr.you-row td {
       if (r) toggleShotMode(r);
       ev.currentTarget.blur();
     });
+    $5("nose-out")?.addEventListener("dblclick", () => {
+      const r = getGame2().round;
+      if (r?.phase === "plan" && shows(r, "nose")) adjustPlan(r, { noseDeg: 0 });
+    });
     const placeOnMap = (round, targetPt, baseLanding, baseAim) => {
       const turn = aimTurn(round.st.lie, baseLanding, targetPt);
       adjustPlan(round, { aimDeg: baseAim + Math.round(turn) });
@@ -51256,7 +51257,7 @@ table.worlds-card tr.you-row td {
   sendPlayLog(getGame());
 })();
 </script>
-<script>window.__BUILD__={"lane":"main","commit":"639fef3","subject":"Fix Practice nose-up, WYSIWYG canopy collisions, terrain occlusion, right-lane cars & LLW/AC tees","branch":"main","time":"2026-12-12T09:53:50.055Z","dirty":true};</script>
+<script>window.__BUILD__={"lane":"main","commit":"d434bb8","subject":"Restore manual nose angle HUD control","branch":"main","time":"2026-12-12T10:06:58.510Z","dirty":true};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.
