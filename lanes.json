@@ -9,10 +9,10 @@
  },
  "main": {
   "lane": "main",
-  "commit": "79ac890",
-  "subject": "Ghost terrain-hidden basket parts with BLIND tag; hold / to peek over crests",
+  "commit": "9f3334e",
+  "subject": "Granbury: measured-only hole hints; handoff puts Granbury share-ready first",
   "branch": "main",
-  "time": "2026-12-12T20:16:10.926Z",
+  "time": "2026-12-12T20:24:40.295Z",
   "dirty": true
  },
  "career-exp": {
