@@ -24956,27 +24956,41 @@ table.worlds-card tr.you-row td {
     17: "420 ft wide-open sports-field rip \u2014 let your driver work in the Lewisville wind",
     18: "305 ft open park finisher climbing subtly across the north lawn back toward parking"
   });
+  var DOGLEG_BENDS = Object.freeze({
+    7: Object.freeze([-822.3, 494.3, 570.9]),
+    // -8.5 deg left into safe grass away from diagonal OB Prairie Creek concrete
+    10: Object.freeze([-295.7, 42.6, 568]),
+    // +10.0 deg right away from Century Oaks Dr & left-edge elms
+    15: Object.freeze([1521.1, -587.5, 555.5]),
+    // -17.0 deg left matching Esri concrete pad & open left hallway (0 deg blocked)
+    16: Object.freeze([1263.8, -535.1, 558.1])
+    // -8.5 deg left away from right guardian oak row & OB concrete sidewalk
+  });
   var HOLES4 = Object.freeze(
-    bundle_default4.holes.map((h) => Object.freeze({
-      number: h.number,
-      par: h.par ?? 3,
-      name: `L.L. Woods \xB7 #${h.number}`,
-      lengthFt: h.lengthFt,
-      widthFt: h.widthFt,
-      elevationChangeFt: h.elevationChangeFt ?? 0,
-      hint: HINTS2[h.number] || `${Math.round(h.lengthFt)} ft \xB7 Lenard L. Woods Park`,
-      tee: Object.freeze(h.tee.slice()),
-      pins: Object.freeze(Object.fromEntries(Object.entries(h.pins).map(([k, p]) => [k, Object.freeze(p.slice())]))),
-      line: Object.freeze(h.line.map((p) => Object.freeze(p.slice()))),
-      padShape: "rect",
-      padWidthFt: 5,
-      padLengthFt: 10,
-      pastBasketFt: 35,
-      rough: Object.freeze([]),
-      standAfter: Object.freeze([
-        Object.freeze({ kind: "clear", polys: [[[-7, -7], [7, -7], [7, 14], [-7, 14]]] })
-      ])
-    }))
+    bundle_default4.holes.map((h) => {
+      const bend = DOGLEG_BENDS[h.number];
+      const line = bend ? Object.freeze([Object.freeze(h.tee.slice()), bend, Object.freeze(h.pins.A.slice())]) : Object.freeze(h.line.map((p) => Object.freeze(p.slice())));
+      return Object.freeze({
+        number: h.number,
+        par: h.par ?? 3,
+        name: `L.L. Woods \xB7 #${h.number}`,
+        lengthFt: h.lengthFt,
+        widthFt: h.widthFt,
+        elevationChangeFt: h.elevationChangeFt ?? 0,
+        hint: HINTS2[h.number] || `${Math.round(h.lengthFt)} ft \xB7 Lenard L. Woods Park`,
+        tee: Object.freeze(h.tee.slice()),
+        pins: Object.freeze(Object.fromEntries(Object.entries(h.pins).map(([k, p]) => [k, Object.freeze(p.slice())]))),
+        line,
+        padShape: "rect",
+        padWidthFt: 5,
+        padLengthFt: 10,
+        pastBasketFt: 35,
+        rough: Object.freeze([]),
+        standAfter: Object.freeze([
+          Object.freeze({ kind: "clear", polys: [[[-7, -7], [7, -7], [7, 14], [-7, 14]]] })
+        ])
+      });
+    })
   );
 
   // src/game/realcourse/courses/ll-woods/canopy.mjs
@@ -49045,7 +49059,7 @@ table.worlds-card tr.you-row td {
   sendPlayLog(getGame());
 })();
 </script>
-<script>window.__BUILD__={"lane":"main","commit":"d378568","subject":"Dogleg hallway tee alignment, H6 right-wall closure, and 2.2x 2.5D slope shading","branch":"main","time":"2026-12-12T07:06:22.589Z","dirty":true};</script>
+<script>window.__BUILD__={"lane":"main","commit":"2170a9c","subject":"Add automated unmarked dogleg detector and align LL Woods H7/H10/H15/H16 tees","branch":"main","time":"2026-12-12T07:47:55.799Z","dirty":true};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.
