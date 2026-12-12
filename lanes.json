@@ -9,10 +9,10 @@
  },
  "main": {
   "lane": "main",
-  "commit": "06ee640",
-  "subject": "Add Free Walk mode (roaming 3D DTM drape, WASD/drag/height/map-teleport, drop lie)",
+  "commit": "9740c92",
+  "subject": "Alex Clark Stage 5-6: 3D LiDAR flora, canopy ceilings, and Stage 5 contact-sheet tools",
   "branch": "main",
-  "time": "2026-12-12T05:51:43.222Z",
+  "time": "2026-12-12T06:35:49.207Z",
   "dirty": true
  },
  "career-exp": {
