@@ -44667,53 +44667,13 @@ table.worlds-card tr.you-row td {
     const lo = Math.round(wideRows * 1.11), hi = Math.round(wideRows * 2.6);
     return { width: cols(wideRows, lo, hi), height: wideRows, horizon: 0.35 };
   }
-  var ORDER_CAM = Object.freeze({ backFt: 26, eyeFt: 8, stepFt: 6, focalPx: 267.84, tolPx: 0.75 });
-  var orderSafeCache = /* @__PURE__ */ new WeakMap();
-  function orderSafeReliefScale(hole2, want) {
-    const g = hole2?.heightAt;
-    if (!g || !(want > 1) || !hole2.tee || !hole2.target) return want;
-    const key = `${want}|${hole2.tee.x},${hole2.tee.y}|${hole2.target.x},${hole2.target.y}`;
-    let byHole = orderSafeCache.get(g);
-    if (!byHole) {
-      byHole = /* @__PURE__ */ new Map();
-      orderSafeCache.set(g, byHole);
-    }
-    if (byHole.has(key)) return byHole.get(key);
-    const tx = hole2.tee.x, ty = hole2.tee.y, dx = hole2.target.x - tx, dy = hole2.target.y - ty, len = Math.hypot(dx, dy);
-    const z0 = g(tx, ty), C = ORDER_CAM;
-    const rel = [];
-    for (let d = C.stepFt; d <= len + 0.01; d += C.stepFt) rel.push([d, g(tx + dx / len * d, ty + dy / len * d) - z0]);
-    const inversionPx = (s) => {
-      let minDep = Infinity, worst = 0;
-      for (const [d, z] of rel) {
-        const dep = (C.eyeFt - s * z) / (d + C.backFt);
-        if (dep > minDep) worst = Math.max(worst, (dep - minDep) * C.focalPx);
-        minDep = Math.min(minDep, dep);
-      }
-      return worst;
-    };
-    const allowed = inversionPx(1) + C.tolPx;
-    const ordered = (s) => inversionPx(s) <= allowed;
-    let out = want;
-    if (!ordered(want)) {
-      let lo = 1, hi = want;
-      for (let i = 0; i < 18; i += 1) {
-        const mid = (lo + hi) / 2;
-        if (ordered(mid)) lo = mid;
-        else hi = mid;
-      }
-      out = +lo.toFixed(3);
-    }
-    byHole.set(key, out);
-    return out;
-  }
   function roundScene(round, nowMs, sprite, frame2 = null) {
     let inputs = sceneInputs(round, nowMs, sprite);
     const holeLook = inputs.hole.look || findCoursePackForHole(inputs.hole)?.meta?.look || null;
     if (holeLook && !inputs.hole.look) inputs = { ...inputs, hole: { ...inputs.hole, look: holeLook } };
     if (inputs.hole.groundDrawnFlat && inputs.hole.heightAt) inputs = drawnFlat(inputs);
     else {
-      const reliefScale = orderSafeReliefScale(inputs.hole, inputs.hole.look?.reliefScale ?? 1);
+      const reliefScale = inputs.hole.look?.reliefScale ?? 1;
       if (reliefScale !== 1 && inputs.hole.heightAt) inputs = liftVisualRelief(inputs, reliefScale);
     }
     let hole2 = inputs.hole;
@@ -53236,7 +53196,7 @@ table.worlds-card tr.you-row td {
   sendPlayLog(getGame());
 })();
 </script>
-<script>window.__BUILD__={"lane":"main","commit":"0f5b976","subject":"Cap render-only relief so it never creates near/far inversions; Granbury H1 pin on measured creek bank, drop unmeasured tee nudges","branch":"main","time":"2026-12-12T20:07:26.803Z","dirty":true};</script>
+<script>window.__BUILD__={"lane":"main","commit":"706f128","subject":"Revert relief cap: restore full visual elevation on all courses","branch":"main","time":"2026-12-12T20:09:38.452Z","dirty":true};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.

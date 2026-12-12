@@ -1,1 +1,1 @@
-{"lane":"main","commit":"0f5b976","subject":"Cap render-only relief so it never creates near/far inversions; Granbury H1 pin on measured creek bank, drop unmeasured tee nudges","branch":"main","time":"2026-12-12T20:07:26.803Z","dirty":true}
+{"lane":"main","commit":"706f128","subject":"Revert relief cap: restore full visual elevation on all courses","branch":"main","time":"2026-12-12T20:09:38.452Z","dirty":true}
