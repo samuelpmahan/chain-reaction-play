@@ -9,10 +9,10 @@
  },
  "main": {
   "lane": "main",
-  "commit": "ee3b9b1",
-  "subject": "Upgrade Dash's Track & L.L. Woods to wire-filtered 3D airborne LiDAR + YouTube video ground-truth",
+  "commit": "08e2529",
+  "subject": "Add Alex Clark Memorial Stage 1 bare-earth terrain, ravines, and topographic park map",
   "branch": "main",
-  "time": "2026-12-12T03:38:45.755Z",
+  "time": "2026-12-12T04:19:59.923Z",
   "dirty": true
  },
  "career-exp": {
