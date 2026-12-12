@@ -9,10 +9,10 @@
  },
  "main": {
   "lane": "main",
-  "commit": "52048b0",
-  "subject": "Polish Texas parks: 4-state hydrology, 4 moods, living park props/audio & open TX career",
+  "commit": "639fef3",
+  "subject": "Fix Practice nose-up, WYSIWYG canopy collisions, terrain occlusion, right-lane cars & LLW/AC tees",
   "branch": "main",
-  "time": "2026-12-12T09:15:35.638Z",
+  "time": "2026-12-12T09:53:50.055Z",
   "dirty": true
  },
  "career-exp": {

@@ -5907,8 +5907,10 @@ table.worlds-card tr.you-row td {
       minTrunkFt: 0.72,
       maxTrunkFt: 1.95,
       maxCrownFt: 26,
-      foliageDensity: 0.82,
+      foliageDensity: 0.64,
       crownShape: "dome",
+      leafStartU: 0.14,
+      radScale: 0.86,
       branches: 7
     }),
     postoak: Object.freeze({
@@ -5918,8 +5920,10 @@ table.worlds-card tr.you-row td {
       minTrunkFt: 0.62,
       maxTrunkFt: 1.65,
       maxCrownFt: 22,
-      foliageDensity: 0.45,
+      foliageDensity: 0.28,
       crownShape: "dome",
+      leafStartU: 0.32,
+      radScale: 0.74,
       branches: 7
     }),
     cedarelm: Object.freeze({
@@ -5929,8 +5933,10 @@ table.worlds-card tr.you-row td {
       minTrunkFt: 0.48,
       maxTrunkFt: 1.4,
       maxCrownFt: 21,
-      foliageDensity: 0.5,
+      foliageDensity: 0.3,
       crownShape: "dome",
+      leafStartU: 0.34,
+      radScale: 0.72,
       branches: 6
     }),
     pecan: Object.freeze({
@@ -5940,8 +5946,10 @@ table.worlds-card tr.you-row td {
       minTrunkFt: 0.65,
       maxTrunkFt: 1.85,
       maxCrownFt: 25,
-      foliageDensity: 0.68,
+      foliageDensity: 0.4,
       crownShape: "dome",
+      leafStartU: 0.3,
+      radScale: 0.76,
       branches: 7
     }),
     cottonwood: Object.freeze({
@@ -5951,8 +5959,10 @@ table.worlds-card tr.you-row td {
       minTrunkFt: 0.75,
       maxTrunkFt: 2.3,
       maxCrownFt: 26,
-      foliageDensity: 0.72,
+      foliageDensity: 0.42,
       crownShape: "dome",
+      leafStartU: 0.3,
+      radScale: 0.76,
       branches: 7
     }),
     oak: Object.freeze({
@@ -5962,8 +5972,10 @@ table.worlds-card tr.you-row td {
       minTrunkFt: 0.55,
       maxTrunkFt: 1.75,
       maxCrownFt: 22,
-      foliageDensity: 0.62,
+      foliageDensity: 0.42,
       crownShape: "dome",
+      leafStartU: 0.28,
+      radScale: 0.78,
       branches: 6
     }),
     alder: Object.freeze({
@@ -5973,8 +5985,10 @@ table.worlds-card tr.you-row td {
       minTrunkFt: 0.25,
       maxTrunkFt: 1.4,
       maxCrownFt: 14,
-      foliageDensity: 0.55,
+      foliageDensity: 0.36,
       crownShape: "dome",
+      leafStartU: 0.26,
+      radScale: 0.76,
       branches: 5
     }),
     maple: Object.freeze({
@@ -5984,8 +5998,10 @@ table.worlds-card tr.you-row td {
       minTrunkFt: 0.35,
       maxTrunkFt: 2,
       maxCrownFt: 16,
-      foliageDensity: 0.65,
+      foliageDensity: 0.44,
       crownShape: "dome",
+      leafStartU: 0.26,
+      radScale: 0.78,
       branches: 6
     }),
     madrone: Object.freeze({
@@ -5995,8 +6011,10 @@ table.worlds-card tr.you-row td {
       minTrunkFt: 0.3,
       maxTrunkFt: 1.6,
       maxCrownFt: 14,
-      foliageDensity: 0.55,
+      foliageDensity: 0.36,
       crownShape: "dome",
+      leafStartU: 0.26,
+      radScale: 0.76,
       branches: 5
     }),
     birch: Object.freeze({
@@ -6006,8 +6024,10 @@ table.worlds-card tr.you-row td {
       minTrunkFt: 0.23,
       maxTrunkFt: 1.1,
       maxCrownFt: 12,
-      foliageDensity: 0.48,
+      foliageDensity: 0.32,
       crownShape: "dome",
+      leafStartU: 0.28,
+      radScale: 0.74,
       branches: 5
     }),
     magnolia: Object.freeze({
@@ -6017,8 +6037,10 @@ table.worlds-card tr.you-row td {
       minTrunkFt: 0.4,
       maxTrunkFt: 1.4,
       maxCrownFt: 16,
-      foliageDensity: 0.85,
+      foliageDensity: 0.76,
       crownShape: "dome",
+      leafStartU: 0.12,
+      radScale: 0.88,
       branches: 5
     }),
     txoak: Object.freeze({
@@ -6030,6 +6052,8 @@ table.worlds-card tr.you-row td {
       maxCrownFt: 24,
       foliageDensity: 0.1,
       crownShape: "bare",
+      leafStartU: 0.25,
+      radScale: 0.74,
       branches: 7
     }),
     txscrub: Object.freeze({
@@ -6039,12 +6063,22 @@ table.worlds-card tr.you-row td {
       minTrunkFt: 0.25,
       maxTrunkFt: 0.65,
       maxCrownFt: 9.5,
-      foliageDensity: 0.85,
+      foliageDensity: 0.75,
       crownShape: "dome",
+      leafStartU: 0.08,
+      radScale: 0.88,
       branches: 4
     })
   });
   var archetypeOf = (species) => TREE_ARCHETYPES[species] || TREE_ARCHETYPES.fir;
+  function crownRadiusAt(arch, canopyR, u) {
+    if (arch.crownShape === "cone") return Math.max(0.5, canopyR * (1 - 0.88 * u));
+    const startU = arch.leafStartU ?? 0.22;
+    if (u < startU || u > 1) return 0;
+    const uLeaf = (u - startU) / Math.max(0.05, 1 - startU);
+    const scale = arch.radScale ?? 0.78;
+    return canopyR * scale * Math.pow(Math.sin(uLeaf * Math.PI), 0.72);
+  }
   function hashTree(n) {
     let h = (n | 0) * 374761393;
     h = (h ^ h >>> 13) * 1274126177;
@@ -7062,22 +7096,21 @@ table.worlds-card tr.you-row td {
       if (tdy > canopyR || tdy < -canopyR) continue;
       const arch = archetypeOf(tree2.species);
       const u = (prev.z - canopyBaseZ) / Math.max(1, heightFt - canopyBaseZ);
-      const radMul = arch.crownShape === "cone" ? 1 - 0.88 * u : 0.72 + 0.28 * Math.sin(u * Math.PI);
-      const rAtZ = Math.max(0.5, canopyR * radMul);
+      const rAtZ = crownRadiusAt(arch, canopyR, u);
       const distXY = Math.hypot(tdx, tdy);
       let hitCanopy = false;
-      if (arch.crownShape === "bare") {
+      if (arch.crownShape !== "bare" && rAtZ > 0.25 && distXY <= rAtZ) {
+        hitCanopy = true;
+      } else if (arch.branches > 0) {
         const branches = treeBranches3D(tree2);
         for (let b = 0; b < branches.length; b += 1) {
           const br = branches[b];
-          const hr2 = (br.r + 0.55) * (br.r + 0.55);
+          const hr2 = (br.r + 0.35) * (br.r + 0.35);
           if (distSqToSegment3D(prev.x, prev.y, prev.z, br.ax, br.ay, br.az, br.mx, br.my, br.mz) <= hr2 || distSqToSegment3D(prev.x, prev.y, prev.z, br.mx, br.my, br.mz, br.bx, br.by, br.bz) <= hr2) {
             hitCanopy = true;
             break;
           }
         }
-      } else if (distXY <= rAtZ) {
-        hitCanopy = true;
       }
       if (hitCanopy) {
         inCanopyThisStep = true;
@@ -15612,10 +15645,10 @@ table.worlds-card tr.you-row td {
     let v0 = sv[0] + f0 * km, v1 = sv[1] + f1 * km, v2 = sv[2] + f2 * km;
     const canopy = env.canopyDrag ? env.canopyDrag(sp[0], sp[1], sp[2]) : 0;
     if (canopy > 0) {
-      const cDrag = Math.exp(-3.4 * canopy * dt);
+      const cDrag = Math.exp(-2.4 * canopy * dt);
       v0 *= cDrag;
       v1 *= cDrag;
-      v2 = (v2 > 0 ? v2 * cDrag : v2) - (1 - cDrag) * 8.5;
+      v2 = (v2 > 0 ? v2 * cDrag : v2) - (1 - cDrag) * 5.8;
     }
     len = Math.hypot(sv[0], sv[1], 0) || 1;
     const e0 = sv[0] / len, e1 = sv[1] / len, e2 = 0 / len;
@@ -16312,7 +16345,7 @@ table.worlds-card tr.you-row td {
         invSpanZ: 1 / Math.max(1, topZ - baseZ),
         r,
         foliageDensity: t.foliageDensity ?? arch.foliageDensity,
-        crownShape: arch.crownShape,
+        arch,
         branches
       };
       const cx0 = Math.floor((t.x - r) / CANOPY_CELL_FT), cx1 = Math.floor((t.x + r) / CANOPY_CELL_FT);
@@ -16341,6 +16374,7 @@ table.worlds-card tr.you-row td {
     const idx = hasTrees ? canopyIndexOf(trees) : null;
     return (xFt, yFt, aglFt) => {
       let density = 0;
+      let insideVisualCrown = !hasTrees;
       if (idx && aglFt >= idx.minBase && aglFt <= idx.maxTop) {
         const list = idx.cells.get(`${Math.floor(xFt / CANOPY_CELL_FT)},${Math.floor(yFt / CANOPY_CELL_FT)}`);
         if (list) {
@@ -16352,19 +16386,22 @@ table.worlds-card tr.you-row td {
             const dy = yFt - t.y;
             if (dy > t.r || dy < -t.r) continue;
             const u = (aglFt - t.baseZ) * t.invSpanZ;
-            const radMul = t.crownShape === "cone" ? 1 - 0.88 * u : 0.72 + 0.28 * Math.sin(u * Math.PI);
-            const rAtZ = Math.max(0.5, t.r * radMul);
-            const r27 = rAtZ * rAtZ;
-            const d2 = dx * dx + dy * dy;
-            if (d2 <= r27) {
-              density += Math.max(0.08, 1 - d2 / r27) * t.foliageDensity;
+            const rAtZ = crownRadiusAt(t.arch, t.r, u);
+            if (rAtZ > 0.25) {
+              const r27 = rAtZ * rAtZ;
+              const d2 = dx * dx + dy * dy;
+              if (d2 <= r27) {
+                insideVisualCrown = true;
+                density += Math.max(0.06, 1 - d2 / r27) * t.foliageDensity;
+              }
             }
             if (t.branches.length) {
               for (let b = 0; b < t.branches.length; b += 1) {
                 const br = t.branches[b];
-                const hitR = br.r + 0.55;
+                const hitR = br.r + 0.35;
                 const hitR2 = hitR * hitR;
                 if (distSqToSegment3D(xFt, yFt, aglFt, br.ax, br.ay, br.az, br.mx, br.my, br.mz) <= hitR2 || distSqToSegment3D(xFt, yFt, aglFt, br.mx, br.my, br.mz, br.bx, br.by, br.bz) <= hitR2) {
+                  insideVisualCrown = true;
                   density += 1.6;
                 }
               }
@@ -16372,8 +16409,8 @@ table.worlds-card tr.you-row td {
           }
         }
       }
-      if (volAt) {
-        const vd = volAt(xFt, yFt, aglFt);
+      if (volAt && insideVisualCrown) {
+        const vd = volAt(xFt, yFt, aglFt) * 0.65;
         if (vd > density) density = vd;
       }
       return density;
@@ -17516,6 +17553,7 @@ table.worlds-card tr.you-row td {
     const ambientRoads = roads.filter((rd) => lineLen(rd.pts) >= 140).map((rd, i) => ({
       id: rd.id || `ambient-road-${i}`,
       pts: toPts3(rd.pts),
+      halfFt: rd.halfFt || 12,
       speedFtS: r22(24 + rng() * 14),
       count: lineLen(rd.pts) >= 550 ? 2 : 1,
       seed: nextSeed()
@@ -17580,14 +17618,15 @@ table.worlds-card tr.you-row td {
       if (cur.length >= 2) runs.push(cur);
       runs.forEach((run, idx) => {
         if (lineLen(run) < 25) return;
-        out.push({ id: runs.length > 1 ? `${path2.id}#${idx}` : path2.id, pts: run.map(([hx, hy]) => [r22(hx), r22(hy), r22(gAt(hx, hy))]), speedFtS: path2.speedFtS, count: path2.count, seed: path2.seed });
+        out.push({ id: runs.length > 1 ? `${path2.id}#${idx}` : path2.id, pts: run.map(([hx, hy]) => [r22(hx), r22(hy), r22(gAt(hx, hy))]), ...path2.halfFt ? { halfFt: path2.halfFt } : {}, speedFtS: path2.speedFtS, count: path2.count, seed: path2.seed });
       });
     }
     return out;
   }
   function projectParkLifeToHole(parkLife, xf, gAt = () => 0) {
     if (!parkLife || !xf?.parkToHole2D) return { staticProps: [], ditchDetails: [], microDecals: [], ambientRoads: [], ambientTrails: [], birds: [] };
-    const minX = -280, maxX = 280, minY = -120, maxY = 520;
+    const minX = -1200, maxX = 1200, minY = -900, maxY = 1200;
+    const ambMinX = -480, ambMaxX = 480, ambMinY = -360, ambMaxY = 620;
     const rotY = Number.isFinite(xf.rotY) ? xf.rotY : Math.atan2(xf.hole?.fx || 0, xf.hole?.fy || 1);
     const fx = xf.hole?.fx ?? Math.sin(rotY), fy = xf.hole?.fy ?? Math.cos(rotY), teeZ = xf.hole?.tee?.z;
     const inBox = (hx, hy, pad = 0) => hy >= minY - pad && hy <= maxY + pad && Math.abs(hx) <= maxX + pad;
@@ -17642,8 +17681,8 @@ table.worlds-card tr.you-row td {
         const [hx, hy] = xf.parkToHole2D(b.cx, b.cy);
         return inBox(hx, hy, b.radiusFt || 0) ? { ...b, cx: r22(hx), cy: r22(hy), zBase: r22(gAt(hx, hy) + b.zBase), phase: r4(wrapAngle(b.phase - rotY)) } : null;
       }),
-      ambientRoads: projectAmbient(parkLife.ambientRoads, xf, gAt, minX, maxX, minY, maxY),
-      ambientTrails: projectAmbient(parkLife.ambientTrails, xf, gAt, minX, maxX, minY, maxY)
+      ambientRoads: projectAmbient(parkLife.ambientRoads, xf, gAt, ambMinX, ambMaxX, ambMinY, ambMaxY),
+      ambientTrails: projectAmbient(parkLife.ambientTrails, xf, gAt, ambMinX, ambMaxX, ambMinY, ambMaxY)
     };
   }
 
@@ -25415,9 +25454,10 @@ table.worlds-card tr.you-row td {
   var LL_BOUNDS = Object.freeze({ "minX": -1080, "maxX": 1850, "minY": -910, "maxY": 890 });
   var LL_CREEK_LINE = Object.freeze([[-1182.5, 753.5], [-1102.6, 727.4], [-1022.7, 681.2], [-998.7, 643.1], [-792.9, 586.8], [-761, 564.8], [-719, 494.5], [-701.1, 418.2], [-675.1, 350], [-645.2, 231.5], [-605.2, 111], [-569.3, -19.5], [-511.4, -81.7], [-469.4, -101.8], [-393.5, -123.9], [-313.5, -131.9], [-213.7, -166.1], [-143.8, -200.2], [-57.9, -270.5], [38, -437.1], [111.9, -477.3], [219.8, -513.5], [479.5, -569.7], [697.3, -628], [871.1, -698.3], [1036.9, -748.5], [1110.8, -764.6], [1186.8, -744.5], [1286.7, -708.4], [1370.6, -638.2], [1430.5, -606.1], [1498.5, -606.1], [1548.4, -640.3], [1624.3, -736.7], [1798.1, -813], [1948, -811]].map((p) => Object.freeze(p)));
   var LL_PARK_TRAILS = Object.freeze([[[-987.3, 762.7], [-925.7, 782.4], [-890, 780.6], [-785, 724.1], [-758.3, 682.9], [-741.2, 647.6], [-728.1, 604.8], [-717.8, 589.6], [-651.1, 557.1], [-628.4, 528.3], [-620.8, 503.3], [-615.8, 374], [-598.7, 334.8], [-581.1, 321.5], [-478.6, 292.5], [-432.8, 270.4], [-417.3, 198.4], [-412.4, 99.7], [-414.3, 8.1], [-407.9, -17.3], [-385, -34], [-324.6, -34], [-290.6, -42], [-238.5, -90.4], [-186.7, -116.9], [-67.8, -143.1], [-36.8, -170.4], [-16.7, -202], [19.9, -235.1], [79.9, -263], [125.6, -300], [161.9, -341.6], [187, -354.7], [205.8, -357.6], [231.3, -354.3], [297.3, -372.4], [350.3, -375.3], [372.5, -380.6], [482.5, -467.8], [589.9, -448.9], [627.5, -454.7], [688.8, -487.4], [703.4, -503.3], [770.5, -524.9], [793.1, -541.5], [806.8, -544.2], [910.7, -513.3], [985.5, -530.2], [1006.9, -527.7], [1026.9, -519.7], [1104.9, -454.5], [1138.2, -443.9], [1173.1, -444.7], [1205.9, -457], [1230.7, -473.1], [1259.5, -479.8], [1375.3, -454.2], [1400, -452.4], [1446.6, -481.4], [1459.4, -484.2], [1535.9, -492.2], [1568.2, -486.3]]].map((r) => Object.freeze(r.map((p) => Object.freeze(p)))));
-  var LL_OB_SPURS = Object.freeze([[[-912.1, 782.8], [-920.9, 756.6], [-911.2, 729.8], [-885, 711.9], [-808.8, 715.6], [-787.8, 711.9], [-773.4, 703.3]], [[-526.5, 304.6], [-539.3, 263.7], [-554.5, 234.4], [-569, 215.6], [-599.1, 201.1]], [[-599.1, 201.1], [-672, 180.6]]].map((r) => Object.freeze(r.map((p) => Object.freeze(p)))));
+  var LL_OB_SPURS = Object.freeze([[[-912.1, 782.8], [-920.9, 756.6], [-911.2, 729.8], [-885, 711.9], [-808.8, 715.6], [-787.8, 711.9], [-773.4, 703.3]], [[-526.5, 304.6], [-539.3, 263.7], [-554.5, 234.4], [-569, 215.6], [-599.1, 201.1]], [[-599.1, 201.1], [-614, 196.9]], [[-654, 185.6], [-672, 180.6]]].map((r) => Object.freeze(r.map((p) => Object.freeze(p)))));
+  var LL_HANDBRIDGE = Object.freeze([[-614, 196.9], [-654, 185.6]].map((p) => Object.freeze(p)));
   var LL_TEE1_WALK = Object.freeze([[721.9, -234.3], [750.6, -261.6], [771.9, -270.3], [826.3, -308.6], [836.6, -321.1], [842.9, -339.9], [866.7, -366.6], [883, -374.1], [916, -382.6], [929, -390.7], [935.6, -400.5], [933.6, -424.5], [918, -444.7], [909.2, -463.6], [908.3, -513.9]].map((p) => Object.freeze(p)));
-  var LL_ROADS = Object.freeze([{ "name": "North Garden Ridge Blvd", "halfFt": 16, "pts": [[1697, 485.7], [1695.9, -982.8]] }, { "name": "Kirkpatrick Ln", "halfFt": 16, "pts": [[-951.8, -922.8], [-944.1, 591.5]] }, { "name": "Kirkpatrick Ln", "halfFt": 16, "pts": [[-944.7, 622.6], [-945.6, 668.7], [-985.8, 908.2]] }, { "name": "Century Oaks Dr", "halfFt": 12, "pts": [[640.9, -389.1], [385.7, -317.7], [205.1, -237.4], [30.6, -142.4], [-82.6, -58.8], [-247.9, 84], [-330.6, 171.7], [-417.7, 282.2], [-483.7, 372.5], [-517.3, 427.3], [-560.2, 504], [-664.3, 726.4], [-704, 777.9], [-759.1, 814.4], [-805.8, 827.1], [-866.3, 832.3], [-973, 831]] }, { "name": "Arbour Way", "halfFt": 12, "pts": [[640.9, -389.1], [756.1, 208.2]] }, { "name": "Arbour Way Parking", "halfFt": 14, "pts": [[731.1, 79.5], [783.7, 68.7], [721.3, -237.1], [672.2, -227.1]] }].map((rd) => Object.freeze({
+  var LL_ROADS = Object.freeze([{ "name": "North Garden Ridge Blvd", "halfFt": 16, "pts": [[1697, 485.7], [1695.9, -982.8]] }, { "name": "Kirkpatrick Ln", "halfFt": 16, "pts": [[-951.8, -922.8], [-944.1, 591.5]] }, { "name": "Kirkpatrick Ln", "halfFt": 16, "pts": [[-944.7, 622.6], [-945.6, 668.7], [-985.8, 908.2]] }, { "name": "Century Oaks Dr", "halfFt": 10.5, "pts": [[642.8, -382.4], [388, -311.1], [208.2, -231.1], [34.3, -136.5], [-78.2, -53.4], [-243.1, 89.1], [-325.3, 176.3], [-412.1, 286.4], [-477.9, 376.5], [-511.2, 430.8], [-553.9, 507.1], [-658.1, 729.7], [-699.2, 783], [-756.1, 820.7], [-804.6, 834], [-866.1, 839.3], [-973.1, 838]] }, { "name": "Arbour Way", "halfFt": 12, "pts": [[640.9, -389.1], [756.1, 208.2]] }, { "name": "Arbour Way Parking", "halfFt": 14, "pts": [[731.1, 79.5], [783.7, 68.7], [721.3, -237.1], [672.2, -227.1]] }].map((rd) => Object.freeze({
     name: rd.name,
     halfFt: rd.halfFt,
     pts: Object.freeze(rd.pts.map((p) => Object.freeze(p)))
@@ -25500,7 +25540,7 @@ table.worlds-card tr.you-row td {
       roads: Object.freeze({ status: "present", sources: Object.freeze(["OpenStreetMap"]), note: "North Garden Ridge Blvd, Kirkpatrick Ln, Century Oaks Dr, Arbour Way (OB)" }),
       parking: Object.freeze({ status: "present", sources: Object.freeze(["OpenStreetMap", "0.15m Esri World Imagery"]), note: "Arbour Way Parking lot (OB)" }),
       paths: Object.freeze({ status: "present", sources: Object.freeze(["OpenStreetMap way 34242935"]), note: "Park concrete walking trails & OB spurs + non-OB Tee 1 approach walkway" }),
-      bridges: Object.freeze({ status: "verified_absent", sources: Object.freeze(["OpenStreetMap", "0.15m Esri World Imagery"]), note: "Play crossings span Prairie Creek via tee-to-green air carries" }),
+      bridges: Object.freeze({ status: "present", sources: Object.freeze(["0.15m Esri World Imagery", "OpenStreetMap"]), note: "Pedestrian handbridge spanning directly over the Prairie Creek concrete drainage ditch" }),
       structures: Object.freeze({ status: "verified_absent", sources: Object.freeze(["OpenStreetMap", "0.15m Esri World Imagery"]), note: "No structures inside active fairways" }),
       holes: Object.freeze({ status: "present", sources: Object.freeze(["ChainSpot", "0.15m Esri World Imagery", "YouTube tee stills"]), note: "18 holes, Par 54, verified green slopes and creek carries" }),
       flora: Object.freeze({ status: "present", sources: Object.freeze(["USGS 3DEP TX_Pecos_Dallas_B3_2018 LiDAR (5.4 pts/m\xB2)"]), note: "1,108 classified riparian & upland park stems (pecan, cottonwood, cedarelm, postoak, liveoak, txscrub) + 3D canopy volume" }),
@@ -25555,6 +25595,20 @@ table.worlds-card tr.you-row td {
         skip: "rock",
         shade: 23
       })),
+      Object.freeze({
+        id: "llw-prairie-creek-handbridge",
+        kind: "bridge",
+        name: "Prairie Creek Handbridge",
+        pts: LL_HANDBRIDGE,
+        halfFt: 4.5,
+        railHeightFt: 3.4,
+        maxSegFt: 14,
+        zOff: 0.04,
+        ob: true,
+        water: false,
+        skip: "wood",
+        shade: 21
+      }),
       ...LL_OB_SPURS.map((pts, i) => Object.freeze({
         id: `llw-ob-spur-${i}`,
         kind: "concrete",
@@ -25630,28 +25684,34 @@ table.worlds-card tr.you-row td {
     18: "305 ft open park finisher climbing subtly across the north lawn back toward parking"
   });
   var DOGLEG_BENDS = Object.freeze({
-    7: Object.freeze([-822.3, 494.3, 570.9]),
-    // -8.5 deg left into safe grass away from diagonal OB Prairie Creek concrete
-    10: Object.freeze([-295.7, 42.6, 568]),
-    // +10.0 deg right away from Century Oaks Dr & left-edge elms
+    7: Object.freeze([-766, 512, 569.3]),
+    // +4.8 deg straight/right down open grass corridor beside ditch, then left to pin
+    10: Object.freeze([-304, 34, 568]),
+    // +10.5 deg right away from Century Oaks Dr & left-edge elms
     15: Object.freeze([1521.1, -587.5, 555.5]),
     // -17.0 deg left matching Esri concrete pad & open left hallway (0 deg blocked)
     16: Object.freeze([1263.8, -535.1, 558.1])
     // -8.5 deg left away from right guardian oak row & OB concrete sidewalk
   });
+  var TEE_OVERRIDES = Object.freeze({
+    10: Object.freeze([-394, 202, 570.3])
+    // Sunlit park grass pad well inside Century Oaks Dr curb & left tree line
+  });
   var HOLES4 = Object.freeze(
     bundle_default4.holes.map((h) => {
+      const tee = TEE_OVERRIDES[h.number] || Object.freeze(h.tee.slice());
       const bend = DOGLEG_BENDS[h.number];
-      const line = bend ? Object.freeze([Object.freeze(h.tee.slice()), bend, Object.freeze(h.pins.A.slice())]) : Object.freeze(h.line.map((p) => Object.freeze(p.slice())));
+      const line = bend ? Object.freeze([tee, bend, Object.freeze(h.pins.A.slice())]) : Object.freeze([tee, ...h.line.slice(1).map((p) => Object.freeze(p.slice()))]);
+      const lengthFt = TEE_OVERRIDES[h.number] ? +Math.hypot(h.pins.A[0] - tee[0], h.pins.A[1] - tee[1]).toFixed(1) : h.lengthFt;
       return Object.freeze({
         number: h.number,
         par: h.par ?? 3,
         name: `L.L. Woods \xB7 #${h.number}`,
-        lengthFt: h.lengthFt,
+        lengthFt,
         widthFt: h.widthFt,
         elevationChangeFt: h.elevationChangeFt ?? 0,
-        hint: HINTS2[h.number] || `${Math.round(h.lengthFt)} ft \xB7 Lenard L. Woods Park`,
-        tee: Object.freeze(h.tee.slice()),
+        hint: HINTS2[h.number] || `${Math.round(lengthFt)} ft \xB7 Lenard L. Woods Park`,
+        tee,
         pins: Object.freeze(Object.fromEntries(Object.entries(h.pins).map(([k, p]) => [k, Object.freeze(p.slice())]))),
         line,
         padShape: "rect",
@@ -26045,14 +26105,14 @@ table.worlds-card tr.you-row td {
       "number": 4,
       "par": 3,
       "name": "Alex Clark Memorial (McKinney, TX) \xB7 #4",
-      "lengthFt": 240.2,
+      "lengthFt": 240.8,
       "widthFt": 34,
-      "elevationChangeFt": 0,
-      "hint": "240 ft \xB7 flat \xB7 McKinney, TX",
+      "elevationChangeFt": 0.5,
+      "hint": "241 ft \xB7 flat \xB7 McKinney, TX",
       "tee": [
-        979.7,
-        -470.8,
-        553.1
+        996.6,
+        -464.7,
+        552.6
       ],
       "pins": {
         "A": [
@@ -26063,9 +26123,9 @@ table.worlds-card tr.you-row td {
       },
       "line": [
         [
-          979.7,
-          -470.8,
-          553.1
+          996.6,
+          -464.7,
+          552.6
         ],
         [
           899.2,
@@ -26117,14 +26177,14 @@ table.worlds-card tr.you-row td {
       "number": 6,
       "par": 3,
       "name": "Alex Clark Memorial (McKinney, TX) \xB7 #6",
-      "lengthFt": 338.1,
+      "lengthFt": 338.8,
       "widthFt": 34,
-      "elevationChangeFt": 1.3,
+      "elevationChangeFt": 1.7,
       "hint": "346 ft \xB7 Dogleg right down left hallway (turnover / FH only) across south gully",
       "tee": [
-        808.5,
-        -177.4,
-        553.3
+        819.6,
+        -187.4,
+        552.9
       ],
       "pins": {
         "A": [
@@ -26135,9 +26195,9 @@ table.worlds-card tr.you-row td {
       },
       "line": [
         [
-          808.5,
-          -177.4,
-          553.3
+          819.6,
+          -187.4,
+          552.9
         ],
         [
           660,
@@ -26564,14 +26624,14 @@ table.worlds-card tr.you-row td {
       "number": 18,
       "par": 3,
       "name": "Alex Clark Memorial (McKinney, TX) \xB7 #18",
-      "lengthFt": 169,
+      "lengthFt": 170.1,
       "widthFt": 34,
-      "elevationChangeFt": -1.2,
-      "hint": "169 ft \xB7 Finisher along Wilson Creek Trail toward the Footbridge",
+      "elevationChangeFt": -1,
+      "hint": "170 ft \xB7 Finisher right of Wilson Creek Trail toward the Footbridge",
       "tee": [
-        40.2,
-        -267.9,
-        555.6
+        45.4,
+        -285.2,
+        555.4
       ],
       "pins": {
         "A": [
@@ -26582,9 +26642,9 @@ table.worlds-card tr.you-row td {
       },
       "line": [
         [
-          40.2,
-          -267.9,
-          555.6
+          45.4,
+          -285.2,
+          555.4
         ],
         [
           201.8,
@@ -28779,7 +28839,7 @@ table.worlds-card tr.you-row td {
       known: "Longest backhand in the field. Crushes par 5s.",
       styleId: "big-arm",
       grip: "backhand",
-      stats: Object.freeze({ power: 10, accuracy: 8, forehand: 5, putting: 7, nerve: 8 }),
+      stats: Object.freeze({ power: 10, accuracy: 10, forehand: 5, putting: 7, nerve: 8 }),
       bag: REAL_DISCS
     }),
     Object.freeze({
@@ -28809,7 +28869,7 @@ table.worlds-card tr.you-row td {
       known: "Ice-cold clutch closer. Drains everything from Circle 2.",
       styleId: "putting-machine",
       grip: "backhand",
-      stats: Object.freeze({ power: 9, accuracy: 8, forehand: 8, putting: 10, nerve: 10 }),
+      stats: Object.freeze({ power: 9, accuracy: 9, forehand: 8, putting: 10, nerve: 10 }),
       bag: REAL_DISCS
     })
   ]);
@@ -31890,7 +31950,7 @@ table.worlds-card tr.you-row td {
   var effortCap = (round) => pitchOut(round) ? PITCH_OUT.effortCap : (round?.st?.strokes || 0) > 0 && (round?.plan?.stepOutFt || 0) !== 0 ? 0.85 : 1;
   function spreadNow(round) {
     const disc = discOf(round);
-    const spread3 = formSpread(spreadFor(round.player.stats, { grip: round.plan.grip, pressure: rawPressure(round), plastic: disc.plastic || "base", effort: round.plan.effort, hyzerDeg: round.plan.hyzerDeg }), formOf(round));
+    const spread3 = formSpread(spreadFor(round.player.stats, { grip: round.plan.grip, pressure: rawPressure(round), plastic: disc.plastic || "base", effort: round.plan.effort, hyzerDeg: round.plan.hyzerDeg, taught: isPractice(round) }), formOf(round));
     const scaled = round.skill && round.skill.pocketScale !== 1 ? { ...spread3, pocketBonus: (spread3.pocketBonus || 1) * (round.skill.pocketScale || 1) } : spread3;
     return pitchOut(round) ? pitchSpread(scaled) : scaled;
   }
@@ -32031,8 +32091,9 @@ table.worlds-card tr.you-row td {
     const key = [round.hole.id, fromLie.x, fromLie.y, disc.id, disc.wear.points.toFixed(1), JSON.stringify(disc.belief), plan.grip, plan.inverted ? 1 : 0, plan.aimDeg, plan.hyzerDeg, plan.effort, plan.launchDeg, plan.noseDeg, plan.stepOutFt || 0, round.hidePreviewArc ? 1 : 0, aim.x, aim.y, +(round.wind?.vx || 0).toFixed(2), +(round.wind?.vy || 0).toFixed(2), s.power ?? 0, s.accuracy ?? 0, s.forehand ?? 0].join("|");
     if (round.previewKey === key) return round.preview;
     const windShare = windRead(disc);
-    const overPts = formOverreach(round.player.stats, plan.grip);
-    const creepDeg = overreachNoseUp(round.player.stats, { grip: plan.grip, effort: plan.effort });
+    const prac = isPractice(round);
+    const overPts = prac ? 0 : formOverreach(round.player.stats, plan.grip);
+    const creepDeg = prac ? 0 : overreachNoseUp(round.player.stats, { grip: plan.grip, effort: plan.effort });
     const release = { effort: plan.effort, aim: plan.aimDeg, hyzerAngle: plan.hyzerDeg, launchAngle: plan.launchDeg, noseDeg: (plan.noseDeg ?? NOSE.normal) + creepDeg, grip: plan.grip, ...plan.inverted ? { inverted: true } : {} };
     const raw = imaginedFlight(round, release, believedDisc(disc), windShare, fromLie, aim, round.hole?.trees?.length ? 1 : 6);
     let traced = traceOf(round, raw.points, disc, plan.grip);
@@ -33498,7 +33559,7 @@ table.worlds-card tr.you-row td {
     width = Math.max(1, Math.round(width));
     height = Math.max(1, Math.round(height));
     const data = new Uint8Array(width * height * 3);
-    let maxRow = height;
+    let maxRow = height, depthBuf = null, depthVal = Infinity;
     const grSpan = (y, x0, x1, col, alpha) => {
       if (y < 0 || y >= maxRow || alpha <= 0) return;
       const rx0 = Math.round(x0), rx1 = Math.round(x1);
@@ -33551,6 +33612,11 @@ table.worlds-card tr.you-row td {
           if (hi < 0 || lo >= width || lo > hi) continue;
           if (lo < 0) lo = 0;
           if (hi >= width) hi = width - 1;
+          if (depthBuf) {
+            for (let di = rowBase + lo, dEnd = rowBase + hi; di <= dEnd; di += 1) {
+              if (depthVal < depthBuf[di]) depthBuf[di] = depthVal;
+            }
+          }
           let idx = (rowBase + lo) * 3;
           const end = idx + (hi - lo + 1) * 3;
           if (opaque) {
@@ -33576,6 +33642,10 @@ table.worlds-card tr.you-row td {
       rgb: data,
       clipBelow(y) {
         maxRow = y == null ? height : grClamp(Math.round(y), 0, height);
+      },
+      setDepthWrite(buf, val = Infinity) {
+        depthBuf = buf || null;
+        depthVal = val;
       },
       clear(hexOrRgb) {
         const c = grRgb(hexOrRgb);
@@ -36156,6 +36226,13 @@ table.worlds-card tr.you-row td {
     const w = Number(scene?.look?.warmth) || 0;
     return w > 0.22 ? mixHex2(hex, "#ffcf88", 0.11) : w < -0.1 ? mixHex2(hex, "#6c8299", 0.12) : hex;
   };
+  function isTerrainOccluded(surf, sx, sy, depth, padFt = 4) {
+    const zb = surf?.terrainDepth;
+    if (!zb || !Number.isFinite(depth)) return false;
+    const ix = Math.round(sx), iy = Math.round(sy);
+    if (ix < 0 || ix >= surf.width || iy < 0 || iy >= surf.height) return false;
+    return zb[iy * surf.width + ix] + padFt < depth;
+  }
   function fogCol(hex, depth, theme, mul2 = 1) {
     if (!theme?.fog || !(depth > 110)) return hex;
     const crisp = theme.crispFt ?? 240;
@@ -36254,7 +36331,10 @@ table.worlds-card tr.you-row td {
       const pa = c.project(a[0], a[1], (a[2] ?? wz) + 0.04), pb = c.project(b[0], b[1], (b[2] ?? wz) + 0.04);
       if (!pa || !pb || Math.min(pa.depth, pb.depth) > 260) return;
       const pm = c.project((a[0] + b[0]) * 0.5 + ux * 0.35, (a[1] + b[1]) * 0.5 + uy * 0.35, ((a[2] ?? wz) + (b[2] ?? wz)) * 0.5 + 0.04);
-      const d = (pa.depth + pb.depth) * 0.5, dark = fogCol("#46423b", d, theme), hi = fogCol("#d8d2c4", d, theme);
+      const d = (pa.depth + pb.depth) * 0.5;
+      if (isTerrainOccluded(surf, pa.sx, pa.sy, pa.depth, 4.5) && isTerrainOccluded(surf, pb.sx, pb.sy, pb.depth, 4.5)) return;
+      if (pm && isTerrainOccluded(surf, pm.sx, pm.sy, pm.depth, 4.5)) return;
+      const dark = fogCol("#46423b", d, theme), hi = fogCol("#d8d2c4", d, theme);
       if (pm) {
         ln(surf, pa, pm, dark, 1, 0.8);
         ln(surf, pm, pb, dark, 1, 0.8);
@@ -36263,7 +36343,7 @@ table.worlds-card tr.you-row td {
       return;
     }
     const p = item.proj || c.project(wx, wy, wz + 0.04);
-    if (!p || p.depth > 250) return;
+    if (!p || p.depth > 250 || isTerrainOccluded(surf, p.sx, p.sy, p.depth, 4.5)) return;
     const sc = p.scale, h = (col) => fogCol(col, p.depth, theme), seed = item.seed ?? hash5(Math.round(wx * 31 + wy * 57));
     if (item.kind === "crack-grass") {
       const w = getWater(scene), tMs = Number(scene?.clockMs) || 0, rC = clamp25(sc * 1.15, 2, 10);
@@ -36306,7 +36386,7 @@ table.worlds-card tr.you-row td {
   function drawMicroDecal(surf, d, cam, theme, scene = null) {
     if (!d) return;
     const p = d.proj || cam?.project(d.wx ?? d.x ?? 0, d.wy ?? d.y ?? 0, d.wz ?? d.z ?? 0);
-    if (!p || p.depth > (d.kind === "leaf-drift" ? 155 : 290)) return;
+    if (!p || p.depth > (d.kind === "leaf-drift" ? 155 : 290) || isTerrainOccluded(surf, p.sx, p.sy, p.depth, 4.5)) return;
     const rx = clamp25((d.rx ?? d.radiusFt ?? (d.kind === "leaf-drift" ? 6 : 5)) * p.scale, 2.5, 42), ry = clamp25(rx * 0.36, 1.2, 16), h = (col) => fogCol(col, p.depth, theme);
     const seed = d.seed ?? hash5(Math.round((d.wx ?? d.x ?? 0) * 19 + (d.wy ?? d.y ?? 0) * 41));
     if (d.kind === "pad-wear" || d.kind === "pin-wear") {
@@ -36491,10 +36571,77 @@ table.worlds-card tr.you-row td {
       surf.ellipse(x, y - hP, wP * 0.36, Math.max(0.7, wP * 0.13), h("#1e2529"), 0.98);
     }
   }
+  function enqueueAmbientParkActors(surf, scene, theme, cam, queue) {
+    const life = scene?.ambientLife, c = cam || scene?.cam;
+    if (!life || !c || !queue) return;
+    const tSec = (Number(scene?.clockMs) || 0) * 1e-3, gAt = scene?.groundAt;
+    const shirts = ["#c95d4d", "#4c7da8", "#d6b655", "#5a8f60", "#d4dde6"];
+    const walkers = [...life.walkers || [], ...(life.ambientTrails || []).flatMap((tr, i) => {
+      const pts = Array.isArray(tr) ? tr : tr?.pts, len = Math.max(30, polyLen(pts)), cnt = Math.min(2, tr?.count || 1);
+      return Array.from({ length: cnt }, (_, k) => ({ pts, speed: (tr?.speedFtS || 4.6) / len, phase: (i * 0.37 + k * 0.5) % 1, seed: (tr?.seed || i + 1) + k * 13, hasDog: (i + k & 1) === 0 }));
+    })];
+    for (let i = 0; i < walkers.length; i += 1) {
+      const wk = walkers[i], pos = samplePolyline(wk.pts || wk.trail, 1 - Math.abs((tSec * (wk.speed ?? 0.015) + (wk.phase ?? i * 0.29)) % 2 - 1));
+      const p = pos ? c.project(pos.x, pos.y, gAt ? gAt(pos.x, pos.y) : 0) : null;
+      if (!p || p.depth < 28 || p.depth > 480) continue;
+      const tall = clamp26(p.scale * 5.6, 3, 22);
+      if (isTerrainOccluded(surf, p.sx, p.sy, p.depth, 3.5) && isTerrainOccluded(surf, p.sx, p.sy - tall * 0.5, p.depth, 3.5)) continue;
+      queue.push({
+        depth: p.depth,
+        draw: () => {
+          const bob = Math.abs(Math.sin(tSec * 6.5 + i * 3.1)) * clamp26(p.scale * 0.22, 0.2, 1.1);
+          surf.ellipse(p.sx, p.sy + 0.5, Math.max(1.2, tall * 0.22), Math.max(0.7, tall * 0.09), fogCol("#172d1d", p.depth, theme), 0.42);
+          surf.line(p.sx, p.sy - bob, p.sx, p.sy - tall * 0.45 - bob, fogCol("#2a3440", p.depth, theme), Math.max(1, tall * 0.14), 0.94);
+          surf.rect(p.sx - Math.max(0.7, tall * 0.13), p.sy - tall * 0.82 - bob, Math.max(1.4, tall * 0.26), tall * 0.42, fogCol(wk.color || shirts[(wk.seed ?? i) % shirts.length], p.depth, theme), 0.96);
+          surf.set(p.sx, p.sy - tall * 0.92 - bob, fogCol("#e2b38c", p.depth, theme), 0.96);
+          if (wk.hasDog ?? (i & 1) === 0) {
+            const dx = pos.x + pos.dx * 3.4, dy = pos.y + pos.dy * 3.4, dp = c.project(dx, dy, gAt ? gAt(dx, dy) : 0);
+            if (dp && !isTerrainOccluded(surf, dp.sx, dp.sy, dp.depth, 3.5)) {
+              surf.line(p.sx, p.sy - tall * 0.52 - bob, dp.sx, dp.sy - 1, fogCol("#232a32", p.depth, theme), 1, 0.45);
+              surf.rect(dp.sx - 1.2, dp.sy - 1.6, 2.5, 1.4, fogCol(i & 2 ? "#c8a374" : "#6e4c2e", dp.depth, theme), 0.94);
+            }
+          }
+        }
+      });
+    }
+    const carCols = ["#566b7d", "#824640", "#c4c0b4", "#485d50", "#6b655c"];
+    const cars = [...life.cars || [], ...(life.ambientRoads || []).flatMap((rd, i) => {
+      const pts = Array.isArray(rd) ? rd : rd?.pts, len = Math.max(60, polyLen(pts)), cnt = Math.min(2, rd?.count || 1);
+      return Array.from({ length: cnt }, (_, k) => ({ pts, halfFt: rd?.halfFt || 12, dir: (k & 1) === 0 ? 1 : -1, speed: (rd?.speedFtS || 28) / len, phase: (i * 0.43 + k * 0.5) % 1, color: carCols[(i + k) % carCols.length] }));
+    })];
+    for (let i = 0; i < cars.length; i += 1) {
+      const cr = cars[i], dir = cr.dir ?? 1;
+      const rawU = mod12(tSec * (cr.speed ?? 0.045) + (cr.phase ?? i * 0.31));
+      const pos = samplePolyline(cr.pts || cr.road, dir > 0 ? rawU : 1 - rawU);
+      if (!pos) continue;
+      const fx = pos.dx * dir, fy = pos.dy * dir, laneOff = clamp26((cr.halfFt || 12) * 0.46, 4.2, 7.6);
+      const wx = pos.x + fy * laneOff, wy = pos.y - fx * laneOff, wz = gAt ? gAt(wx, wy) : 0;
+      const p = c.project(wx, wy, wz);
+      if (!p || p.depth < 70 || p.depth > 620) continue;
+      const ch = clamp26(p.scale * 4.4, 2, 9);
+      if (isTerrainOccluded(surf, p.sx, p.sy, p.depth, 3) || isTerrainOccluded(surf, p.sx, p.sy - ch * 0.35, p.depth, 3)) continue;
+      const pF = c.project(wx + fx * 6.5, wy + fy * 6.5, wz), pR = c.project(wx - fx * 6.5, wy - fy * 6.5, wz);
+      const dxS = pF && pR ? Math.abs(pF.sx - pR.sx) : p.scale * 13, noseOn = dxS < p.scale * 7.2;
+      const cw = noseOn ? clamp26(p.scale * 6.4, 3.2, 16) : clamp26(dxS, 4.5, 26);
+      queue.push({
+        depth: p.depth,
+        draw: () => {
+          surf.ellipse(p.sx, p.sy + 0.5, cw * 0.52, Math.max(0.8, ch * 0.2), fogCol("#1a2024", p.depth, theme), 0.42);
+          surf.rect(p.sx - cw * 0.48, p.sy - ch * 0.56, cw * 0.96, ch * 0.56, fogCol(cr.color || carCols[i % carCols.length], p.depth, theme), 0.94);
+          surf.rect(p.sx - cw * 0.3, p.sy - ch, cw * 0.6, ch * 0.46, fogCol("#425f75", p.depth, theme), 0.9);
+          const light = pF && pR && pF.depth < pR.depth ? "#fff4b8" : "#d63e3e";
+          if (noseOn) {
+            surf.set(p.sx - cw * 0.34, p.sy - ch * 0.34, fogCol(light, p.depth, theme), 0.92);
+            surf.set(p.sx + cw * 0.34, p.sy - ch * 0.34, fogCol(light, p.depth, theme), 0.92);
+          } else surf.set(p.sx + Math.sign((pF?.sx ?? p.sx + 1) - (pR?.sx ?? p.sx)) * cw * 0.44, p.sy - ch * 0.35, fogCol("#fff4b8", p.depth, theme), 0.92);
+        }
+      });
+    }
+  }
   function drawAmbientParkLife(surf, scene, theme, cam) {
     const life = scene?.ambientLife, c = cam || scene?.cam;
     if (!life || !c) return;
-    const tSec = (Number(scene?.clockMs) || 0) * 1e-3, gAt = scene?.groundAt, w = surf.width, h = surf.height, hy = scene?.horizonY ?? Math.round(h * 0.36);
+    const tSec = (Number(scene?.clockMs) || 0) * 1e-3, w = surf.width, h = surf.height, hy = scene?.horizonY ?? Math.round(h * 0.36);
     const birds = [...life.birds || [], ...(life.hawks || []).map((b) => ({ kind: "hawk", ...b })), ...(life.grackles || []).map((b) => ({ kind: "grackle", ...b }))];
     for (let i = 0; i < birds.length; i += 1) {
       const b = birds[i], hk = b.kind !== "grackle", ang = (b.phase ?? i * 1.9) + tSec * (b.speedRadS ?? b.speed ?? (hk ? 0.16 : 0.42)), rad2 = b.radiusFt ?? (hk ? 150 : 65);
@@ -36511,49 +36658,6 @@ table.worlds-card tr.you-row td {
         surf.line(p.sx - 2, p.sy + fl, p.sx + 2, p.sy + fl, fogCol("#141d2e", p.depth, theme), 1, 0.92);
         surf.set(p.sx, p.sy, fogCol("#2e4a73", p.depth, theme), 0.95);
       }
-    }
-    const shirts = ["#c95d4d", "#4c7da8", "#d6b655", "#5a8f60", "#d4dde6"];
-    const walkers = [...life.walkers || [], ...(life.ambientTrails || []).flatMap((tr, i) => {
-      const pts = Array.isArray(tr) ? tr : tr?.pts, len = Math.max(30, polyLen(pts)), cnt = Math.min(2, tr?.count || 1);
-      return Array.from({ length: cnt }, (_, k) => ({ pts, speed: (tr?.speedFtS || 4.6) / len, phase: (i * 0.37 + k * 0.5) % 1, seed: (tr?.seed || i + 1) + k * 13, hasDog: (i + k & 1) === 0 }));
-    })];
-    for (let i = 0; i < walkers.length; i += 1) {
-      const wk = walkers[i], pos = samplePolyline(wk.pts || wk.trail, 1 - Math.abs((tSec * (wk.speed ?? 0.015) + (wk.phase ?? i * 0.29)) % 2 - 1));
-      const p = pos ? c.project(pos.x, pos.y, gAt ? gAt(pos.x, pos.y) : 0) : null;
-      if (!p || p.depth < 28 || p.depth > 480) continue;
-      const tall = clamp26(p.scale * 5.6, 3, 22), bob = Math.abs(Math.sin(tSec * 6.5 + i * 3.1)) * clamp26(p.scale * 0.22, 0.2, 1.1);
-      surf.ellipse(p.sx, p.sy + 0.5, Math.max(1.2, tall * 0.22), Math.max(0.7, tall * 0.09), fogCol("#172d1d", p.depth, theme), 0.42);
-      surf.line(p.sx, p.sy - bob, p.sx, p.sy - tall * 0.45 - bob, fogCol("#2a3440", p.depth, theme), Math.max(1, tall * 0.14), 0.94);
-      surf.rect(p.sx - Math.max(0.7, tall * 0.13), p.sy - tall * 0.82 - bob, Math.max(1.4, tall * 0.26), tall * 0.42, fogCol(wk.color || shirts[(wk.seed ?? i) % shirts.length], p.depth, theme), 0.96);
-      surf.set(p.sx, p.sy - tall * 0.92 - bob, fogCol("#e2b38c", p.depth, theme), 0.96);
-      if (wk.hasDog ?? (i & 1) === 0) {
-        const dx = pos.x + pos.dx * 3.4, dy = pos.y + pos.dy * 3.4, dp = c.project(dx, dy, gAt ? gAt(dx, dy) : 0);
-        if (dp) {
-          surf.line(p.sx, p.sy - tall * 0.52 - bob, dp.sx, dp.sy - 1, fogCol("#232a32", p.depth, theme), 1, 0.45);
-          surf.rect(dp.sx - 1.2, dp.sy - 1.6, 2.5, 1.4, fogCol(i & 2 ? "#c8a374" : "#6e4c2e", dp.depth, theme), 0.94);
-        }
-      }
-    }
-    const carCols = ["#566b7d", "#824640", "#c4c0b4", "#485d50", "#6b655c"];
-    const cars = [...life.cars || [], ...(life.ambientRoads || []).flatMap((rd, i) => {
-      const pts = Array.isArray(rd) ? rd : rd?.pts, len = Math.max(60, polyLen(pts)), cnt = Math.min(2, rd?.count || 1);
-      return Array.from({ length: cnt }, (_, k) => ({ pts, speed: (rd?.speedFtS || 28) / len, phase: (i * 0.43 + k * 0.5) % 1, color: carCols[(i + k) % carCols.length] }));
-    })];
-    for (let i = 0; i < cars.length; i += 1) {
-      const cr = cars[i], pos = samplePolyline(cr.pts || cr.road, mod12(tSec * (cr.speed ?? 0.045) + (cr.phase ?? i * 0.31)));
-      const wz = pos && gAt ? gAt(pos.x, pos.y) : 0, p = pos ? c.project(pos.x, pos.y, wz) : null;
-      if (!p || p.depth < 70 || p.depth > 620) continue;
-      const pF = c.project(pos.x + pos.dx * 6.5, pos.y + pos.dy * 6.5, wz), pR = c.project(pos.x - pos.dx * 6.5, pos.y - pos.dy * 6.5, wz);
-      const dxS = pF && pR ? Math.abs(pF.sx - pR.sx) : p.scale * 13, noseOn = dxS < p.scale * 7.2;
-      const cw = noseOn ? clamp26(p.scale * 6.4, 3.2, 16) : clamp26(dxS, 4.5, 26), ch = clamp26(p.scale * 4.4, 2, 9);
-      surf.ellipse(p.sx, p.sy + 0.5, cw * 0.52, Math.max(0.8, ch * 0.2), fogCol("#1a2024", p.depth, theme), 0.42);
-      surf.rect(p.sx - cw * 0.48, p.sy - ch * 0.56, cw * 0.96, ch * 0.56, fogCol(cr.color || carCols[i % carCols.length], p.depth, theme), 0.94);
-      surf.rect(p.sx - cw * 0.3, p.sy - ch, cw * 0.6, ch * 0.46, fogCol("#425f75", p.depth, theme), 0.9);
-      const light = pF && pR && pF.depth < pR.depth ? "#fff4b8" : "#d63e3e";
-      if (noseOn) {
-        surf.set(p.sx - cw * 0.34, p.sy - ch * 0.34, fogCol(light, p.depth, theme), 0.92);
-        surf.set(p.sx + cw * 0.34, p.sy - ch * 0.34, fogCol(light, p.depth, theme), 0.92);
-      } else surf.set(p.sx + Math.sign((pF?.sx ?? p.sx + 1) - (pR?.sx ?? p.sx)) * cw * 0.44, p.sy - ch * 0.35, fogCol("#fff4b8", p.depth, theme), 0.92);
     }
     const mood = getMoodId(scene), mPal = MOTE_PAL[mood] || MOTE_PAL.clear, mAl = mood === "post-rain" ? 0.42 : 0.72;
     const wAcr = Number(scene?.wind?.across ?? 2.5) || 0, wSpd = Math.max(1.5, Number(scene?.wind?.speedMph ?? 5) || 0), nM = clamp26(Number(life.motes ?? 14), 0, 22);
@@ -37709,6 +37813,9 @@ table.worlds-card tr.you-row td {
     if (!pnw) drawHills();
     for (const pond of patches.ponds || []) drawWaterHibit(surf, pond, scene, theme);
     if (solidGround.length) {
+      const terrainDepth = new Float32Array(w * h);
+      terrainDepth.fill(Infinity);
+      surf.terrainDepth = terrainDepth;
       const warmGrassFallback = Boolean(look.openLawn || look.horizonKind === "north-texas");
       const drawSolidFace = (ring3) => {
         let col;
@@ -37725,7 +37832,10 @@ table.worlds-card tr.you-row td {
         } else {
           col = shadeColor(ring3.shade, ring3.far ?? null, theme);
         }
+        const faceZ = Number.isFinite(ring3.far) ? ring3.far : Number.isFinite(ring3.depth) ? ring3.depth : Infinity;
+        surf.setDepthWrite(terrainDepth, faceZ);
         surf.poly(ring3.poly, col, 1);
+        surf.setDepthWrite(null, Infinity);
         const nearD = ring3.near ?? ring3.far ?? 999;
         if (ring3.organic && ring3.poly.length === 4 && nearD < 145) {
           const fade = clamp27((145 - nearD) / 80, 0, 1);
@@ -39603,8 +39713,12 @@ table.worlds-card tr.you-row td {
         if (!sp || sp.kind === "building") continue;
         const proj = scene.cam.project(sp.x, sp.y, sp.z);
         if (!proj || proj.depth < 3 || proj.depth > 520) continue;
+        if (sp.kind !== "bridge-rail" && isTerrainOccluded(surf, proj.sx, proj.sy, proj.depth, 4)) continue;
         queue.push({ depth: proj.depth, draw: () => drawStaticParkProp(surf, { ...sp, proj }, scene, theme, scene.cam) });
       }
+    }
+    if (scene.ambientLife) {
+      enqueueAmbientParkActors(surf, scene, theme, scene.cam, queue);
     }
     for (const eb of scene.extraBaskets || []) {
       if (!eb?.base || !eb?.band) continue;
@@ -45466,10 +45580,12 @@ table.worlds-card tr.you-row td {
         put("hold-btn-fill", "height", "0%");
         return;
       }
+      const pracMode = round.mode === "hole-practice" || round.mode === "range" || round.mode === "green";
+      const holdStats = pracMode && round.player?.stats ? { ...round.player.stats, accuracy: Math.max(round.player.stats.accuracy || 1, round.player.stats.power || 1), forehand: Math.max(round.player.stats.forehand || 1, round.player.stats.power || 1) } : round.player?.stats;
       const st = holdDriveState({
         elapsedMs: Math.max(0, now - holdShot.startMs),
         effortCap: effortCap(round),
-        stats: round.player?.stats,
+        stats: holdStats,
         grip: round.plan.grip,
         basketEffort: round.hidePreviewArc ? null : holdShot.basketEffort,
         dragCancel: holdShot.dragCancel
@@ -51140,7 +51256,7 @@ table.worlds-card tr.you-row td {
   sendPlayLog(getGame());
 })();
 </script>
-<script>window.__BUILD__={"lane":"main","commit":"52048b0","subject":"Polish Texas parks: 4-state hydrology, 4 moods, living park props/audio & open TX career","branch":"main","time":"2026-12-12T09:15:35.638Z","dirty":true};</script>
+<script>window.__BUILD__={"lane":"main","commit":"639fef3","subject":"Fix Practice nose-up, WYSIWYG canopy collisions, terrain occlusion, right-lane cars & LLW/AC tees","branch":"main","time":"2026-12-12T09:53:50.055Z","dirty":true};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.
