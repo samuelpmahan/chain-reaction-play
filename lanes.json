@@ -9,10 +9,10 @@
  },
  "main": {
   "lane": "main",
-  "commit": "08e2529",
-  "subject": "Add Alex Clark Memorial Stage 1 bare-earth terrain, ravines, and topographic park map",
+  "commit": "cdae5d3",
+  "subject": "Land native Alex Clark CoursePack, offline probe/compiler tools, and juniper species fix",
   "branch": "main",
-  "time": "2026-12-12T04:19:59.923Z",
+  "time": "2026-12-12T05:27:06.735Z",
   "dirty": true
  },
  "career-exp": {
