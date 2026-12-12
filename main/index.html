@@ -18283,14 +18283,16 @@ table.worlds-card tr.you-row td {
   var SIGHT_CONE = Object.freeze({ depthFt: 60, baseFt: 3, spread: 0.1 });
   var inSightCone = (depth, lat, radiusFt = 0) => depth < SIGHT_CONE.depthFt && Math.abs(lat) < radiusFt + SIGHT_CONE.baseFt + Math.max(0, depth) * SIGHT_CONE.spread;
   var EYE_ABOVE_GROUND_FT = 3;
-  function createSceneCamera({ width = DEFAULT_SCENE_WIDTH, height = DEFAULT_SCENE_HEIGHT, horizon = 0.35, anchorLie, target, cameraMode = "tee", focusPt = null, groundAt: groundAt3 = null, followCam = null, highCam = false } = {}) {
+  function createSceneCamera({ width = DEFAULT_SCENE_WIDTH, height = DEFAULT_SCENE_HEIGHT, horizon = 0.35, anchorLie, target, cameraMode = "tee", focusPt = null, groundAt: groundAt3 = null, followCam = null, highCam = false, peek = false } = {}) {
     const ax = anchorLie?.x ?? 0, ay = anchorLie?.y ?? 0, az = anchorLie?.z ?? 0, tx = target?.wx ?? target?.x ?? 0, ty = target?.wy ?? target?.y ?? 280;
     const aimDx = tx - ax, aimDy = ty - ay, aimDist = Math.hypot(aimDx, aimDy) || 1;
-    const elevated = Boolean(highCam) && !followCam && cameraMode !== "chase" && cameraMode !== "putt";
-    const trailFt = elevated ? 29 : 26;
-    const liftFt = elevated ? 12.8 : 8;
+    const freeCam = !followCam && cameraMode !== "chase" && cameraMode !== "putt";
+    const peeking = Boolean(peek) && freeCam;
+    const elevated = Boolean(highCam) && freeCam;
+    const trailFt = peeking ? 34 : elevated ? 29 : 26;
+    const liftFt = peeking ? 26 : elevated ? 12.8 : 8;
     let fwdX = aimDx / aimDist, fwdY = aimDy / aimDist, eyeX = ax - fwdX * trailFt, eyeY = ay - fwdY * trailFt, eyeZ = az + liftFt;
-    let effHorizon = elevated ? Math.max(0.26, horizon - 0.045) : horizon;
+    let effHorizon = peeking ? Math.max(0.2, horizon - 0.1) : elevated ? Math.max(0.26, horizon - 0.045) : horizon;
     const focal = Math.min(width * 0.88, height * 1.24), cx = width * 0.5;
     if (followCam) {
       const fl = Math.hypot(followCam.fwdX ?? 0, followCam.fwdY ?? 0);
@@ -18534,7 +18536,7 @@ table.worlds-card tr.you-row td {
     const lieKind = raw.lieKind || (raw.cameraMode === "putt" ? "putting" : Math.hypot(anchor.x || 0, anchor.y || 0) > 4 ? "fairway" : "tee");
     const tx = tRaw.wx ?? tRaw.x ?? 0, ty = tRaw.wy ?? tRaw.y ?? 280, tz = tRaw.wz ?? tRaw.z ?? 0;
     const readability = raw.readability || null;
-    const cam = raw.cam || createSceneCamera({ width, height, horizon: Number.isFinite(raw.horizon) ? Math.min(0.6, Math.max(0.2, raw.horizon)) : 0.35, anchorLie: anchor, target: raw.lookAt || { x: tx, y: ty, z: tz }, cameraMode: raw.cameraMode || "tee", focusPt: raw.focusPt || null, groundAt: raw.groundAt || null, followCam: raw.followCam || null, highCam: Boolean(readability?.highCam) });
+    const cam = raw.cam || createSceneCamera({ width, height, horizon: Number.isFinite(raw.horizon) ? Math.min(0.6, Math.max(0.2, raw.horizon)) : 0.35, anchorLie: anchor, target: raw.lookAt || { x: tx, y: ty, z: tz }, cameraMode: raw.cameraMode || "tee", focusPt: raw.focusPt || null, groundAt: raw.groundAt || null, followCam: raw.followCam || null, highCam: Boolean(readability?.highCam), peek: Boolean(readability?.peek) });
     const gAt = raw.groundAt || null;
     let miniMarker = null;
     if (lieKind !== "tee") {
@@ -40357,6 +40359,52 @@ table.worlds-card tr.you-row td {
     }
     drawBroadleafHibit(surf, pr, scene, theme, "oak", fadeAl);
   }
+  var GHOST = Object.freeze({ padFt: 6, keep: 0.55, blindFrac: 0.45 });
+  function drawTargetWithTerrainGhost(surf, target, scene, theme) {
+    const zb = surf.terrainDepth;
+    if (!zb || !Number.isFinite(target.depth)) {
+      drawTargetHibit(surf, target, scene, theme);
+      return;
+    }
+    const W = surf.width, H = surf.height, data = surf.data;
+    const r = Math.max(2.1, target.radiusPx || 0);
+    const x0 = Math.max(0, Math.floor(Math.min(target.base.sx, target.band.sx) - r * 2.4 - 6));
+    const x1 = Math.min(W - 1, Math.ceil(Math.max(target.base.sx, target.band.sx) + r * 2.4 + 6));
+    const y0 = Math.max(0, Math.floor(target.band.sy - r * 3.4 - 10));
+    const y1 = Math.min(H - 1, Math.ceil(target.base.sy + 3));
+    if (x1 < x0 || y1 < y0) {
+      drawTargetHibit(surf, target, scene, theme);
+      return;
+    }
+    const bw = x1 - x0 + 1, snap = new Uint8Array(bw * (y1 - y0 + 1) * 3);
+    for (let y = y0; y <= y1; y += 1) snap.set(data.subarray((y * W + x0) * 3, (y * W + x1 + 1) * 3), (y - y0) * bw * 3);
+    drawTargetHibit(surf, target, scene, theme);
+    const limit = target.depth - GHOST.padFt;
+    let drawn = 0, hidden = 0;
+    for (let y = y0; y <= y1; y += 1) {
+      for (let x = x0; x <= x1; x += 1) {
+        const i = (y * W + x) * 3, j = ((y - y0) * bw + (x - x0)) * 3;
+        if (data[i] === snap[j] && data[i + 1] === snap[j + 1] && data[i + 2] === snap[j + 2]) continue;
+        drawn += 1;
+        if (!(zb[y * W + x] < limit)) continue;
+        hidden += 1;
+        if (x + y & 1) {
+          data[i] = snap[j];
+          data[i + 1] = snap[j + 1];
+          data[i + 2] = snap[j + 2];
+        } else {
+          for (let c = 0; c < 3; c += 1) data[i + c] = Math.round(data[i + c] * GHOST.keep + snap[j + c] * (1 - GHOST.keep));
+        }
+      }
+    }
+    target.hiddenFrac = drawn ? hidden / drawn : 0;
+    if (target.hiddenFrac >= GHOST.blindFrac) {
+      const txt = "BLIND", tw = txt.length * 4;
+      const lx = clamp27(Math.round(target.band.sx - tw * 0.5), 3, W - tw - 5), ly = clamp27(y0 - 2, 2, H - 9);
+      surf.rect(lx - 2, ly - 1, tw + 3, 7, "#0f1c30", 0.9);
+      surf.text(lx, ly, txt, "#ffb86b", 1);
+    }
+  }
   function drawTargetHibit(surf, target, scene, theme, opts = {}) {
     if (!target?.base || !target?.band) return;
     const showFlag = opts.showFlag !== false;
@@ -40997,7 +41045,7 @@ table.worlds-card tr.you-row td {
       queue.push({ depth: eb.depth, draw: () => drawTargetHibit(surf, eb, scene, theme, { showFlag: false, muted: true }) });
     }
     if (scene.target?.base) {
-      queue.push({ depth: scene.target.depth, draw: () => drawTargetHibit(surf, scene.target, scene, theme) });
+      queue.push({ depth: scene.target.depth, draw: () => drawTargetWithTerrainGhost(surf, scene.target, scene, theme) });
       const hasPreview = scene.ribbons?.some((rb) => rb.kind === "preview");
       if (hasPreview && scene.target.band && scene.target.depth > 85) {
         queue.push({
@@ -44465,7 +44513,12 @@ table.worlds-card tr.you-row td {
     return getReadabilityConfig();
   }
   function readabilityCacheKey() {
-    return `${readabilityCfg.depthBands ? 1 : 0}${readabilityCfg.highCam ? 1 : 0}${readabilityCfg.resStep}${readabilityCfg.groundPinCues ? 1 : 0}`;
+    return `${readabilityCfg.depthBands ? 1 : 0}${readabilityCfg.highCam ? 1 : 0}${readabilityCfg.resStep}${readabilityCfg.groundPinCues ? 1 : 0}${peekOn ? "P" : ""}`;
+  }
+  var peekOn = false;
+  function setPeek(on) {
+    peekOn = Boolean(on);
+    return peekOn;
   }
   var GAME_ERA = "1983";
   function fitCanvas(canvas) {
@@ -44705,7 +44758,7 @@ table.worlds-card tr.you-row td {
     }
     if (hole2.hills?.some((r) => (r.poly[0]?.[2] ?? 0) >= 1)) hole2 = { ...hole2, hills: hillFaces(hole2.hills, hole2.heightAt) };
     const ui = hole2.heightAt ? { ...inputs.ui, groundAt: hole2.heightAt } : inputs.ui;
-    const scene = dropThinBand(buildCockpitScene({ hole: hole2, st: inputs.st, ui, preview: inputs.preview, ghost: inputs.ghost || null, philRes: null, wind: inputs.wind, clockMs: nowMs, frame: frame2, readability: getReadabilityConfig() }));
+    const scene = dropThinBand(buildCockpitScene({ hole: hole2, st: inputs.st, ui, preview: inputs.preview, ghost: inputs.ghost || null, philRes: null, wind: inputs.wind, clockMs: nowMs, frame: frame2, readability: peekOn ? { ...getReadabilityConfig(), peek: true } : getReadabilityConfig() }));
     if (holeLook) scene.look = { ...holeLook };
     if (round.hole.artComposition) {
       scene.artStudy = round.hole.artComposition;
@@ -52549,6 +52602,11 @@ table.worlds-card tr.you-row td {
       if (game.view !== "round" || !game.round) return;
       if (typing) return;
       const round = game.round, key = ev.key.toLowerCase();
+      if (key === "/") {
+        ev.preventDefault();
+        setPeek(down && round.phase === "plan");
+        return;
+      }
       if (walkCtrl2?.handleKey(round, ev, down)) return;
       if (key === "a" || key === "arrowleft") game.lean.left = down;
       if (key === "d" || key === "arrowright") game.lean.right = down;
@@ -52579,6 +52637,7 @@ table.worlds-card tr.you-row td {
     }
     document.addEventListener("keydown", (ev) => onKey(ev, true));
     document.addEventListener("keyup", (ev) => onKey(ev, false));
+    window.addEventListener("blur", () => setPeek(false));
     $6("overlay")?.addEventListener("click", (ev) => {
       const btn = ev.target.closest("[data-act]");
       if (btn) onOverlayAction(btn.dataset.act, btn.dataset.arg);
@@ -53196,7 +53255,7 @@ table.worlds-card tr.you-row td {
   sendPlayLog(getGame());
 })();
 </script>
-<script>window.__BUILD__={"lane":"main","commit":"706f128","subject":"Revert relief cap: restore full visual elevation on all courses","branch":"main","time":"2026-12-12T20:09:38.452Z","dirty":true};</script>
+<script>window.__BUILD__={"lane":"main","commit":"79ac890","subject":"Ghost terrain-hidden basket parts with BLIND tag; hold / to peek over crests","branch":"main","time":"2026-12-12T20:16:10.926Z","dirty":true};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.
