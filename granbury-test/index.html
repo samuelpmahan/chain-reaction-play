@@ -502,7 +502,7 @@ html[data-layout=wide] {
 #screen.phone :is(#top-row, #side-plate, #side-head, #side-col, #plan-bar, #plan-controls, #mode-ctls, #shape-ctls, #putt-bar) {
   display: contents;
 }
-#screen.phone :is(#score-line, #map-legend, #hint-line, #plan-readout, #tempo-ctl, #line-ctl, #look-ctl, #angle-ctl, #height-ctl, #power-ctl, #putt-tempo-ctl, #stroke-line, #disc-line, #air-btn) {
+#screen.phone :is(#score-line, #map-legend, #hint-line, #plan-readout, #tempo-ctl, #line-ctl, #look-ctl, #angle-ctl, #height-ctl, #putt-tempo-ctl, #stroke-line, #disc-line, #air-btn) {
   display: none;
 }
 #screen.phone #hud > *,
@@ -594,7 +594,7 @@ html[data-layout=wide] {
   right: var(--R);
   top: calc(var(--T) + 52px);
 }
-#screen.phone #hud:has(#more[data-open=true]) :is(#hole-plate, #foot, #practice-strip, #map-touch, #minimap, #map-mode-btn, #look-chip, #line-chip, #grip-ctl, #shot-mode-ctl, #putt-mode-ctl, #putt-step-ctl, #aim-ctl, #nose-ctl, #putt-aim-ctl, #replay-bar) {
+#screen.phone #hud:has(#more[data-open=true]) :is(#hole-plate, #foot, #practice-strip, #map-touch, #minimap, #map-mode-btn, #look-chip, #line-chip, #grip-ctl, #shot-mode-ctl, #putt-mode-ctl, #putt-step-ctl, #aim-ctl, #nose-ctl, #power-ctl, #putt-aim-ctl, #replay-bar) {
   visibility: hidden;
 }
 #screen.phone :is(#minimap, #map-touch) {
@@ -686,7 +686,7 @@ html[data-layout=wide] {
 #screen.phone:not([data-map=open]) :is(#map-ring, #map-tip) {
   display: none;
 }
-#screen.phone[data-map=open] :is(#look-chip, #line-chip, #grip-ctl, #shot-mode-ctl, #putt-mode-ctl, #aim-ctl, #nose-ctl, #hole-plate, #foot, #practice-strip, #replay-bar) {
+#screen.phone[data-map=open] :is(#look-chip, #line-chip, #grip-ctl, #shot-mode-ctl, #putt-mode-ctl, #aim-ctl, #nose-ctl, #power-ctl, #hole-plate, #foot, #practice-strip, #replay-bar) {
   visibility: hidden;
 }
 #screen.phone :is(#map-mode-btn, #look-chip, #line-chip, #grip-ctl, #step-ctl, #shot-mode-ctl) {
@@ -847,6 +847,25 @@ html[data-layout=wide] {
   min-width: 36px;
   min-height: var(--tap);
   padding: 0;
+}
+#screen.phone #power-ctl {
+  left: var(--L);
+  top: auto;
+  bottom: calc(var(--B) + 186px);
+  width: 174px;
+  min-height: 44px;
+  z-index: 3;
+}
+#screen.phone #power-ctl button {
+  background: none;
+  border: 0;
+  font-size: 16px;
+  min-width: 36px;
+  min-height: var(--tap);
+  padding: 0;
+}
+#screen.phone #power-ctl output {
+  cursor: pointer;
 }
 #screen.phone #replay-scrub {
   min-height: var(--tap);
@@ -1123,7 +1142,7 @@ html[data-layout=wide] {
 #screen.phone #bag-chips:not([data-open=true]) {
   display: none;
 }
-#screen.phone #hud:has(#bag-chips[data-open=true]) :is(#nose-ctl, #plan-lands) {
+#screen.phone #hud:has(#bag-chips[data-open=true]) :is(#nose-ctl, #power-ctl, #plan-lands) {
   visibility: hidden;
 }
 #screen.phone .disc-chip {
@@ -1343,6 +1362,10 @@ html[data-layout=wide] {
   left: var(--L);
   top: auto;
   bottom: calc(var(--B) + 96px);
+  width: 214px;
+}
+#screen[data-layout=wide] #power-ctl {
+  bottom: calc(var(--B) + 146px);
   width: 214px;
 }
 #screen[data-layout=wide] #replay-bar[data-active=false] {
@@ -3739,10 +3762,10 @@ button:disabled {
   overflow: visible;
   text-overflow: clip;
 }
-#screen.phone #debrief .debrief-actions {
+#screen.phone :is(#debrief, #hole-card) .debrief-actions {
   display: contents;
 }
-#screen.phone #debrief-rethrow {
+#screen.phone :is(#debrief-rethrow, #hole-card-again) {
   justify-self: start;
   font-size: var(--t-tiny);
   padding: 6px 10px;
@@ -5291,6 +5314,7 @@ table.worlds-card tr.you-row td {
         <div class="ctl" id="step-ctl" hidden><span class="ctl-label">STANCE <kbd>B</kbd></span><button type="button" id="step-btn" class="ctl-wide" title="Lean / straddle step-out left or right around a trunk (B)">CENTER</button></div>
         <div class="ctl" id="shot-mode-ctl" hidden><span class="ctl-label">MODE <kbd>J</kbd></span><button type="button" id="shot-mode-btn" class="ctl-wide" title="Switch to Putt mode (J)">TO PUTT</button></div>
         <div class="ctl" id="nose-ctl" hidden><span class="ctl-label">NOSE <kbd>I</kbd><kbd>K</kbd></span><button type="button" data-adj="nose:-1" aria-label="Nose down">&#9660;</button><output id="nose-out" title="Double-click for Level (0°)">LEVEL 0&deg;</output><button type="button" data-adj="nose:1" aria-label="Nose up">&#9650;</button></div>
+        <div class="ctl phone-only" id="power-ctl" hidden><span class="ctl-label">POWER</span><button type="button" data-adj="power:-1" aria-label="Less power">&#9660;</button><output id="power-out" title="Double-tap for full power">100%</output><button type="button" data-adj="power:1" aria-label="More power">&#9650;</button></div>
         </div>
       </div>
       <div id="plan-readout"></div>
@@ -5357,7 +5381,10 @@ table.worlds-card tr.you-row td {
     <section id="hole-card" class="panel" hidden>
       <h2 id="hole-card-head"></h2>
       <div id="hole-card-body"></div>
-      <button type="button" id="hole-card-btn" class="go-btn">NEXT HOLE <kbd>SPACE</kbd></button>
+      <div class="debrief-actions">
+        <button type="button" id="hole-card-again" class="plain-btn" title="Play this hole again from the tee (Backspace)" hidden>PLAY AGAIN <kbd>&#9003;</kbd></button>
+        <button type="button" id="hole-card-btn" class="go-btn">NEXT HOLE <kbd>SPACE</kbd></button>
+      </div>
     </section>
   </section>
 
@@ -33565,7 +33592,7 @@ table.worlds-card tr.you-row td {
         restartSkillGame(round);
         break;
       case "hole-done":
-        if (round.mode === "hole-practice") restartPracticeHole(round, { keepTraces: true });
+        if (round.mode === "hole-practice") stepPracticeHole(round, 1);
         else if (round.holeIndex + 1 < round.holes.length) beginHole(round, round.holeIndex + 1);
         else finishRound(round);
         break;
@@ -38196,14 +38223,14 @@ table.worlds-card tr.you-row td {
     surf.ellipse(cx - 4 * sc, cy - 3.6 * sc, 9.5 * sc, 3.2 * sc, topCol, 0.96);
     surf.ellipse(cx + 5 * sc, cy - 2.4 * sc, 7.5 * sc, 2.6 * sc, topCol, 0.9);
   }
-  function drawConiferRidge(surf, w, hy, pan, k, base, amp, freq, col, hiCol, tooth) {
+  function drawConiferRidge(surf, w, hy, pan, s, k, base, amp, freq, col, hiCol, tooth) {
     const cMid = parseHex(col);
     const cHi = hiCol ? parseHex(hiCol) : null;
     const cDeep = [Math.max(0, Math.round(cMid[0] * 0.84)), Math.max(0, Math.round(cMid[1] * 0.86)), Math.max(0, Math.round(cMid[2] * 0.9))];
     const profile = new Float32Array(w);
     for (let x = 0; x < w; x += 1) {
-      const u = x + pan * k;
-      profile[x] = base + amp * (0.52 * Math.sin(u * freq) + 0.3 * Math.sin(u * freq * 2.31 + 1.4) + 0.18 * Math.sin(u * freq * 4.7 + 0.6));
+      const u = (x + pan * k) / s;
+      profile[x] = s * (base + amp * (0.52 * Math.sin(u * freq) + 0.3 * Math.sin(u * freq * 2.31 + 1.4) + 0.18 * Math.sin(u * freq * 4.7 + 0.6)));
     }
     for (let x = 0; x < w; x += 1) {
       const hgt = Math.max(1, Math.round(profile[x]));
@@ -38211,37 +38238,38 @@ table.worlds-card tr.you-row td {
     }
     if (!tooth) return;
     const step = Math.max(3, Math.round(4.6 - tooth * 0.8));
-    const uStart = Math.floor((pan * k - 10) / step) * step;
-    const uEnd = pan * k + w + 10;
+    const shift = pan * k / s;
+    const uStart = Math.floor((shift - 10) / step) * step;
+    const uEnd = shift + w / s + 10;
     for (let u0 = uStart; u0 <= uEnd; u0 += step) {
       const idx = Math.round(u0 / step);
       const h1 = hash7(idx * 2654435761 + Math.round(k * 97));
       const h2 = hash7(idx * 1597334677 + Math.round(base * 31));
       if ((h1 & 7) === 0) continue;
-      const cx = Math.round(u0 - pan * k + ((h1 >>> 4 & 7) - 3.5) * 0.45);
-      if (cx < -6 || cx >= w + 6) continue;
+      const cx = Math.round((u0 - shift + ((h1 >>> 4 & 7) - 3.5) * 0.45) * s);
+      if (cx < -6 * s || cx >= w + 6 * s) continue;
       const bx = clamp27(cx, 0, w - 1);
       const ridgeTop = hy - profile[bx];
-      const crownH = tooth * (2.2 + (h2 & 15) / 15 * 3.6);
-      const crownW = Math.max(1.6, crownH * (0.34 + (h2 >>> 6 & 7) / 7 * 0.22));
+      const crownH = s * tooth * (2.2 + (h2 & 15) / 15 * 3.6);
+      const crownW = Math.max(1.6 * s, crownH * (0.34 + (h2 >>> 6 & 7) / 7 * 0.22));
       const yTop = ridgeTop - crownH;
       const yMid = ridgeTop - crownH * 0.45;
-      const yBase = ridgeTop + 2.5;
+      const yBase = ridgeTop + 2.5 * s;
       surf.poly([
         [cx, yTop],
         [cx - crownW * 0.55, yMid],
-        [cx - crownW * 0.36, yMid + 0.6],
+        [cx - crownW * 0.36, yMid + 0.6 * s],
         [cx - crownW, yBase],
         [cx + crownW, yBase],
-        [cx + crownW * 0.42, yMid + 0.8],
-        [cx + crownW * 0.62, yMid + 0.2]
+        [cx + crownW * 0.42, yMid + 0.8 * s],
+        [cx + crownW * 0.62, yMid + 0.2 * s]
       ], h1 & 16 ? cDeep : cMid, 1);
-      if (cHi && crownH >= 2.6) {
+      if (cHi && crownH >= 2.6 * s) {
         surf.poly([
           [cx, yTop],
           [cx - crownW * 0.52, yMid],
-          [cx - crownW * 0.82, yBase - 0.8],
-          [cx - crownW * 0.05, yBase - 1.2]
+          [cx - crownW * 0.82, yBase - 0.8 * s],
+          [cx - crownW * 0.05, yBase - 1.2 * s]
         ], cHi, 0.55);
       }
     }
@@ -38262,33 +38290,37 @@ table.worlds-card tr.you-row td {
     }
     return fallback;
   }
+  var BACKDROP = Object.freeze({ focal: 1.24 * 216, panPerRadian: 48 });
   var skyStripCache = /* @__PURE__ */ new Map();
   function drawSkyAndHorizon(surf, scene, theme) {
     const w = surf.width, hy = scene.horizonY;
-    const pan = Math.round(Math.atan2(scene.cam.fwdX, scene.cam.fwdY) * 48);
+    const s = (scene.cam.focal || BACKDROP.focal) / BACKDROP.focal;
+    const pan = Math.round(Math.atan2(scene.cam.fwdX, scene.cam.fwdY) * BACKDROP.panPerRadian * s);
     const rows = Math.min(surf.height, hy + 2);
     const look = scene.look || {};
     const skyKey = Array.isArray(look.sky) ? look.sky.join(",") : "";
     const moodKey = look.conditions?.moodId || "";
-    const key = `${w}|${hy}|${rows}|${pan}|${scene.biome}|${scene.holeMood || ""}|${moodKey}|${look.fog || ""}|${scene.photoStudy ? 1 : 0}|${look.horizonKind || ""}|${skyKey}`;
+    const key = `${w}|${hy}|${rows}|${pan}|${s.toFixed(4)}|${scene.biome}|${scene.holeMood || ""}|${moodKey}|${look.fog || ""}|${scene.photoStudy ? 1 : 0}|${look.horizonKind || ""}|${skyKey}`;
     const hit = skyStripCache.get(key);
     if (hit) {
       surf.data.set(hit, 0);
       return;
     }
-    drawSkyAndHorizonUncached(surf, scene, theme, w, hy, pan);
+    drawSkyAndHorizonUncached(surf, scene, theme, w, hy, pan, s);
     const bytes = rows * w * 3;
     if (skyStripCache.size >= 8) skyStripCache.delete(skyStripCache.keys().next().value);
     skyStripCache.set(key, surf.data.slice(0, bytes));
   }
-  function drawSkyAndHorizonUncached(surf, scene, theme, w, hy, pan) {
+  var wrapX = (x, span2, margin) => (x % span2 + span2) % span2 - margin;
+  function drawSkyAndHorizonUncached(surf, scene, theme, w, hy, pan, s) {
     const look = scene.look || {};
     const horizonKind = look.horizonKind || "";
+    const panU = pan / s, wU = w / s;
     if (scene.photoStudy || horizonKind === "pnw-overcast") {
       const topCol = Array.isArray(look.sky) && look.sky.length >= 2 ? look.sky[0] : "#c4d4e3";
       const botCol = Array.isArray(look.sky) && look.sky.length >= 2 ? look.sky[look.sky.length - 1] : "#e4eef7";
       surf.gradientV(0, hy + 1, scene.photoStudy ? "#c4d4e3" : topCol, scene.photoStudy ? "#e4eef7" : botCol);
-      drawConiferRidge(surf, w, hy, pan, 1.45, 5, 2.5, 0.058, "#375c49", null, 1.1);
+      drawConiferRidge(surf, w, hy, pan, s, 1.45, 5, 2.5, 0.058, "#375c49", null, 1.1);
       return;
     }
     const mood = scene.holeMood || "";
@@ -38302,10 +38334,9 @@ table.worlds-card tr.you-row td {
     surf.gradientV(y2, hy + 1, sky[2], sky[3]);
     const sunXFrac = Number.isFinite(look.sun?.x) ? look.sun.x : mood === "bluff-gold" ? 0.68 : 0.21;
     const sunYFrac = Number.isFinite(look.sun?.y) ? look.sun.y : mood === "bluff-gold" ? 0.56 : 0.34;
-    const sunX = clamp27(Math.round(w * sunXFrac - pan * 0.32), 26, w - 26);
-    const sunY = Math.max(14, Math.round(hy * sunYFrac));
-    drawSunGlow(surf, sunX, sunY, mood === "bluff-gold" ? 36 : 28, hy, sunCol);
-    const cloudSpan = w + 160;
+    const sunX = clamp27(Math.round(w * sunXFrac - pan * 0.32), 26 * s, w - 26 * s);
+    const sunY = Math.max(14 * s, Math.round(hy * sunYFrac));
+    drawSunGlow(surf, sunX, sunY, (mood === "bluff-gold" ? 36 : 28) * s, hy, sunCol);
     const warmth = Number(look.warmth) || 0;
     const isOvercast = look.sun?.crisp === false || warmth < -0.1;
     const isGolden = mood === "bluff-gold" || warmth > 0.24;
@@ -38314,48 +38345,49 @@ table.worlds-card tr.you-row td {
     const cSh = isOvercast ? "#8092a6" : isGolden ? "#b8948a" : "#9fbddd";
     const cloudList = isOvercast ? [[52, 0.24, 1.35], [164, 0.3, 1.25], [278, 0.2, 1.3], [392, 0.32, 1.2], [490, 0.26, 1.15]] : [[86, 0.28, 0.95], [218, 0.22, 0.85], [344, 0.34, 0.78], [452, 0.25, 0.72]];
     for (const [bx, cyFrac, sc] of cloudList) {
-      const cx = ((bx - pan * 0.22) % cloudSpan + cloudSpan) % cloudSpan - 80;
-      drawCloudPuff(surf, cx, Math.round(hy * cyFrac), sc, cTop, cMid, cSh);
+      const cx = wrapX(bx - panU * 0.22, wU + 160, 80) * s;
+      drawCloudPuff(surf, cx, Math.round(hy * cyFrac), sc * s, cTop, cMid, cSh);
     }
     if (horizonKind === "midwest" || horizonKind === "prairie" || !horizonKind && (scene.biome === "midwest" || scene.biome === "prairie")) {
-      drawConiferRidge(surf, w, hy, pan, 1.6, 3.5, 1.8, 0.06, "#4c7a49", "#70a35b", 0.8);
-      const span2 = w + 90;
-      const bx = ((150 - pan * 2) % span2 + span2) % span2 - 45;
-      const tx = ((305 - pan * 2) % span2 + span2) % span2 - 45;
-      surf.rect(bx, hy - 10, 16, 10, "#b93b37", 1);
-      surf.rect(bx, hy - 10, 7, 10, "#cf4d46", 1);
-      surf.poly([[bx - 1, hy - 10], [bx + 8, hy - 16], [bx + 17, hy - 10]], "#5a3625", 1);
-      surf.rect(bx + 6, hy - 6, 4, 6, "#3e2318", 1);
-      surf.rect(bx + 18, hy - 16, 5, 16, "#c4d0dc", 1);
-      surf.rect(bx + 18, hy - 16, 2, 16, "#eef4fa", 1);
-      surf.ellipse(bx + 20.5, hy - 16, 2.8, 2, "#9eb0c4", 1);
-      surf.rect(tx, hy - 20, 10, 6, "#c2cedb", 1);
-      surf.rect(tx, hy - 20, 10, 2, "#f0f6fc", 1);
-      surf.line(tx + 1, hy - 14, tx - 1, hy, "#7f93a8", 1);
-      surf.line(tx + 8, hy - 14, tx + 10, hy, "#7f93a8", 1);
-      surf.line(tx + 5, hy - 14, tx + 5, hy, "#7f93a8", 1);
-      surf.rect(0, hy - 2, w, 3, theme.fog, 0.34);
+      drawConiferRidge(surf, w, hy, pan, s, 1.6, 3.5, 1.8, 0.06, "#4c7a49", "#70a35b", 0.8);
+      const bx = wrapX(150 - panU * 2, wU + 90, 45) * s;
+      const tx = wrapX(305 - panU * 2, wU + 90, 45) * s;
+      const at = (x0, u) => x0 + u * s, up = (v) => hy - v * s;
+      surf.rect(bx, up(10), 16 * s, 10 * s, "#b93b37", 1);
+      surf.rect(bx, up(10), 7 * s, 10 * s, "#cf4d46", 1);
+      surf.poly([[at(bx, -1), up(10)], [at(bx, 8), up(16)], [at(bx, 17), up(10)]], "#5a3625", 1);
+      surf.rect(at(bx, 6), up(6), 4 * s, 6 * s, "#3e2318", 1);
+      surf.rect(at(bx, 18), up(16), 5 * s, 16 * s, "#c4d0dc", 1);
+      surf.rect(at(bx, 18), up(16), 2 * s, 16 * s, "#eef4fa", 1);
+      surf.ellipse(at(bx, 20.5), up(16), 2.8 * s, 2 * s, "#9eb0c4", 1);
+      surf.rect(tx, up(20), 10 * s, 6 * s, "#c2cedb", 1);
+      surf.rect(tx, up(20), 10 * s, 2 * s, "#f0f6fc", 1);
+      surf.line(at(tx, 1), up(14), at(tx, -1), hy, "#7f93a8", 1);
+      surf.line(at(tx, 8), up(14), at(tx, 10), hy, "#7f93a8", 1);
+      surf.line(at(tx, 5), up(14), at(tx, 5), hy, "#7f93a8", 1);
+      surf.rect(0, up(2), w, 3 * s, theme.fog, 0.34);
       return;
     }
     if (horizonKind === "north-texas") {
       const fogHex = theme.fog || "#d7ddd4";
       const drawOakLine = (k, baseH, amp, freq, bodyCol, hiCol) => {
+        const shift = pan * k / s;
         for (let x = 0; x < w; x += 1) {
-          const u = x + pan * k;
-          const hgt = Math.max(2, Math.round(baseH + amp * (0.52 * Math.sin(u * freq) + 0.3 * Math.cos(u * freq * 2.1 + 1.2) + 0.18 * Math.sin(u * freq * 4.3 + 0.5))));
+          const u = x / s + shift;
+          const hgt = Math.max(2, Math.round(s * (baseH + amp * (0.52 * Math.sin(u * freq) + 0.3 * Math.cos(u * freq * 2.1 + 1.2) + 0.18 * Math.sin(u * freq * 4.3 + 0.5)))));
           surf.rect(x, hy - hgt, 1, hgt + 2, bodyCol, 1);
         }
         const step = 7;
-        const uStart = Math.floor((pan * k - 10) / step) * step;
-        for (let u = uStart; u < pan * k + w + 10; u += step) {
+        const uStart = Math.floor((shift - 10) / step) * step;
+        for (let u = uStart; u < shift + wU + 10; u += step) {
           const h0 = hash7(Math.round(u * 13));
           if ((h0 & 7) === 0) continue;
-          const cx = Math.round(u - pan * k);
-          const rx = 3.5 + h0 % 5;
-          const ry = 2.5 + (h0 >>> 3) % 3;
-          const top = hy - baseH - (h0 >>> 6) % 4;
+          const cx = Math.round((u - shift) * s);
+          const rx = (3.5 + h0 % 5) * s;
+          const ry = (2.5 + (h0 >>> 3) % 3) * s;
+          const top = hy - (baseH + (h0 >>> 6) % 4) * s;
           surf.ellipse(cx, top, rx, ry, bodyCol, 1);
-          if (hiCol) surf.ellipse(cx - 1, top - 1, Math.max(1.5, rx * 0.6), Math.max(1, ry * 0.55), hiCol, 0.7);
+          if (hiCol) surf.ellipse(cx - s, top - s, Math.max(1.5 * s, rx * 0.6), Math.max(s, ry * 0.55), hiCol, 0.7);
         }
       };
       const farBody = mixHex2("#7c917d", fogHex, 0.48);
@@ -38364,63 +38396,64 @@ table.worlds-card tr.you-row td {
       const midHi = mixHex2(isOvercast ? "#668452" : "#7f8c4d", fogHex, 0.2);
       drawOakLine(0.55, 13.5, 3.8, 0.02, farBody, farHi);
       drawOakLine(1.2, 10, 2.8, 0.041, midBody, midHi);
-      surf.rect(0, hy - 3, w, 4, mixHex2("#384e2a", fogHex, 0.34), 0.72);
+      surf.rect(0, hy - 3 * s, w, 4 * s, mixHex2("#384e2a", fogHex, 0.34), 0.72);
       const fallAcc = isOvercast ? "#587242" : "#947342";
       const fallAcc2 = isOvercast ? "#4c653a" : "#805737";
-      for (let u = Math.floor((pan * 1.2 - 14) / 21) * 21; u < pan * 1.2 + w + 14; u += 21) {
+      const accShift = pan * 1.2 / s;
+      for (let u = Math.floor((accShift - 14) / 21) * 21; u < accShift + wU + 14; u += 21) {
         const h0 = hash7(Math.round(u * 23) + 91);
-        const cx = Math.round(u - pan * 1.2);
+        const cx = Math.round((u - accShift) * s);
         if ((h0 & 3) === 0) {
-          surf.ellipse(cx, hy - 6 - h0 % 4, 4 + (h0 & 3), 2.4, h0 & 4 ? fallAcc : fallAcc2, 0.72);
+          surf.ellipse(cx, hy - (6 + h0 % 4) * s, (4 + (h0 & 3)) * s, 2.4 * s, h0 & 4 ? fallAcc : fallAcc2, 0.72);
         } else if ((h0 & 15) === 5) {
-          const rw = 8 + (h0 & 3) * 2;
+          const rw = (8 + (h0 & 3) * 2) * s;
           const roofCol = mixHex2("#5e554e", fogHex, 0.42);
           const wallCol = mixHex2("#8e7a69", fogHex, 0.45);
-          surf.rect(cx - rw * 0.45, hy - 4, rw * 0.9, 4, wallCol, 0.68);
-          surf.poly([[cx - rw * 0.55, hy - 4], [cx, hy - 7], [cx + rw * 0.55, hy - 4]], roofCol, 0.74);
+          surf.rect(cx - rw * 0.45, hy - 4 * s, rw * 0.9, 4 * s, wallCol, 0.68);
+          surf.poly([[cx - rw * 0.55, hy - 4 * s], [cx, hy - 7 * s], [cx + rw * 0.55, hy - 4 * s]], roofCol, 0.74);
         }
       }
-      const span2 = w + 140;
-      const tx = ((278 - pan * 1.1) % span2 + span2) % span2 - 70;
-      surf.line(tx + 1, hy - 15, tx - 1, hy, mixHex2("#84929e", fogHex, 0.25), 1);
-      surf.line(tx + 9, hy - 15, tx + 11, hy, mixHex2("#84929e", fogHex, 0.25), 1);
-      surf.line(tx + 5, hy - 15, tx + 5, hy, mixHex2("#84929e", fogHex, 0.25), 1);
-      surf.ellipse(tx + 5, hy - 18, 6.2, 3.6, mixHex2("#c4cfd9", fogHex, 0.22), 1);
-      surf.ellipse(tx + 4, hy - 19, 4.6, 2.2, mixHex2("#ecf2f7", fogHex, 0.15), 0.9);
-      surf.rect(0, hy - 1, w, 2, mixHex2(midBody, fogHex, 0.62), 0.34);
+      const tx = wrapX(278 - panU * 1.1, wU + 140, 70) * s;
+      const at = (u) => tx + u * s, up = (v) => hy - v * s;
+      const legCol = mixHex2("#84929e", fogHex, 0.25);
+      surf.line(at(1), up(15), at(-1), hy, legCol, 1);
+      surf.line(at(9), up(15), at(11), hy, legCol, 1);
+      surf.line(at(5), up(15), at(5), hy, legCol, 1);
+      surf.ellipse(at(5), up(18), 6.2 * s, 3.6 * s, mixHex2("#c4cfd9", fogHex, 0.22), 1);
+      surf.ellipse(at(4), up(19), 4.6 * s, 2.2 * s, mixHex2("#ecf2f7", fogHex, 0.15), 0.9);
+      surf.rect(0, hy - s, w, 2 * s, mixHex2(midBody, fogHex, 0.62), 0.34);
       return;
     }
     if (horizonKind === "pnw-cascade" || !horizonKind && scene.biome === "pnw") {
-      const span2 = w + 280;
-      const mx = ((248 - pan * 0.72) % span2 + span2) % span2 - 140;
-      const peak = Math.min(hy - 6, Math.round(hy * 0.56));
-      const base = 128;
-      const flank = (s, f) => [mx + s * (base * f), hy - peak * (1 - f) ** 1.55];
+      const mSpan = wU + 280, mx = w / 2 + wrapX(mSpan / 2 - 84 - panU * 0.72, mSpan, mSpan / 2) * s;
+      const peak = Math.min(hy - 6, Math.round(43 * s));
+      const base = 128 * s;
+      const flank = (side, f) => [mx + side * (base * f), hy - peak * (1 - f) ** 1.55];
       const left = [], right = [];
       for (let i = 0; i <= 12; i += 1) {
         const f = i / 12;
         left.push(flank(-1, 0.06 + f * 0.94));
         right.push(flank(1, 0.06 + f * 0.94));
       }
-      surf.poly([[mx - 4, hy - peak], [mx + 4, hy - peak], ...right, ...left.reverse()], "#7c9ec2", 1);
-      surf.poly([[mx + 1, hy - peak], [mx + 4, hy - peak], ...right], "#6385ad", 1);
+      surf.poly([[mx - 4 * s, hy - peak], [mx + 4 * s, hy - peak], ...right, ...left.reverse()], "#7c9ec2", 1);
+      surf.poly([[mx + s, hy - peak], [mx + 4 * s, hy - peak], ...right], "#6385ad", 1);
       for (let x = Math.floor(mx - base * 0.52); x <= mx + base * 0.52; x += 1) {
         const f = Math.abs(x - mx) / base;
         const top = hy - peak * (1 - Math.max(0.06, f)) ** 1.55;
-        const snowLine = hy - peak * (0.46 + hash7(Math.round(x - mx)) % 7 / 36) + f * 35;
-        if (snowLine > top) surf.rect(x, top, 1, snowLine - top, x > mx + 2 ? "#c4dbf0" : "#f7fbff", 1);
+        const snowLine = hy - peak * (0.46 + hash7(Math.round((x - mx) / s)) % 7 / 36) + f * 35 * s;
+        if (snowLine > top) surf.rect(x, top, 1, snowLine - top, x > mx + 2 * s ? "#c4dbf0" : "#f7fbff", 1);
       }
-      drawConiferRidge(surf, w, hy, pan, 0.55, 19, 5, 0.026, "#84aed0", "#a9cde8", 0.9);
-      drawConiferRidge(surf, w, hy, pan, 0.95, 13, 4, 0.039, "#5c8ea8", "#7fb0c4", 1.1);
-      drawConiferRidge(surf, w, hy, pan, 1.45, 8, 3, 0.056, "#396d6b", "#568c7d", 1.3);
-      drawConiferRidge(surf, w, hy, pan, 2, 4, 2, 0.084, "#245242", "#3a7253", 1.6);
-      surf.rect(0, hy - 3, w, 4, theme.fog, 0.42);
+      drawConiferRidge(surf, w, hy, pan, s, 0.55, 19, 5, 0.026, "#84aed0", "#a9cde8", 0.9);
+      drawConiferRidge(surf, w, hy, pan, s, 0.95, 13, 4, 0.039, "#5c8ea8", "#7fb0c4", 1.1);
+      drawConiferRidge(surf, w, hy, pan, s, 1.45, 8, 3, 0.056, "#396d6b", "#568c7d", 1.3);
+      drawConiferRidge(surf, w, hy, pan, s, 2, 4, 2, 0.084, "#245242", "#3a7253", 1.6);
+      surf.rect(0, hy - 3 * s, w, 4 * s, theme.fog, 0.42);
       return;
     }
-    drawConiferRidge(surf, w, hy, pan, 0.5, 22, 8, 0.025, "#86a6c7", "#acc6de", 0.5);
-    drawConiferRidge(surf, w, hy, pan, 1, 13, 6, 0.042, "#5a8370", "#7ca382", 0.9);
-    drawConiferRidge(surf, w, hy, pan, 1.6, 5, 3, 0.072, "#34633e", "#52874c", 1.3);
-    surf.rect(0, hy - 2, w, 3, theme.fog, 0.36);
+    drawConiferRidge(surf, w, hy, pan, s, 0.5, 22, 8, 0.025, "#86a6c7", "#acc6de", 0.5);
+    drawConiferRidge(surf, w, hy, pan, s, 1, 13, 6, 0.042, "#5a8370", "#7ca382", 0.9);
+    drawConiferRidge(surf, w, hy, pan, s, 1.6, 5, 3, 0.072, "#34633e", "#52874c", 1.3);
+    surf.rect(0, hy - 2 * s, w, 3 * s, theme.fog, 0.36);
   }
   function drawCornHibit(surf, poly2, hy, h, theme) {
     surf.poly(poly2, "#c9ab61", 1);
@@ -48341,6 +48374,8 @@ table.worlds-card tr.you-row td {
         const noseOk = on.has("nose");
         put("nose-ctl", "hidden", !noseOk);
         if (noseOk) put("nose-out", "text", noseWord(plan.noseDeg));
+        put("power-ctl", "hidden", !on.has("power"));
+        put("power-out", "text", `${Math.round(plan.effort * 100)}%`);
         const seen = preview.shownOutcome, pitching = pitchOut(round), strained = preview.comfort.mul > 1;
         const flag = (t) => `<span class="warn">${t}</span>`;
         const arcs = round.showArcs ? powerArcs(round) : [];
@@ -48398,13 +48433,14 @@ table.worlds-card tr.you-row td {
         ].map((t) => `<li>${t}</li>`).join(""));
         put("debrief-btn", "html", d.holed ? "FINISH HOLE <kbd>SPACE</kbd>" : d.tapInNext ? "WALK TO TAP-IN <kbd>SPACE</kbd>" : round.mode === "field" ? "NEXT THROW <kbd>SPACE</kbd>" : "WALK ON <kbd>SPACE</kbd>");
       }
+      put("hole-card-again", "hidden", round.mode !== "hole-practice");
       if (phase === "hole-done" && round.holeResult) {
         const r = round.holeResult, total = scoreSoFar(round), name = round.event?.rival?.name;
         if (round.mode === "hole-practice" && round.holePractice) {
           const hp = round.holePractice, avg = hp.attempts > 0 ? (hp.totalStrokes / hp.attempts).toFixed(1) : String(r.you);
           put("hole-card-head", "text", `${r.word.toUpperCase()} ON #${hp.entry.number} \xB7 ${round.hole.name.toUpperCase()}`);
           put("hole-card-body", "html", `${r.you} on par ${r.par} (${formatToPar(r.you - r.par)}) &middot; Loop #${hp.attempts}<br>Best <b>${hp.best}</b> (${formatToPar(hp.best - r.par)}) &middot; Avg <b>${avg}</b>`);
-          put("hole-card-btn", "html", "PLAY HOLE AGAIN <kbd>SPACE</kbd>");
+          put("hole-card-btn", "html", "NEXT HOLE <kbd>SPACE</kbd>");
         } else {
           const hNum = holeNumberShown(round), hasCard = Boolean(round.mates?.length);
           put("hole-card-head", "text", hasCard ? `${r.word.toUpperCase()} ON HOLE ${hNum} \xB7 ${round.hole.name.toUpperCase()}` : `${r.word.toUpperCase()} ON ${round.hole.name.toUpperCase()}`);
@@ -52803,6 +52839,10 @@ table.worlds-card tr.you-row td {
       const r = getGame2().round;
       if (r?.phase === "plan" && shows(r, "nose")) adjustPlan(r, { noseDeg: 0 });
     });
+    $6("power-out")?.addEventListener("dblclick", () => {
+      const r = getGame2().round;
+      if (r?.phase === "plan" && shows(r, "power")) adjustPlan(r, { effort: 1 });
+    });
     const placeOnMap = (round, targetPt, baseLanding, baseAim) => {
       const turn = aimTurn(round.st.lie, baseLanding, targetPt);
       adjustPlan(round, { aimDeg: baseAim + Math.round(turn) });
@@ -53018,6 +53058,11 @@ table.worlds-card tr.you-row td {
     $6("debrief-rethrow")?.addEventListener("click", (ev) => {
       const g = getGame2();
       if (g.round) rethrowLast(g.round, g.lastNow);
+      ev.currentTarget.blur();
+    });
+    $6("hole-card-again")?.addEventListener("click", (ev) => {
+      const g = getGame2();
+      if (g.round) practiceKey(g.round, "restart", g.lastNow);
       ev.currentTarget.blur();
     });
     for (const id of ["debrief-btn", "hole-card-btn"]) $6(id)?.addEventListener("click", (ev) => {
@@ -53296,7 +53341,7 @@ table.worlds-card tr.you-row td {
   sendPlayLog(getGame());
 })();
 </script>
-<script>window.__BUILD__={"lane":"granbury-test","commit":"7ddb856","subject":"Rebuild game.html for the Granbury refit","branch":"main","time":"2026-12-12T22:06:33.079Z","dirty":false};</script>
+<script>window.__BUILD__={"lane":"granbury-test","commit":"c620fb5","subject":"Rebuild game.html for the phone POWER stepper and practice NEXT HOLE","branch":"","time":"2026-12-12T22:29:02.431Z","dirty":false};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.
