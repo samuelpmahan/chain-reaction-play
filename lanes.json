@@ -9,10 +9,10 @@
  },
  "main": {
   "lane": "main",
-  "commit": "cdae5d3",
-  "subject": "Land native Alex Clark CoursePack, offline probe/compiler tools, and juniper species fix",
+  "commit": "06ee640",
+  "subject": "Add Free Walk mode (roaming 3D DTM drape, WASD/drag/height/map-teleport, drop lie)",
   "branch": "main",
-  "time": "2026-12-12T05:27:06.735Z",
+  "time": "2026-12-12T05:51:43.222Z",
   "dirty": true
  },
  "career-exp": {

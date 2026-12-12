@@ -3157,6 +3157,65 @@ button:disabled {
   border-color: var(--ink-dim);
   opacity: 0.85;
 }
+#walk-btn[data-on=true] {
+  color: var(--sky);
+  border-color: var(--sky);
+  background: rgba(18, 52, 74, 0.55);
+}
+#walk-btn[data-on=false] {
+  color: var(--ink);
+  border-color: var(--line);
+}
+#walk-bar {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--px) * 3.5);
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--px) * 1.0);
+  padding: calc(var(--px) * 1.4) calc(var(--px) * 2.2);
+  border-color: var(--sky);
+  z-index: 9;
+  max-width: 92vw;
+}
+#walk-bar[hidden] {
+  display: none;
+}
+#walk-bar .walk-top {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--px) * 2.0);
+  font-family: var(--pixel);
+  font-size: var(--t-tiny);
+}
+#walk-bar .walk-tag {
+  color: var(--sky);
+  letter-spacing: 0.08em;
+}
+#walk-bar #walk-readout {
+  color: var(--gold);
+}
+#walk-bar .walk-keys {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(var(--px) * 0.9);
+}
+#walk-bar .walk-hint {
+  font-size: calc(var(--t-tiny) * 0.86);
+  color: var(--ink-dim);
+  text-align: center;
+}
+#walk-exit-btn {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+#walk-drop-btn {
+  border-color: var(--green);
+  color: var(--green);
+}
 #clarity-bar {
   position: absolute;
   left: 50%;
@@ -5029,6 +5088,7 @@ table.worlds-card tr.you-row td {
       <button type="button" id="quit-btn" class="chip-btn" title="Back to the clubhouse">CLUBHOUSE <kbd>ESC</kbd></button>
       <button type="button" id="sfx-btn" class="chip-btn" title="Toggle sound effects (0)">SFX: ON <kbd>0</kbd></button>
       <button type="button" id="arc-btn" class="chip-btn" title="Toggle preview flight arc on/off (L)">ARC: ON <kbd>L</kbd></button>
+      <button type="button" id="walk-btn" class="chip-btn" data-on="false" title="Freely walk the course (WASD move, Drag look, Click map to jump, G toggle)">WALK <kbd>G</kbd></button>
       <button type="button" id="clarity-btn" class="chip-btn" title="Compare >150 ft pixel-art readability levers (click to open toggles, 9 toggles all)">CLARITY: 4/4 <kbd>9</kbd></button>
     </div>
     <div id="clarity-bar" class="panel" hidden role="group" aria-label="Pixel-art readability toggles">
@@ -5110,7 +5170,7 @@ table.worlds-card tr.you-row td {
         <div id="plan-lands" class="phone-only"></div>
         <div id="mode-ctls">
         <button type="button" id="disc-btn" class="phone-only" aria-haspopup="true" aria-expanded="false"></button>
-        <div class="ctl seg-ctl" id="aim-view-ctl"><button type="button" id="aim-mode-btn" class="seg-btn on" title="Drag course to aim L/R">AIM</button><button type="button" id="view-mode-btn" class="seg-btn" title="Drag course to scout/look around trees (or Right-Drag / V)">VIEW <kbd>V</kbd></button></div>
+        <div class="ctl seg-ctl" id="aim-view-ctl"><button type="button" id="aim-mode-btn" class="seg-btn on" title="Drag course to aim L/R">AIM</button><button type="button" id="view-mode-btn" class="seg-btn" title="Drag course to scout/look around trees (or Right-Drag / V)">VIEW <kbd>V</kbd></button><button type="button" id="walk-mode-btn" class="seg-btn" title="Freely walk anywhere in the park (G)">WALK <kbd>G</kbd></button></div>
         <div class="ctl" id="grip-ctl"><span class="ctl-label">GRIP <kbd>F</kbd></span><button type="button" id="grip-btn" class="ctl-wide">BACKHAND</button></div>
         <div class="ctl" id="line-ctl" hidden><span class="ctl-label">LINE <kbd>T</kbd></span><button type="button" id="line-btn" class="ctl-wide">FAIRWAY</button></div>
         <div class="ctl" id="step-ctl" hidden><span class="ctl-label">STANCE <kbd>B</kbd></span><button type="button" id="step-btn" class="ctl-wide" title="Lean / straddle step-out left or right around a trunk (B)">CENTER</button></div>
@@ -5119,6 +5179,23 @@ table.worlds-card tr.you-row td {
         </div>
       </div>
       <div id="plan-readout"></div>
+    </section>
+
+    <!-- FREE WALK BAR (Bottom-Center while walking the course) -->
+    <section id="walk-bar" class="panel" hidden aria-label="Free walk controls">
+      <div class="walk-top">
+        <span class="walk-tag">FREE WALK</span>
+        <span id="walk-readout">ELV 0 FT · EYE 6 FT</span>
+      </div>
+      <div class="walk-keys">
+        <button type="button" id="walk-fwd-btn" class="chip-btn" title="Hold to walk forward (W)">&#9650; FWD <kbd>W</kbd></button>
+        <button type="button" id="walk-back-btn" class="chip-btn" title="Hold to step back (S)">&#9660; BACK <kbd>S</kbd></button>
+        <button type="button" id="walk-eye-btn" class="chip-btn" title="Reset eye level &amp; horizon (C)">EYE LVL <kbd>C</kbd></button>
+        <button type="button" id="walk-drop-btn" class="chip-btn" hidden title="Drop practice lie at walked spot &amp; throw (T)">DROP LIE <kbd>T</kbd></button>
+        <button type="button" id="walk-park-btn" class="chip-btn" hidden title="Toggle whole park map to click-teleport anywhere (TAB)">PARK MAP <kbd>TAB</kbd></button>
+        <button type="button" id="walk-exit-btn" class="chip-btn" title="Return to your lie (G or ESC)">EXIT <kbd>G</kbd></button>
+      </div>
+      <div class="walk-hint">WASD walk &middot; Shift sprint &middot; Drag / &larr;&rarr; look &middot; R/F or scroll height &middot; Click map to jump</div>
     </section>
 
     <!-- PUTT (Bottom-Left Corner: Stance / Mode / Readout) -->
@@ -17440,7 +17517,7 @@ table.worlds-card tr.you-row td {
       eyeX = followCam.eyeX ?? eyeX;
       eyeY = followCam.eyeY ?? eyeY;
       eyeZ = followCam.eyeZ ?? eyeZ;
-      if (Number.isFinite(followCam.horizonOffset)) effHorizon = gsClamp(horizon + followCam.horizonOffset, 0.2, 0.62);
+      if (Number.isFinite(followCam.horizonOffset)) effHorizon = gsClamp(horizon + followCam.horizonOffset, followCam.firstPerson ? 0.14 : 0.2, followCam.firstPerson ? 0.68 : 0.62);
       if (groundAt3) eyeZ = Math.max(eyeZ, groundAt3(eyeX, eyeY) + EYE_ABOVE_GROUND_FT);
       const d = followCam.disc;
       if (d) {
@@ -17500,7 +17577,7 @@ table.worlds-card tr.you-row td {
       eyeZ = az + 6.8;
     }
     if (groundAt3) eyeZ = Math.max(eyeZ, groundAt3(eyeX, eyeY) + EYE_ABOVE_GROUND_FT);
-    const rightX = fwdY, rightY = -fwdX, horizonY = Math.round(height * gsClamp(effHorizon, 0.2, 0.62));
+    const rightX = fwdY, rightY = -fwdX, horizonY = Math.round(height * gsClamp(effHorizon, followCam?.firstPerson ? 0.14 : 0.2, followCam?.firstPerson ? 0.68 : 0.62));
     return {
       width,
       height,
@@ -17787,7 +17864,7 @@ table.worlds-card tr.you-row td {
       if (typeof pr.occludesFlight === "boolean") {
         occludesFlight = pr.occludesFlight;
       } else {
-        const inCone = kind === "tree" && wz + hFt > cam.eyeZ && inSightCone(trunkBase.depth, (trunkBase.sx - cam.cx) / trunkBase.scale, trkFt);
+        const inCone = kind === "tree" && wz + hFt > cam.eyeZ && (raw.followCam?.firstPerson ? trunkBase.depth < 11 && Math.abs((trunkBase.sx - cam.cx) / trunkBase.scale) < trkFt + 2.5 : inSightCone(trunkBase.depth, (trunkBase.sx - cam.cx) / trunkBase.scale, trkFt));
         occludesFlight = inCone;
         if (!occludesFlight && kind === "tree") {
           const invRx = 1 / (canRx * 1.08), invRy = 1 / (canRy * 1.08), dMin = trunkBase.depth + 2;
@@ -17816,7 +17893,8 @@ table.worlds-card tr.you-row td {
     for (let i = 0; i < rawProps.length; i += 1) pushProp(rawProps[i], "tree", "oak");
     for (let i = 0; i < rawTrees.length; i += 1) pushProp(rawTrees[i], "tree", "oak");
     for (let i = 0; i < rawBales.length; i += 1) pushProp(rawBales[i], "bale", "bale");
-    const props = gsHideBehindGround(cutAway(standing, cam, anchor, sightPts, raw.followCam?.disc || raw.focusPt || null), patches.hills, width).sort((a, b) => b.depth - a.depth);
+    const rawStanding = raw.followCam?.firstPerson ? standing : cutAway(standing, cam, anchor, sightPts, raw.followCam?.disc || raw.focusPt || null);
+    const props = gsHideBehindGround(rawStanding, patches.hills, width).sort((a, b) => b.depth - a.depth);
     const gRaw = raw.actors?.golfer || raw.golfer || {}, phRaw = raw.actors?.phil || raw.phil || {};
     const isPuttCam = cam.cameraMode === "putt";
     const gW0 = gRaw.x !== void 0 ? { x: gRaw.x, y: gRaw.y, z: gRaw.z || 0 } : cam.localToWorld(isPuttCam ? -3.2 : -2.2, 0.5, 0);
@@ -17825,9 +17903,10 @@ table.worlds-card tr.you-row td {
     const pW = gAt && phRaw.x === void 0 ? { ...pW0, z: gAt(pW0.x, pW0.y) } : pW0;
     const wRaw = raw.wind || { across: 2.5, along: -1.2 }, wAcross = Number(wRaw.across ?? wRaw.vx ?? 0) || 0, wAlong = Number(wRaw.along ?? wRaw.vy ?? 0) || 0;
     const wind = { across: wAcross, along: wAlong, speedMph: Number(wRaw.speedMph ?? Math.hypot(wAcross, wAlong) * 0.6818) || 0 };
+    const hideSelf = Boolean(raw.followCam?.firstPerson);
     const actors = {
-      golfer: { stance: gRaw.stance || "backhand", beat: gRaw.beat || "idle", swingT: gRaw.swingT, walkT: gRaw.walkT, discColor: gRaw.discColor, lean: gsClamp(gRaw.lean ?? 0, -1, 1), wx: gW.x, wy: gW.y, wz: gW.z, proj: cam.project(gW.x, gW.y, gW.z), ...golferSprite(gRaw) },
-      phil: { reaction: phRaw.reaction || "nod", wx: pW.x, wy: pW.y, wz: pW.z, proj: cam.project(pW.x, pW.y, pW.z), ...golferSprite(phRaw) }
+      golfer: { stance: gRaw.stance || "backhand", beat: gRaw.beat || "idle", swingT: gRaw.swingT, walkT: gRaw.walkT, discColor: gRaw.discColor, lean: gsClamp(gRaw.lean ?? 0, -1, 1), wx: gW.x, wy: gW.y, wz: gW.z, proj: hideSelf ? null : cam.project(gW.x, gW.y, gW.z), ...golferSprite(gRaw) },
+      phil: { reaction: phRaw.reaction || "nod", wx: pW.x, wy: pW.y, wz: pW.z, proj: hideSelf ? null : cam.project(pW.x, pW.y, pW.z), ...golferSprite(phRaw) }
     };
     const distFt = Math.round(raw.telemetry?.distFt ?? Math.hypot(tx - anchor.x, ty - anchor.y));
     const telemetry = {
@@ -27135,10 +27214,26 @@ table.worlds-card tr.you-row td {
         followCam = landedFollow;
         chase = true;
       }
+    } else if (round.walkCam?.active) {
+      const wc = round.walkCam;
+      const yaw = wc.yawRad || 0;
+      const eyeZ = groundAt(round, wc.x, wc.y) + clamp15(wc.eyeH ?? 5.8, 3.2, 120);
+      followCam = {
+        eyeX: wc.x,
+        eyeY: wc.y,
+        eyeZ,
+        fwdX: Math.sin(yaw),
+        fwdY: Math.cos(yaw),
+        horizonOffset: clamp15(wc.pitchOffset ?? 0, -0.22, 0.28),
+        firstPerson: true,
+        disc: null,
+        u: 1,
+        gone: 0
+      };
     } else if (round.phase === "plan" && !putting && round.camView && round.camView !== "tee") {
       followCam = buildScoutCam(round, anchorLie, lookAt);
     }
-    const plan = !replaying && round.phase === "plan" ? planPreview2(round) : null;
+    const plan = !replaying && !round.walkCam?.active && round.phase === "plan" ? planPreview2(round) : null;
     const rivalRaw = putting || holedOut ? null : rivalOnHole2(round);
     const rivalHoleState = rivalRaw ? { ...rivalRaw, shots: [] } : null;
     const lw = localWind2(round);
@@ -38123,8 +38218,8 @@ table.worlds-card tr.you-row td {
     }
     return out;
   }
-  function renderHole(hole2, trees = hole2.trees) {
-    const draped = drapeHeightfield(hole2);
+  function renderHole(hole2, trees = hole2.trees, focusPt = null) {
+    const draped = drapeHeightfield(hole2, focusPt);
     if (!hole2.brambles?.length && !trees.some((t) => t.kind === "magnolia")) return trees === hole2.trees && draped === hole2 ? hole2 : { ...draped, trees };
     return { ...draped, trees: [...trees, ...brambleBushes(hole2).map((b) => hole2.heightAt ? { ...b, z: hole2.heightAt(b.x, b.y) } : b)] };
   }
@@ -38248,61 +38343,86 @@ table.worlds-card tr.you-row td {
     }
     return best;
   }
-  function buildHeightfieldFaces(hole2, h, line, terrainCfg) {
+  function buildHeightfieldFaces(hole2, h, line, terrainCfg, walkCenter = null) {
     const terrain = terrainCfg || DEFAULT_TERRAIN;
     const zScale = hole2.visualReliefScale || 1;
     const xs = line.map((p) => p[0]), ys = line.map((p) => p[1]);
     const targetY = hole2.target?.y ?? Math.max(...ys);
-    let minZ = Infinity, maxZ = -Infinity;
-    for (let i = 0; i + 1 < line.length; i += 1) {
-      const [ax, ay] = line[i], [bx, by] = line[i + 1], len = Math.hypot(bx - ax, by - ay) || 1;
-      const ux = (bx - ax) / len, uy = (by - ay) / len, steps = Math.max(2, Math.ceil(len / 28));
-      for (let s = 0; s <= steps; s += 1) {
-        const f = s / steps, px = ax + (bx - ax) * f, py = ay + (by - ay) * f;
-        for (const off of [-60, 0, 60]) {
-          const zReal = h(px - uy * off, py + ux * off) / zScale;
-          if (zReal < minZ) minZ = zReal;
-          if (zReal > maxZ) maxZ = zReal;
+    if (!walkCenter) {
+      let minZ = Infinity, maxZ = -Infinity;
+      for (let i = 0; i + 1 < line.length; i += 1) {
+        const [ax, ay] = line[i], [bx, by] = line[i + 1], len = Math.hypot(bx - ax, by - ay) || 1;
+        const ux = (bx - ax) / len, uy = (by - ay) / len, steps = Math.max(2, Math.ceil(len / 28));
+        for (let s = 0; s <= steps; s += 1) {
+          const f = s / steps, px = ax + (bx - ax) * f, py = ay + (by - ay) * f;
+          for (const off of [-60, 0, 60]) {
+            const zReal = h(px - uy * off, py + ux * off) / zScale;
+            if (zReal < minZ) minZ = zReal;
+            if (zReal > maxZ) maxZ = zReal;
+          }
         }
       }
+      if (!terrainCfg && maxZ - minZ < 1.5) return null;
     }
-    if (!terrainCfg && maxZ - minZ < 1.5) return null;
     const edgeMode = terrain.edgeMode || "wooded";
     const isOpenPark = edgeMode === "open-park";
     const isWoodedTrail = edgeMode === "wooded-trail";
     const innerCell = clamp26(Number(terrain.innerCellFt) || 12, 8, 20);
-    const corePadX = isOpenPark ? 130 : 76;
-    const xMinCore = Math.min(...xs) - corePadX;
-    const xMaxCore = Math.max(...xs) + corePadX;
-    const yMinCore = Math.min(0, ...ys) - 42;
-    const yMaxLine = Math.max(...ys);
     const xStops = [];
-    if (isOpenPark) {
-      for (let x = xMinCore - 290; x < xMinCore - 140; x += 50) xStops.push(x);
-      for (let x = xMinCore - 140; x < xMinCore - 50; x += 30) xStops.push(x);
-      for (let x = xMinCore - 50; x < xMinCore; x += 16) xStops.push(x);
-    } else {
-      for (let x = xMinCore - 132; x < xMinCore - 48; x += 42) xStops.push(x);
-      for (let x = xMinCore - 48; x < xMinCore; x += 24) xStops.push(x);
-    }
-    const xStart = Math.floor(xMinCore / innerCell) * innerCell;
-    for (let x = xStart; x <= xMaxCore; x += innerCell) xStops.push(x);
-    let xTail = xStops[xStops.length - 1];
-    const xTailSteps = isOpenPark ? [16, 16, 16, 24, 30, 36, 48, 56, 64] : [24, 24, 42, 46];
-    for (const step of xTailSteps) {
-      xTail += step;
-      xStops.push(xTail);
-    }
-    const yStep = isOpenPark ? innerCell : Math.max(innerCell, 13);
-    const yStart = targetY - Math.ceil((targetY - yMinCore) / yStep) * yStep;
-    const yCorePast = isOpenPark ? 110 : 48;
     const yStops = [];
-    for (let y = yStart; y < yMaxLine + yCorePast; y += yStep) yStops.push(y);
-    let yTail = yStops[yStops.length - 1];
-    const yTailSteps = isOpenPark ? [14, 18, 22, 28, 36, 46, 58, 72, 86, 100] : [22, 28, 36, 48, 56];
-    for (const step of yTailSteps) {
-      yTail += step;
-      yStops.push(yTail);
+    if (walkCenter) {
+      const step = clamp26(innerCell, 10, 14);
+      const buildAxis = (c0) => {
+        const out = [];
+        const outer = [96, 72, 52, 38, 26, 18];
+        let cur = c0 - 156 - outer.reduce((a, b) => a + b, 0);
+        out.push(cur);
+        for (const s of outer) {
+          cur += s;
+          out.push(cur);
+        }
+        for (let v = c0 - 156 + step; v <= c0 + 156 + 0.1; v += step) out.push(v);
+        cur = out[out.length - 1];
+        for (let i = outer.length - 1; i >= 0; i -= 1) {
+          cur += outer[i];
+          out.push(cur);
+        }
+        return out;
+      };
+      xStops.push(...buildAxis(walkCenter.x));
+      yStops.push(...buildAxis(walkCenter.y));
+    } else {
+      const corePadX = isOpenPark ? 130 : 76;
+      const xMinCore = Math.min(...xs) - corePadX;
+      const xMaxCore = Math.max(...xs) + corePadX;
+      const yMinCore = Math.min(0, ...ys) - 42;
+      const yMaxLine = Math.max(...ys);
+      if (isOpenPark) {
+        for (let x = xMinCore - 290; x < xMinCore - 140; x += 50) xStops.push(x);
+        for (let x = xMinCore - 140; x < xMinCore - 50; x += 30) xStops.push(x);
+        for (let x = xMinCore - 50; x < xMinCore; x += 16) xStops.push(x);
+      } else {
+        for (let x = xMinCore - 132; x < xMinCore - 48; x += 42) xStops.push(x);
+        for (let x = xMinCore - 48; x < xMinCore; x += 24) xStops.push(x);
+      }
+      const xStart = Math.floor(xMinCore / innerCell) * innerCell;
+      for (let x = xStart; x <= xMaxCore; x += innerCell) xStops.push(x);
+      let xTail = xStops[xStops.length - 1];
+      const xTailSteps = isOpenPark ? [16, 16, 16, 24, 30, 36, 48, 56, 64] : [24, 24, 42, 46];
+      for (const step of xTailSteps) {
+        xTail += step;
+        xStops.push(xTail);
+      }
+      const yStep = isOpenPark ? innerCell : Math.max(innerCell, 13);
+      const yStart = targetY - Math.ceil((targetY - yMinCore) / yStep) * yStep;
+      const yCorePast = isOpenPark ? 110 : 48;
+      for (let y = yStart; y < yMaxLine + yCorePast; y += yStep) yStops.push(y);
+      let yTail = yStops[yStops.length - 1];
+      const yTailSteps = isOpenPark ? [14, 18, 22, 28, 36, 46, 58, 72, 86, 100] : [22, 28, 36, 48, 56];
+      for (const step of yTailSteps) {
+        yTail += step;
+        yStops.push(yTail);
+      }
     }
     const nx = xStops.length, ny = yStops.length;
     const zGrid = new Float32Array(nx * ny);
@@ -38424,28 +38544,29 @@ table.worlds-card tr.you-row td {
     }
     return faces;
   }
-  function drapeHeightfield(hole2) {
+  function drapeHeightfield(hole2, focusPt = null) {
     const h = hole2.heightAt;
     if (typeof h !== "function") return hole2;
-    if (drapeMemo.has(hole2)) return drapeMemo.get(hole2);
+    const walkCenter = focusPt && Number.isFinite(focusPt.x) && Number.isFinite(focusPt.y) ? { x: Math.round(focusPt.x / 48) * 48, y: Math.round(focusPt.y / 48) * 48 } : null;
+    if (!walkCenter && drapeMemo.has(hole2)) return drapeMemo.get(hole2);
     const line = [hole2.tee, ...hole2.route || [], hole2.target].map((p) => [p.x, p.y]);
     const look = hole2.look || findCoursePackForHole(hole2)?.meta?.look || null;
     const terrainCfg = look?.terrain || null;
     const zScale = hole2.visualReliefScale || 1;
-    const cacheKey = `${hole2.id}|${terrainCfg?.edgeMode || "default"}|${terrainCfg?.innerCellFt || 12}|${zScale}`;
+    const cacheKey = walkCenter ? `${hole2.id}|walk|${walkCenter.x},${walkCenter.y}|${terrainCfg?.edgeMode || "default"}|${terrainCfg?.innerCellFt || 12}|${zScale}` : `${hole2.id}|${terrainCfg?.edgeMode || "default"}|${terrainCfg?.innerCellFt || 12}|${zScale}`;
     let faces = demFaceCache.get(cacheKey);
     if (faces === void 0) {
-      faces = buildHeightfieldFaces(hole2, h, line, terrainCfg) || null;
+      faces = buildHeightfieldFaces(hole2, h, line, terrainCfg, walkCenter) || null;
       if (demFaceCache.size > 64) demFaceCache.clear();
       demFaceCache.set(cacheKey, faces);
     }
     if (!faces) {
-      drapeMemo.set(hole2, hole2);
+      if (!walkCenter) drapeMemo.set(hole2, hole2);
       return hole2;
     }
     const fields = (hole2.fields || []).map((poly2) => poly2.map((q, k) => k < 4 ? q : [q[0], q[1], h(q[0], q[1])]));
     const out = { ...hole2, hills: [...(hole2.hills || []).filter((ring3) => !isTerrace(ring3)), ...faces], fields };
-    drapeMemo.set(hole2, out);
+    if (!walkCenter) drapeMemo.set(hole2, out);
     return out;
   }
 
@@ -41316,6 +41437,7 @@ table.worlds-card tr.you-row td {
     if (hole2.paint) hole2 = { ...hole2, skipZones: [...hole2.skipZones || [], ...hole2.paint] };
     const woods = isClubWoods(hole2);
     const park25d = isParkHole(hole2) ? getPark25DContext(hole2) : null;
+    const walkFocus = round.walkCam?.active ? { x: round.walkCam.x, y: round.walkCam.y } : null;
     let worldsExtra = null;
     if (park25d) {
       const pts = inputs.ui.liveFlight?.tracker?.points, disc = pts?.length ? pts[pts.length - 1] : inputs.ui.followCam?.disc || null;
@@ -41329,12 +41451,14 @@ table.worlds-card tr.you-row td {
         hills: [],
         floorGround: park25d.floorGround,
         landmarkWalls: [...hole2.landmarkWalls || [], ...park25d.landmarkWalls]
-      }, parkTrees);
+      }, parkTrees, walkFocus);
     } else if (woods) {
       const pts = inputs.ui.liveFlight?.tracker?.points, disc = pts?.length ? pts[pts.length - 1] : inputs.ui.followCam?.disc || null;
       const viewAnchor = inputs.ui.followCam ? { x: inputs.ui.followCam.eyeX, y: inputs.ui.followCam.eyeY } : inputs.ui.cameraAnchorLie;
-      hole2 = renderHole(hole2, treesInView(hole2, viewAnchor, disc));
+      hole2 = renderHole(hole2, treesInView(hole2, viewAnchor, disc), walkFocus);
       ({ hole: hole2, extra: worldsExtra } = withWorldsScenery(hole2, { ...inputs.ui, focusPt: disc }));
+    } else if (walkFocus) {
+      hole2 = renderHole(hole2, hole2.trees, walkFocus);
     }
     if (hole2.hills?.some((r) => (r.poly[0]?.[2] ?? 0) >= 1)) hole2 = { ...hole2, hills: hillFaces(hole2.hills, hole2.heightAt) };
     const ui = hole2.heightAt ? { ...inputs.ui, groundAt: hole2.heightAt } : inputs.ui;
@@ -41367,7 +41491,7 @@ table.worlds-card tr.you-row td {
       const extraBaskets = [];
       for (const b of park25d.extraBaskets || []) {
         const base = cam.project(b.x, b.y, b.z);
-        if (!base || base.depth < 12 || base.depth > 680) continue;
+        if (!base || base.depth < (walkFocus ? 5 : 12) || base.depth > (walkFocus ? 820 : 680)) continue;
         if (base.sx < -24 || base.sx > finalScene.width + 24) continue;
         const cage = cam.project(b.x, b.y, b.z + 2.6);
         const band = cam.project(b.x, b.y, b.z + 4.4);
@@ -41424,10 +41548,12 @@ table.worlds-card tr.you-row td {
   var lastSlot = "";
   function drawScene(canvas, round, nowMs, sprite, force = false) {
     const rep = round.replay;
-    const moving = round.phase !== "plan" && round.phase !== "putt-plan" && round.phase !== "debrief" && round.phase !== "hole-done" || Boolean(rep?.active && rep.playing) || atPineLanding(round.hole) && Boolean(shadowAt(passAt(planeClock.seed, planeClock.at(nowMs))));
-    if (round.phase === "plan") planPreview(round);
+    const wc = round.walkCam?.active ? round.walkCam : null;
+    const moving = Boolean(wc) || round.phase !== "plan" && round.phase !== "putt-plan" && round.phase !== "debrief" && round.phase !== "hole-done" || Boolean(rep?.active && rep.playing) || atPineLanding(round.hole) && Boolean(shadowAt(passAt(planeClock.seed, planeClock.at(nowMs))));
+    if (round.phase === "plan" && !wc) planPreview(round);
     const repKey = rep?.active ? `|R${rep.index}:${rep.cam}:${round.replayVectors !== false ? 1 : 0}` : "";
-    const slot = `${renderEra}|C${readabilityCacheKey()}|${round.hole?.id || ""}|${round.phase}|${Math.floor(nowMs / (moving ? 16 : 110))}|${round.previewKey}|${round.puttAimFt}|${round.plan?.stepOutFt || 0}|${round.lookDeg || 0}|${round.camView || "tee"}|${canvas.clientWidth}x${canvas.clientHeight}${repKey}`;
+    const walkKey = wc ? `|W${wc.x.toFixed(1)},${wc.y.toFixed(1)},${(wc.eyeH ?? 5.8).toFixed(1)},${(wc.yawRad || 0).toFixed(3)},${(wc.pitchOffset || 0).toFixed(3)}` : "";
+    const slot = `${renderEra}|C${readabilityCacheKey()}|${round.hole?.id || ""}|${round.phase}|${Math.floor(nowMs / (moving ? 16 : 110))}|${round.previewKey}|${round.puttAimFt}|${round.plan?.stepOutFt || 0}|${round.lookDeg || 0}|${round.camView || "tee"}|${canvas.clientWidth}x${canvas.clientHeight}${repKey}${walkKey}`;
     if (!force && slot === lastSlot) return;
     lastSlot = slot;
     const scene = roundScene(round, nowMs, sprite, sceneFrame({ width: canvas.clientWidth, height: canvas.clientHeight }));
@@ -42339,6 +42465,31 @@ table.worlds-card tr.you-row td {
     ctx.beginPath();
     ctx.arc(lx, ly, px(3.5), 0, Math.PI * 2);
     ctx.stroke();
+    if (round.walkCam?.active) {
+      const wc = round.walkCam;
+      const [wx0, wy0] = to(wc.x, wc.y);
+      const fx = Math.sin(wc.yawRad || 0), fy = Math.cos(wc.yawRad || 0);
+      const [wx1, wy1] = to(wc.x + fx * 30, wc.y + fy * 30);
+      const ang = Math.atan2(wy1 - wy0, wx1 - wx0);
+      const coneLen = px(18);
+      ctx.save();
+      ctx.fillStyle = "rgba(56, 232, 255, 0.28)";
+      ctx.beginPath();
+      ctx.moveTo(wx0, wy0);
+      ctx.arc(wx0, wy0, coneLen, ang - 0.52, ang + 0.52);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = px(2.6);
+      ctx.beginPath();
+      ctx.arc(wx0, wy0, px(4), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = "#38e8ff";
+      ctx.beginPath();
+      ctx.arc(wx0, wy0, px(3.2), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
     const speed = Math.hypot(round.wind.vx, round.wind.vy);
     if (speed > 2) {
       const cx = w - px(13), cy = px(13);
@@ -43226,6 +43377,316 @@ table.worlds-card tr.you-row td {
     });
   }
 
+  // src/ui/walk-controller.mjs
+  var $2 = (id) => document.getElementById(id);
+  var clamp29 = (v, lo, hi) => v < lo ? lo : v > hi ? hi : v;
+  var WALK_KEYS = /* @__PURE__ */ new Set([
+    "w",
+    "a",
+    "s",
+    "d",
+    "q",
+    "e",
+    "r",
+    "f",
+    "shift",
+    "arrowup",
+    "arrowdown",
+    "arrowleft",
+    "arrowright"
+  ]);
+  var WALK_SPEED_FT = 36;
+  var STRAFE_SPEED_FT = 30;
+  var LIFT_SPEED_FT = 22;
+  var SPRINT_MUL = 3.2;
+  var TURN_RAD_S = 1.65;
+  var EYE_DEFAULT_FT = 5.8;
+  var EYE_MIN_FT = 4.2;
+  var EYE_MAX_FT = 95;
+  function clampToCourseBounds(round, x, y) {
+    const hole2 = round?.hole;
+    if (isParkHole(hole2)) {
+      const pack = findCoursePackForHole(hole2);
+      const park = getParkWorldForHole(hole2);
+      const b = pack?.meta?.bounds;
+      if (park && b) {
+        const xf = parkToHoleTransform(park, hole2.number || 1);
+        const [px, py] = xf.holeToPark2D(x, y);
+        const cx = clamp29(px, b.minX + 14, b.maxX - 14);
+        const cy = clamp29(py, b.minY + 14, b.maxY - 14);
+        if (cx !== px || cy !== py) {
+          const [hx, hy] = xf.parkToHole2D(cx, cy);
+          return { x: hx, y: hy };
+        }
+        return { x, y };
+      }
+    }
+    const lim = Math.max(640, (hole2?.distanceFt || 350) + 260);
+    return { x: clamp29(x, -lim, lim), y: clamp29(y, -260, lim) };
+  }
+  function nearestLandmarkText(round, wc) {
+    const hole2 = round?.hole;
+    if (!hole2) return "";
+    if (isParkHole(hole2)) {
+      const park = getParkWorldForHole(hole2);
+      if (park?.baskets?.length) {
+        const xf = parkToHoleTransform(park, hole2.number || 1);
+        const [px, py] = xf.holeToPark2D(wc.x, wc.y);
+        let bestH = hole2.number || 1, bestD = Infinity;
+        for (const b of park.baskets) {
+          const d = Math.hypot(b.x - px, b.y - py);
+          if (d < bestD) {
+            bestD = d;
+            bestH = b.holeNumber;
+          }
+        }
+        return `NEAREST: H${bestH} PIN \xB7 ${Math.round(bestD)} FT`;
+      }
+    }
+    const t = hole2.target;
+    if (!t) return "";
+    return `TO PIN: ${Math.round(Math.hypot(t.x - wc.x, t.y - wc.y))} FT`;
+  }
+  function groundElevText(round, wc) {
+    const hole2 = round?.hole;
+    if (!hole2?.heightAt) return "FLAT";
+    const relZ = hole2.heightAt(wc.x, wc.y);
+    if (isParkHole(hole2)) {
+      const park = getParkWorldForHole(hole2);
+      if (park?.terrain) {
+        const xf = parkToHoleTransform(park, hole2.number || 1);
+        const [px, py] = xf.holeToPark2D(wc.x, wc.y);
+        const msl = park.terrain.heightAt(px, py);
+        if (Number.isFinite(msl) && Math.abs(msl) > 80) return `ELV ${Math.round(msl)} FT`;
+      }
+    }
+    const s = relZ >= 0.5 ? `+${Math.round(relZ)}` : relZ <= -0.5 ? `${Math.round(relZ)}` : "0";
+    return `ELV ${s} FT`;
+  }
+  function createWalkController({ getGame: getGame2, onToggleParkMap, onCancelHold }) {
+    const held = /* @__PURE__ */ new Set();
+    const drag = { id: null, x: 0, y: 0 };
+    const hudCache = /* @__PURE__ */ new Map();
+    const isActive = (round = getGame2().round) => Boolean(round?.walkCam?.active);
+    function enter(round = getGame2().round) {
+      if (!round || !round.hole || round.phase === "flight" || round.phase === "round-done") return false;
+      onCancelHold?.({ silent: true });
+      const lie = round.phase === "debrief" && round.landedLie ? round.landedLie : round.st?.lie || round.hole.tee || { x: 0, y: 0 };
+      const t = round.hole.target || { x: 0, y: 260 };
+      const lookRad = (round.lookDeg || 0) * Math.PI / 180;
+      const yawRad = Math.atan2(t.x - lie.x, t.y - lie.y) + lookRad;
+      round.walkCam = {
+        active: true,
+        holeId: round.hole.id,
+        x: lie.x,
+        y: lie.y,
+        eyeH: EYE_DEFAULT_FT,
+        yawRad,
+        pitchOffset: 0
+      };
+      held.clear();
+      drag.id = null;
+      round.banner = {
+        text: "FREE WALK",
+        sub: "WASD move \xB7 Shift sprint \xB7 Drag look \xB7 R/F height \xB7 Click map to jump \xB7 G exit",
+        good: true,
+        untilMs: (getGame2().lastNow || 0) + 1900
+      };
+      return true;
+    }
+    function exit(round = getGame2().round) {
+      if (!round?.walkCam) return false;
+      round.walkCam = null;
+      held.clear();
+      drag.id = null;
+      return true;
+    }
+    function toggle(round = getGame2().round) {
+      return isActive(round) ? (exit(round), false) : enter(round);
+    }
+    function dropLieHere(round = getGame2().round) {
+      if (!round?.walkCam?.active || round.mode !== "hole-practice") return false;
+      const pt = { x: round.walkCam.x, y: round.walkCam.y };
+      exit(round);
+      dropPracticeLie(round, pt);
+      round.banner = { text: "LIE DROPPED HERE", sub: "Ready to throw from walked spot.", good: true, untilMs: (getGame2().lastNow || 0) + 1400 };
+      return true;
+    }
+    function teleport(round, holePt) {
+      if (!round?.walkCam?.active || !holePt || !Number.isFinite(holePt.x) || !Number.isFinite(holePt.y)) return false;
+      const clamped = clampToCourseBounds(round, holePt.x, holePt.y);
+      round.walkCam.x = clamped.x;
+      round.walkCam.y = clamped.y;
+      return true;
+    }
+    function tick2(round, dtMs) {
+      const wc = round?.walkCam;
+      if (!wc?.active) return;
+      if (wc.holeId !== round.hole?.id || round.phase === "flight" || round.phase === "round-done") {
+        exit(round);
+        return;
+      }
+      const dt = Math.min(0.05, Math.max(1e-3, (dtMs || 16.7) / 1e3));
+      const sprint = held.has("shift") ? SPRINT_MUL : 1;
+      const fwd = (held.has("w") || held.has("arrowup") ? 1 : 0) - (held.has("s") || held.has("arrowdown") ? 1 : 0);
+      const strafe = (held.has("d") ? 1 : 0) - (held.has("a") ? 1 : 0);
+      const turn = (held.has("e") || held.has("arrowright") ? 1 : 0) - (held.has("q") || held.has("arrowleft") ? 1 : 0);
+      const lift = (held.has("r") ? 1 : 0) - (held.has("f") ? 1 : 0);
+      if (turn) wc.yawRad += turn * TURN_RAD_S * dt;
+      if (fwd || strafe) {
+        const fx = Math.sin(wc.yawRad), fy = Math.cos(wc.yawRad);
+        const rx = fy, ry = -fx;
+        const nx = wc.x + (fx * fwd * WALK_SPEED_FT + rx * strafe * STRAFE_SPEED_FT) * sprint * dt;
+        const ny = wc.y + (fy * fwd * WALK_SPEED_FT + ry * strafe * STRAFE_SPEED_FT) * sprint * dt;
+        const clamped = clampToCourseBounds(round, nx, ny);
+        wc.x = clamped.x;
+        wc.y = clamped.y;
+      }
+      if (lift) wc.eyeH = clamp29(wc.eyeH + lift * LIFT_SPEED_FT * (sprint > 1 ? 1.8 : 1) * dt, EYE_MIN_FT, EYE_MAX_FT);
+    }
+    function handleKey(round, ev, down) {
+      if (!round) return false;
+      const key = String(ev.key || "").toLowerCase();
+      if (key === "g") {
+        if (down && !ev.repeat) {
+          toggle(round);
+          ev.preventDefault();
+        }
+        return true;
+      }
+      if (!round.walkCam?.active) return false;
+      if (down && key === "escape") {
+        exit(round);
+        ev.preventDefault();
+        return true;
+      }
+      if (down && !ev.repeat && key === "tab") {
+        if (onToggleParkMap?.()) ev.preventDefault();
+        return true;
+      }
+      if (down && !ev.repeat && key === "c") {
+        round.walkCam.eyeH = EYE_DEFAULT_FT;
+        round.walkCam.pitchOffset = 0;
+        ev.preventDefault();
+        return true;
+      }
+      if (down && !ev.repeat && key === "t" && round.mode === "hole-practice") {
+        dropLieHere(round);
+        ev.preventDefault();
+        return true;
+      }
+      if (WALK_KEYS.has(key)) {
+        if (down) held.add(key);
+        else held.delete(key);
+        ev.preventDefault();
+        return true;
+      }
+      return false;
+    }
+    function bind() {
+      window.addEventListener("blur", () => {
+        held.clear();
+        drag.id = null;
+      });
+      $2("walk-btn")?.addEventListener("click", (ev) => {
+        ev.currentTarget.blur();
+        toggle();
+      });
+      $2("walk-mode-btn")?.addEventListener("click", (ev) => {
+        ev.currentTarget.blur();
+        toggle();
+      });
+      $2("walk-exit-btn")?.addEventListener("click", (ev) => {
+        ev.currentTarget.blur();
+        exit();
+      });
+      $2("walk-eye-btn")?.addEventListener("click", (ev) => {
+        ev.currentTarget.blur();
+        const wc = getGame2().round?.walkCam;
+        if (wc?.active) {
+          wc.eyeH = EYE_DEFAULT_FT;
+          wc.pitchOffset = 0;
+        }
+      });
+      $2("walk-drop-btn")?.addEventListener("click", (ev) => {
+        ev.currentTarget.blur();
+        dropLieHere();
+      });
+      $2("walk-park-btn")?.addEventListener("click", (ev) => {
+        ev.currentTarget.blur();
+        onToggleParkMap?.();
+      });
+      const holdMove = (id, key) => {
+        const el = $2(id);
+        if (!el) return;
+        el.addEventListener("pointerdown", (ev) => {
+          ev.preventDefault();
+          held.add(key);
+          try {
+            el.setPointerCapture(ev.pointerId);
+          } catch (_) {
+          }
+        });
+        for (const t of ["pointerup", "pointercancel"]) el.addEventListener(t, () => held.delete(key));
+      };
+      holdMove("walk-fwd-btn", "w");
+      holdMove("walk-back-btn", "s");
+      const sceneEl = $2("scene");
+      sceneEl?.addEventListener("pointerdown", (ev) => {
+        const round = getGame2().round;
+        if (!round?.walkCam?.active || ev.button !== 0 && ev.button !== 2) return;
+        Object.assign(drag, { id: ev.pointerId, x: ev.clientX, y: ev.clientY });
+        try {
+          sceneEl.setPointerCapture(ev.pointerId);
+        } catch (_) {
+        }
+      });
+      sceneEl?.addEventListener("pointermove", (ev) => {
+        const wc = getGame2().round?.walkCam;
+        if (drag.id !== ev.pointerId || !wc?.active) return;
+        const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+        drag.x = ev.clientX;
+        drag.y = ev.clientY;
+        wc.yawRad -= dx * 48e-4;
+        wc.pitchOffset = clamp29((wc.pitchOffset || 0) + dy * 14e-4, -0.22, 0.28);
+      });
+      for (const type of ["pointerup", "pointercancel"]) sceneEl?.addEventListener(type, (ev) => {
+        if (drag.id === ev.pointerId) drag.id = null;
+      });
+      sceneEl?.addEventListener("wheel", (ev) => {
+        const wc = getGame2().round?.walkCam;
+        if (!wc?.active) return;
+        ev.preventDefault();
+        wc.eyeH = clamp29(wc.eyeH + (ev.deltaY < 0 ? 4 : -4), EYE_MIN_FT, EYE_MAX_FT);
+      }, { passive: false });
+    }
+    function syncHud(round) {
+      const on = isActive(round);
+      const set = (id, prop, val) => {
+        const k = `${id}.${prop}`;
+        if (hudCache.get(k) === val) return;
+        hudCache.set(k, val);
+        const el = $2(id);
+        if (!el) return;
+        if (prop === "hidden") el.hidden = val;
+        else if (prop === "html") el.innerHTML = val;
+        else if (prop === "text") el.textContent = val;
+        else if (prop.startsWith("data-")) el.setAttribute(prop, val);
+      };
+      set("walk-btn", "data-on", String(on));
+      set("walk-btn", "html", on ? "EXIT WALK <kbd>G</kbd>" : "WALK <kbd>G</kbd>");
+      set("walk-bar", "hidden", !on);
+      if (!on) return;
+      const wc = round.walkCam;
+      const eyeTxt = `EYE ${Math.round(wc.eyeH)} FT`;
+      set("walk-readout", "text", `${groundElevText(round, wc)} \xB7 ${eyeTxt} \xB7 ${nearestLandmarkText(round, wc)}`);
+      set("walk-drop-btn", "hidden", round.mode !== "hole-practice");
+      set("walk-park-btn", "hidden", !isParkHole(round.hole));
+      set("walk-park-btn", "html", round.parkMapMode ? "HOLE MAP <kbd>TAB</kbd>" : "PARK MAP <kbd>TAB</kbd>");
+    }
+    return { bind, enter, exit, toggle, tick: tick2, isActive, handleKey, teleport, dropLieHere, syncHud };
+  }
+
   // src/game/practice-hud.mjs
   var feet = (n) => `${Math.round(n)} FT`;
   var sideWords = (ft) => Math.round(Math.abs(ft)) === 0 ? "ON THE LINE" : `${Math.round(Math.abs(ft))} FT ${ft > 0 ? "RIGHT" : "LEFT"}`;
@@ -43371,7 +43832,7 @@ table.worlds-card tr.you-row td {
   }
 
   // src/ui/hud-sync.mjs
-  var $2 = (id) => document.getElementById(id);
+  var $3 = (id) => document.getElementById(id);
   var pct = (n) => `${Math.max(0, Math.min(100, n)).toFixed(2)}%`;
   function windWords(round) {
     const mph = windMph(round.wind), lw = localWind(round);
@@ -43399,7 +43860,7 @@ table.worlds-card tr.you-row td {
       const key = `${id}.${prop}`;
       if (hudCache.get(key) === value) return;
       hudCache.set(key, value);
-      const el = $2(id);
+      const el = $3(id);
       if (!el) return;
       if (prop === "text") el.textContent = value;
       else if (prop === "html") el.innerHTML = value;
@@ -43456,7 +43917,7 @@ table.worlds-card tr.you-row td {
       put("map-ring", "hidden", !ring3);
       if (ring3) {
         const parkMode = Boolean(round.parkMapMode && isParkHole(round.hole));
-        const canvas = $2("minimap"), [px, py] = mapFrame(round.hole, canvas.clientWidth, canvas.clientHeight, parkMode ? null : mapFocusFor(round), parkMode).to(landing.x, landing.y);
+        const canvas = $3("minimap"), [px, py] = mapFrame(round.hole, canvas.clientWidth, canvas.clientHeight, parkMode ? null : mapFocusFor(round), parkMode).to(landing.x, landing.y);
         put("map-ring", "left", `${(px + 1.5).toFixed(1)}px`);
         put("map-ring", "top", `${(py + 1.5).toFixed(1)}px`);
       }
@@ -43495,7 +43956,7 @@ table.worlds-card tr.you-row td {
       const showClarity = Boolean(game.clarityOpen && !game.moreOpen && !game.mapOpen);
       put("clarity-bar", "hidden", !showClarity);
       if (showClarity) {
-        const bar = $2("clarity-bar");
+        const bar = $3("clarity-bar");
         if (bar) {
           const setOpt = (k, on, text = null) => {
             const b = bar.querySelector(`[data-clarity="${k}"]`);
@@ -43549,14 +44010,15 @@ table.worlds-card tr.you-row td {
         put("more-info", "html", `<b>${title}</b><span>${par} &middot; ${hudCache.get("stroke-line.text") || ""}</span><span>WIND ${wind.mph} ${wind.word}${gusts ? ` &middot; GUSTS TO ${gusts}` : ""}</span>`);
       }
       const canReplay = Boolean(round.lastThrow?.points?.length >= 2 && (round.mode === "range" || round.mode === "hole-practice" || phase === "debrief") && phase !== "flight");
-      const repActive = Boolean(canReplay && round.replay?.active);
-      const showCorner = Boolean(!repActive && !game.mapOpen && !game.moreOpen && (phase === "plan" || phase === "putt-plan" || phase === "flight" && isPractice(round)));
+      const walking = Boolean(round.walkCam?.active);
+      const repActive = Boolean(canReplay && round.replay?.active && !walking);
+      const showCorner = Boolean(!walking && !repActive && !game.mapOpen && !game.moreOpen && (phase === "plan" || phase === "putt-plan" || phase === "flight" && isPractice(round)));
       put("screen", "data-pull", "on");
       put("screen", "data-lab", round.specialtyPreset ? "on" : "off");
       put("shot-corner", "hidden", !showCorner);
       holdCtrl2.syncHud(round, showCorner);
-      put("plan-bar", "hidden", phase !== "plan" || repActive);
-      put("putt-bar", "hidden", phase !== "putt-plan");
+      put("plan-bar", "hidden", walking || phase !== "plan" || repActive);
+      put("putt-bar", "hidden", walking || phase !== "putt-plan");
       put("cheat-bar", "hidden", !cheatsOn2() || phase === "round-done");
       const hasParkMap = isParkHole(round.hole);
       put("map-mode-btn", "hidden", !hasParkMap);
@@ -43566,10 +44028,10 @@ table.worlds-card tr.you-row td {
         put("map-mode-btn", "data-on", String(pm));
       }
       put("arcs-btn", "data-on", String(Boolean(round.showArcs)));
-      put("lean-bar", "hidden", phase !== "flight" || !shows(round, "lean"));
-      put("debrief", "hidden", phase !== "debrief" || repActive);
-      put("hole-card", "hidden", phase !== "hole-done");
-      put("replay-bar", "hidden", !canReplay || holdCtrl2.isActive());
+      put("lean-bar", "hidden", walking || phase !== "flight" || !shows(round, "lean"));
+      put("debrief", "hidden", walking || phase !== "debrief" || repActive);
+      put("hole-card", "hidden", walking || phase !== "hole-done");
+      put("replay-bar", "hidden", walking || !canReplay || holdCtrl2.isActive());
       if (canReplay) {
         const pts = round.lastThrow.points, lastIdx = pts.length - 1;
         const idx = Math.max(0, Math.min(lastIdx, round.replay ? round.replay.index : lastIdx));
@@ -43587,7 +44049,7 @@ table.worlds-card tr.you-row td {
         put("replay-vec", "html", `3D VEC <kbd>O</kbd>: ${vecOn ? "ON" : "OFF"}`);
         put("replay-vec", "data-on", String(vecOn));
         put("replay-close", "hidden", !repActive);
-        const scrub = $2("replay-scrub");
+        const scrub = $3("replay-scrub");
         if (scrub.max !== String(lastIdx)) scrub.max = String(lastIdx);
         if (scrub.value !== String(idx)) scrub.value = String(idx);
         const err = round.lastThrow.releaseErr, fmtD = (v) => `${v >= 0 ? "+" : ""}${v.toFixed(1)}\xB0`;
@@ -43602,7 +44064,7 @@ table.worlds-card tr.you-row td {
       if (round.banner) {
         put("banner", "html", `${round.banner.text}${round.banner.sub ? `<small>${round.banner.sub}</small>` : ""}`);
         put("banner", "data-good", String(round.banner.good));
-        $2("banner").classList.toggle("good", round.banner.good);
+        $3("banner").classList.toggle("good", round.banner.good);
       }
       put("banner", "hidden", !round.banner || phase === "hole-done");
       if (phase === "plan") {
@@ -43665,8 +44127,8 @@ table.worlds-card tr.you-row td {
       }
       if (phase === "flight" && round.flight) {
         put("lean-fill", "width", pct((round.flight.leanFuel ?? 0) * 100));
-        $2("lean-left")?.classList.toggle("on", Boolean(game.lean.left));
-        $2("lean-right")?.classList.toggle("on", Boolean(game.lean.right));
+        $3("lean-left")?.classList.toggle("on", Boolean(game.lean.left));
+        $3("lean-right")?.classList.toggle("on", Boolean(game.lean.right));
       }
       if (phase === "debrief" && round.debrief) {
         const d = round.debrief;
@@ -47414,14 +47876,14 @@ table.worlds-card tr.you-row td {
   }
 
   // src/ui/screens-router.mjs
-  var $3 = (id) => document.getElementById(id);
+  var $4 = (id) => document.getElementById(id);
   var CLUB_TABS = Object.freeze([["play", "PLAY"], ["practice", "DRILLS"], ["you", "YOU"], ["bag", "BAG"]]);
   function createScreensRouter({ getGame: getGame2, demoOnly, onOpenMore, onClearHudCache, onCheatWin, onCancelHold }) {
     const save = () => savePlayer(getGame2(), demoOnly);
     function clubTab(id) {
       const game = getGame2();
       game.clubTab = CLUB_TABS.some(([tab]) => tab === id) ? id : "play";
-      const sheet = $3("overlay")?.querySelector(".sheet[data-club]");
+      const sheet = $4("overlay")?.querySelector(".sheet[data-club]");
       if (!sheet) return;
       const changed = sheet.dataset.tab && sheet.dataset.tab !== game.clubTab;
       sheet.dataset.tab = game.clubTab;
@@ -47435,9 +47897,9 @@ table.worlds-card tr.you-row td {
       game.editor = null;
       const targetView = demoOnly && view !== "round" && view !== "results" ? "worlds" : view;
       game.view = targetView;
-      $3("screen").dataset.view = targetView;
-      $3("hud").hidden = targetView !== "round";
-      const overlay = $3("overlay");
+      $4("screen").dataset.view = targetView;
+      $4("hud").hidden = targetView !== "round";
+      const overlay = $4("overlay");
       if (demoOnly && targetView === "worlds") {
         game.visiting = false;
         game.club = "pnw";
@@ -47755,11 +48217,11 @@ table.worlds-card tr.you-row td {
       else if (act === "tab") clubTab(arg);
       else if (act === "title") show("title");
       else if (act === "style") {
-        game.draft.name = $3("name-input")?.value || game.draft.name;
+        game.draft.name = $4("name-input")?.value || game.draft.name;
         game.draft.styleId = arg;
         show("new");
       } else if (act === "start") {
-        game.player = newPlayer({ name: $3("name-input")?.value || "Rookie", styleId: game.draft.styleId, seed: 1e3 + Math.floor(Math.random() * 9e3) });
+        game.player = newPlayer({ name: $4("name-input")?.value || "Rookie", styleId: game.draft.styleId, seed: 1e3 + Math.floor(Math.random() * 9e3) });
         game.offers = null;
         game.club = HOME_REGION;
         game.biome = HOME_REGION;
@@ -47876,11 +48338,12 @@ table.worlds-card tr.you-row td {
   }
 
   // src/ui/input-router.mjs
-  var $4 = (id) => document.getElementById(id);
+  var $5 = (id) => document.getElementById(id);
   function bindInputRouter({
     getGame: getGame2,
     onPhone: onPhone2,
     holdCtrl: holdCtrl2,
+    walkCtrl: walkCtrl2,
     onAction,
     onAdjust,
     onQuit,
@@ -47908,12 +48371,13 @@ table.worlds-card tr.you-row td {
       if (game.view !== "round" || !game.round) return;
       if (ev.target instanceof HTMLInputElement && ev.target.type !== "range") return;
       const round = game.round, key = ev.key.toLowerCase();
+      if (walkCtrl2?.handleKey(round, ev, down)) return;
       if (key === "a" || key === "arrowleft") game.lean.left = down;
       if (key === "d" || key === "arrowright") game.lean.right = down;
       if (holdCtrl2.handleKey(ev, down)) return;
       if (key === " " || key === "enter") {
         ev.preventDefault();
-        if (document.activeElement instanceof HTMLButtonElement && $4("hud")?.contains(document.activeElement)) document.activeElement.blur();
+        if (document.activeElement instanceof HTMLButtonElement && $5("hud")?.contains(document.activeElement)) document.activeElement.blur();
       }
       if (!down) return;
       const res = dispatchRoundKey(round, ev, {
@@ -47937,7 +48401,7 @@ table.worlds-card tr.you-row td {
     }
     document.addEventListener("keydown", (ev) => onKey(ev, true));
     document.addEventListener("keyup", (ev) => onKey(ev, false));
-    $4("overlay")?.addEventListener("click", (ev) => {
+    $5("overlay")?.addEventListener("click", (ev) => {
       const btn = ev.target.closest("[data-act]");
       if (btn) onOverlayAction(btn.dataset.act, btn.dataset.arg);
     });
@@ -47951,7 +48415,7 @@ table.worlds-card tr.you-row td {
       stepper.timer = 0;
       stepper.el = null;
     };
-    $4("hud").addEventListener("pointerdown", (ev) => {
+    $5("hud").addEventListener("pointerdown", (ev) => {
       const adj = ev.target.closest("[data-adj]");
       stopStepper();
       if (!adj || ev.button > 0) return;
@@ -47969,7 +48433,7 @@ table.worlds-card tr.you-row td {
         stepper.timer = 0;
       }
     });
-    $4("hud").addEventListener("click", (ev) => {
+    $5("hud").addEventListener("click", (ev) => {
       const adj = ev.target.closest("[data-adj]");
       if (adj) {
         const repeated = stepper.el === adj && stepper.done > 0;
@@ -47990,13 +48454,13 @@ table.worlds-card tr.you-row td {
       if (btn) btn.blur();
     });
     const drag = { id: null, x: 0, applied: 0, kind: "" };
-    $4("scene").addEventListener("contextmenu", (ev) => {
+    $5("scene").addEventListener("contextmenu", (ev) => {
       const game = getGame2();
       if (game.view === "round" && game.round) ev.preventDefault();
     });
-    $4("scene").addEventListener("pointerdown", (ev) => {
+    $5("scene").addEventListener("pointerdown", (ev) => {
       const game = getGame2(), round = game.round;
-      if (game.view !== "round" || !round || ev.button !== 0 && ev.button !== 2) return;
+      if (game.view !== "round" || !round || round.walkCam?.active || ev.button !== 0 && ev.button !== 2) return;
       const rightPan = ev.button === 2 && round.phase === "plan" && shows(round, "look");
       const kind = rightPan ? "look" : round.phase === "plan" && game.lookMode && shows(round, "look") ? "look" : round.phase === "plan" && shows(round, "aim") ? "aim" : round.phase === "putt-plan" ? "putt" : "";
       if (!kind) return;
@@ -48007,7 +48471,7 @@ table.worlds-card tr.you-row td {
       }
       if (game.moreOpen) onOpenMore(false);
     });
-    $4("scene").addEventListener("pointermove", (ev) => {
+    $5("scene").addEventListener("pointermove", (ev) => {
       const game = getGame2(), round = game.round;
       if (drag.id !== ev.pointerId || !round) return;
       if (drag.kind !== "putt" && round.phase !== "plan" || drag.kind === "putt" && round.phase !== "putt-plan") {
@@ -48022,37 +48486,37 @@ table.worlds-card tr.you-row td {
       }
       drag.applied += steps;
     });
-    for (const type of ["pointerup", "pointercancel"]) $4("scene").addEventListener(type, (ev) => {
+    for (const type of ["pointerup", "pointercancel"]) $5("scene").addEventListener(type, (ev) => {
       if (drag.id === ev.pointerId) drag.id = null;
     });
-    $4("aim-mode-btn")?.addEventListener("click", (ev) => {
+    $5("aim-mode-btn")?.addEventListener("click", (ev) => {
       ev.currentTarget.blur();
       const game = getGame2();
       game.lookMode = false;
       if (game.round) lookAround(game.round, 0);
     });
-    $4("view-mode-btn")?.addEventListener("click", (ev) => {
+    $5("view-mode-btn")?.addEventListener("click", (ev) => {
       ev.currentTarget.blur();
       const game = getGame2();
       if (!game.round || !shows(game.round, "look")) return;
       game.lookMode = !game.lookMode;
       if (!game.lookMode) lookAround(game.round, 0);
     });
-    $4("grip-btn")?.addEventListener("click", (ev) => {
+    $5("grip-btn")?.addEventListener("click", (ev) => {
       const r = getGame2().round;
       if (r) adjustPlan(r, { grip: r.plan.grip === "backhand" ? "forehand" : "backhand" });
       ev.currentTarget.blur();
     });
-    $4("line-btn")?.addEventListener("click", (ev) => {
+    $5("line-btn")?.addEventListener("click", (ev) => {
       onToggleLine();
       ev.currentTarget.blur();
     });
-    for (const id of ["step-btn", "putt-step-btn"]) $4(id)?.addEventListener("click", (ev) => {
+    for (const id of ["step-btn", "putt-step-btn"]) $5(id)?.addEventListener("click", (ev) => {
       const r = getGame2().round;
       if (r) cycleStepOut(r);
       ev.currentTarget.blur();
     });
-    for (const id of ["shot-mode-btn", "putt-mode-btn"]) $4(id)?.addEventListener("click", (ev) => {
+    for (const id of ["shot-mode-btn", "putt-mode-btn"]) $5(id)?.addEventListener("click", (ev) => {
       const r = getGame2().round;
       if (r) toggleShotMode(r);
       ev.currentTarget.blur();
@@ -48065,24 +48529,32 @@ table.worlds-card tr.you-row td {
     };
     const onMap = { id: null, frame: null, start: null, landing: null, aim: 0, moved: false, rect: null };
     const mapPoint = (ev) => onMap.frame.from(ev.clientX - onMap.rect.left - 1.5, ev.clientY - onMap.rect.top - 1.5);
-    $4("map-size")?.addEventListener("click", (ev) => {
+    $5("map-size")?.addEventListener("click", (ev) => {
       ev.stopPropagation();
       ev.currentTarget.blur();
       const g = getGame2();
       g.mapOpen = !g.mapOpen;
     });
-    $4("map-touch")?.addEventListener("click", () => {
+    $5("map-touch")?.addEventListener("click", () => {
       const g = getGame2();
       if (!g.mapOpen && !g.moreOpen) g.mapOpen = true;
     });
-    $4("map-touch")?.addEventListener("pointerdown", (ev) => {
+    $5("map-touch")?.addEventListener("pointerdown", (ev) => {
       const game = getGame2(), round = game.round;
       if (!game.mapOpen || ev.target.closest("#map-size")) return;
-      if (game.view !== "round" || !round || round.phase !== "plan" || !shows(round, "aim") || ev.button > 0) return;
-      const landing = planPreview(round)?.predictedLie, canvas = $4("minimap");
-      if (!landing) return;
+      if (game.view !== "round" || !round || ev.button > 0) return;
+      const canvas = $5("minimap");
       const parkMode = Boolean(round.parkMapMode && isParkHole(round.hole));
-      Object.assign(onMap, { id: ev.pointerId, frame: mapFrame(round.hole, canvas.clientWidth, canvas.clientHeight, parkMode ? null : mapFocusFor(round), parkMode), rect: ev.currentTarget.getBoundingClientRect(), landing, aim: round.plan.aimDeg, moved: false });
+      const frame2 = mapFrame(round.hole, canvas.clientWidth, canvas.clientHeight, parkMode ? null : mapFocusFor(round), parkMode);
+      if (round.walkCam?.active) {
+        const rect2 = ev.currentTarget.getBoundingClientRect();
+        walkCtrl2?.teleport(round, frame2.from(ev.clientX - rect2.left - 1.5, ev.clientY - rect2.top - 1.5));
+        return;
+      }
+      if (round.phase !== "plan" || !shows(round, "aim")) return;
+      const landing = planPreview(round)?.predictedLie;
+      if (!landing) return;
+      Object.assign(onMap, { id: ev.pointerId, frame: frame2, rect: ev.currentTarget.getBoundingClientRect(), landing, aim: round.plan.aimDeg, moved: false });
       onMap.start = mapPoint(ev);
       ev.currentTarget.dataset.held = "true";
       try {
@@ -48090,7 +48562,7 @@ table.worlds-card tr.you-row td {
       } catch (_) {
       }
     });
-    $4("map-touch")?.addEventListener("pointermove", (ev) => {
+    $5("map-touch")?.addEventListener("pointermove", (ev) => {
       const round = getGame2().round;
       if (onMap.id !== ev.pointerId || !round || round.phase !== "plan") return;
       const now = mapPoint(ev), dx = now.x - onMap.start.x, dy = now.y - onMap.start.y;
@@ -48098,7 +48570,7 @@ table.worlds-card tr.you-row td {
       onMap.moved = true;
       placeOnMap(round, { x: onMap.landing.x + dx, y: onMap.landing.y + dy }, onMap.landing, onMap.aim);
     });
-    for (const type of ["pointerup", "pointercancel"]) $4("map-touch")?.addEventListener(type, (ev) => {
+    for (const type of ["pointerup", "pointercancel"]) $5("map-touch")?.addEventListener(type, (ev) => {
       if (onMap.id !== ev.pointerId) return;
       const round = getGame2().round;
       if (type === "pointerup" && !onMap.moved && round?.phase === "plan") placeOnMap(round, onMap.start, onMap.landing, onMap.aim);
@@ -48106,14 +48578,20 @@ table.worlds-card tr.you-row td {
       ev.currentTarget.dataset.held = "false";
     });
     const onDeskMap = { id: null, frame: null, rect: null, landing: null, aim: 0 };
-    $4("minimap")?.addEventListener("pointerdown", (ev) => {
+    $5("minimap")?.addEventListener("pointerdown", (ev) => {
       const game = getGame2(), round = game.round;
-      if (onPhone2() || ev.shiftKey || ev.button > 0 || game.view !== "round" || !round || round.phase !== "plan" || !shows(round, "aim")) return;
-      const landing = planPreview(round)?.predictedLie, canvas = $4("minimap");
-      if (!landing) return;
+      if (onPhone2() || ev.shiftKey || ev.button > 0 || game.view !== "round" || !round) return;
+      const canvas = $5("minimap");
       const parkMode = Boolean(round.parkMapMode && isParkHole(round.hole));
       const frame2 = mapFrame(round.hole, canvas.clientWidth, canvas.clientHeight, parkMode ? null : mapFocusFor(round), parkMode);
       const rect2 = canvas.getBoundingClientRect();
+      if (round.walkCam?.active) {
+        walkCtrl2?.teleport(round, frame2.from(ev.clientX - rect2.left, ev.clientY - rect2.top));
+        return;
+      }
+      if (round.phase !== "plan" || !shows(round, "aim")) return;
+      const landing = planPreview(round)?.predictedLie;
+      if (!landing) return;
       Object.assign(onDeskMap, { id: ev.pointerId, frame: frame2, rect: rect2, landing, aim: round.plan.aimDeg });
       const pt = frame2.from(ev.clientX - rect2.left, ev.clientY - rect2.top);
       placeOnMap(round, pt, landing, round.plan.aimDeg);
@@ -48122,60 +48600,60 @@ table.worlds-card tr.you-row td {
       } catch (_) {
       }
     });
-    $4("minimap")?.addEventListener("pointermove", (ev) => {
+    $5("minimap")?.addEventListener("pointermove", (ev) => {
       const round = getGame2().round;
       if (onDeskMap.id !== ev.pointerId || !round || round.phase !== "plan") return;
       const pt = onDeskMap.frame.from(ev.clientX - onDeskMap.rect.left, ev.clientY - onDeskMap.rect.top);
       placeOnMap(round, pt, onDeskMap.landing, onDeskMap.aim);
     });
-    for (const type of ["pointerup", "pointercancel"]) $4("minimap")?.addEventListener(type, (ev) => {
+    for (const type of ["pointerup", "pointercancel"]) $5("minimap")?.addEventListener(type, (ev) => {
       if (onDeskMap.id === ev.pointerId) onDeskMap.id = null;
     });
-    $4("minimap")?.addEventListener("click", (ev) => {
+    $5("minimap")?.addEventListener("click", (ev) => {
       const game = getGame2(), round = game.round;
       if (!round || round.mode !== "hole-practice" || !ev.shiftKey) return;
-      const canvas = $4("minimap"), rect2 = canvas.getBoundingClientRect();
+      const canvas = $5("minimap"), rect2 = canvas.getBoundingClientRect();
       const parkMode = Boolean(round.parkMapMode && isParkHole(round.hole));
       const frame2 = mapFrame(round.hole, canvas.clientWidth, canvas.clientHeight, parkMode ? null : mapFocusFor(round), parkMode);
       const pt = frame2.from(ev.clientX - rect2.left, ev.clientY - rect2.top);
       dropPracticeLie(round, pt);
     });
-    $4("more-btn")?.addEventListener("click", (ev) => {
+    $5("more-btn")?.addEventListener("click", (ev) => {
       ev.currentTarget.blur();
       onOpenMore(!getGame2().moreOpen);
     });
-    $4("disc-btn")?.addEventListener("click", (ev) => {
+    $5("disc-btn")?.addEventListener("click", (ev) => {
       ev.currentTarget.blur();
       const g = getGame2();
       g.bagOpen = !g.bagOpen;
     });
-    $4("look-chip")?.addEventListener("click", (ev) => {
+    $5("look-chip")?.addEventListener("click", (ev) => {
       ev.currentTarget.blur();
       const g = getGame2();
       if (!g.round || !shows(g.round, "look")) return;
       g.lookMode = !g.lookMode;
       if (!g.lookMode) lookAround(g.round, 0);
     });
-    $4("line-chip")?.addEventListener("click", (ev) => {
+    $5("line-chip")?.addEventListener("click", (ev) => {
       ev.currentTarget.blur();
       onToggleLine();
     });
-    $4("hud").addEventListener("pointerdown", (ev) => {
+    $5("hud").addEventListener("pointerdown", (ev) => {
       const g = getGame2();
       if (g.mapOpen && !ev.target.closest("#map-touch")) g.mapOpen = false;
     });
-    $4("hud").addEventListener("pointerdown", (ev) => {
+    $5("hud").addEventListener("pointerdown", (ev) => {
       const g = getGame2();
       if (g.bagOpen && !ev.target.closest("#bag-chips, #disc-btn")) g.bagOpen = false;
     });
-    $4("hud").addEventListener("pointerdown", (ev) => {
+    $5("hud").addEventListener("pointerdown", (ev) => {
       const g = getGame2();
       if (g.moreOpen && !ev.target.closest("#more, #more-btn")) onOpenMore(false);
     });
-    $4("screen").addEventListener("contextmenu", (ev) => {
+    $5("screen").addEventListener("contextmenu", (ev) => {
       if (onPhone2() && !(ev.target instanceof HTMLInputElement)) ev.preventDefault();
     });
-    for (const id of ["practice-strip", "more-practice"]) $4(id)?.addEventListener("click", (ev) => {
+    for (const id of ["practice-strip", "more-practice"]) $5(id)?.addEventListener("click", (ev) => {
       const btn = ev.target.closest("[data-practice]"), game = getGame2();
       if (!btn || !game.round) return;
       if (btn.dataset.practice.startsWith("preset:")) {
@@ -48197,36 +48675,36 @@ table.worlds-card tr.you-row td {
       }
       btn.blur();
     });
-    $4("replay-play")?.addEventListener("click", (ev) => {
+    $5("replay-play")?.addEventListener("click", (ev) => {
       const r = getGame2().round;
       if (r) toggleReplayPlay(r);
       ev.currentTarget.blur();
     });
-    $4("replay-prev")?.addEventListener("click", (ev) => {
+    $5("replay-prev")?.addEventListener("click", (ev) => {
       const r = getGame2().round;
       if (r) stepReplay(r, ev.shiftKey ? -1 : -5);
       ev.currentTarget.blur();
     });
-    $4("replay-next")?.addEventListener("click", (ev) => {
+    $5("replay-next")?.addEventListener("click", (ev) => {
       const r = getGame2().round;
       if (r) stepReplay(r, ev.shiftKey ? 1 : 5);
       ev.currentTarget.blur();
     });
-    $4("replay-scrub")?.addEventListener("input", (ev) => {
+    $5("replay-scrub")?.addEventListener("input", (ev) => {
       const r = getGame2().round;
       if (r) scrubReplay(r, Number(ev.currentTarget.value));
     });
-    $4("replay-speed")?.addEventListener("click", (ev) => {
+    $5("replay-speed")?.addEventListener("click", (ev) => {
       const r = getGame2().round;
       if (r) cycleReplaySpeed(r);
       ev.currentTarget.blur();
     });
-    $4("replay-cam")?.addEventListener("click", (ev) => {
+    $5("replay-cam")?.addEventListener("click", (ev) => {
       const r = getGame2().round;
       if (r) toggleReplayCam(r);
       ev.currentTarget.blur();
     });
-    $4("replay-vec")?.addEventListener("click", (ev) => {
+    $5("replay-vec")?.addEventListener("click", (ev) => {
       const r = getGame2().round;
       if (r) {
         if (!r.replay?.active && r.lastThrow?.points?.length >= 2) {
@@ -48236,53 +48714,53 @@ table.worlds-card tr.you-row td {
       }
       ev.currentTarget.blur();
     });
-    $4("replay-rethrow")?.addEventListener("click", (ev) => {
+    $5("replay-rethrow")?.addEventListener("click", (ev) => {
       const g = getGame2();
       if (g.round) rethrowLast(g.round, g.lastNow);
       ev.currentTarget.blur();
     });
-    $4("replay-close")?.addEventListener("click", (ev) => {
+    $5("replay-close")?.addEventListener("click", (ev) => {
       const r = getGame2().round;
       if (r) closeReplay(r);
       ev.currentTarget.blur();
     });
-    $4("debrief-rethrow")?.addEventListener("click", (ev) => {
+    $5("debrief-rethrow")?.addEventListener("click", (ev) => {
       const g = getGame2();
       if (g.round) rethrowLast(g.round, g.lastNow);
       ev.currentTarget.blur();
     });
-    for (const id of ["debrief-btn", "hole-card-btn"]) $4(id)?.addEventListener("click", (ev) => {
+    for (const id of ["debrief-btn", "hole-card-btn"]) $5(id)?.addEventListener("click", (ev) => {
       ev.currentTarget.blur();
       onAction();
     });
-    $4("quit-btn")?.addEventListener("click", (ev) => {
+    $5("quit-btn")?.addEventListener("click", (ev) => {
       ev.currentTarget.blur();
       onQuit();
     });
-    $4("sfx-btn")?.addEventListener("click", (ev) => {
+    $5("sfx-btn")?.addEventListener("click", (ev) => {
       ev.currentTarget.blur();
       onToggleSfx();
     });
-    $4("arc-btn")?.addEventListener("click", (ev) => {
+    $5("arc-btn")?.addEventListener("click", (ev) => {
       ev.currentTarget.blur();
       onTogglePreviewArc();
     });
-    $4("clarity-btn")?.addEventListener("click", (ev) => {
+    $5("clarity-btn")?.addEventListener("click", (ev) => {
       ev.currentTarget.blur();
       const g = getGame2();
       g.clarityOpen = !g.clarityOpen;
     });
-    $4("clarity-bar")?.addEventListener("click", (ev) => {
+    $5("clarity-bar")?.addEventListener("click", (ev) => {
       const btn = ev.target.closest("[data-clarity]");
       if (!btn) return;
       btn.blur();
       onToggleClarity(btn.dataset.clarity);
     });
-    $4("map-mode-btn")?.addEventListener("click", (ev) => {
+    $5("map-mode-btn")?.addEventListener("click", (ev) => {
       ev.currentTarget.blur();
       onToggleParkMap();
     });
-    $4("cheat-bar")?.addEventListener("click", (ev) => {
+    $5("cheat-bar")?.addEventListener("click", (ev) => {
       const btn = ev.target.closest("[data-cheat]");
       if (!btn) return;
       btn.blur();
@@ -48291,7 +48769,7 @@ table.worlds-card tr.you-row td {
       else if (btn.dataset.cheat === "win") onCheatWin();
     });
     const bindLean = (id, side) => {
-      const el = $4(id);
+      const el = $5(id);
       if (!el) return;
       el.addEventListener("pointerdown", (ev) => {
         getGame2().lean[side] = true;
@@ -48310,7 +48788,7 @@ table.worlds-card tr.you-row td {
 
   // src/game/main.mjs
   var DEMO_ONLY = typeof __DEMO_ONLY__ !== "undefined" && __DEMO_ONLY__;
-  var $5 = (id) => document.getElementById(id);
+  var $6 = (id) => document.getElementById(id);
   initPreferences();
   var store = createStore({
     view: "title",
@@ -48336,12 +48814,12 @@ table.worlds-card tr.you-row td {
   function openMore(open) {
     const game = getGame();
     game.moreOpen = Boolean(open);
-    const el = $5("more"), btn = $5("more-btn");
+    const el = $6("more"), btn = $6("more-btn");
     if (el) el.dataset.open = String(game.moreOpen);
     if (btn) btn.setAttribute("aria-expanded", String(game.moreOpen));
   }
   function resize() {
-    const screen = $5("screen");
+    const screen = $6("screen");
     const nextLayout = layoutMode({ width: window.innerWidth, height: window.innerHeight, coarse: window.matchMedia?.("(pointer: coarse)")?.matches || false });
     store.dispatch({ type: "SET_LAYOUT", layout: nextLayout });
     const game = getGame(), phone = nextLayout !== "desk";
@@ -48409,6 +48887,7 @@ table.worlds-card tr.you-row td {
     hudCache: hud.hudCache,
     onPhone
   });
+  var walkCtrl = createWalkController({ getGame, onToggleParkMap: toggleParkMap, onCancelHold: (opts) => holdCtrl.cancelHold(opts) });
   screens = createScreensRouter({
     getGame,
     demoOnly: DEMO_ONLY,
@@ -48423,10 +48902,12 @@ table.worlds-card tr.you-row td {
     }
   });
   holdCtrl.bind();
+  walkCtrl.bind();
   bindInputRouter({
     getGame,
     onPhone,
     holdCtrl,
+    walkCtrl,
     onAction: action,
     onAdjust: adjust,
     onQuit: () => {
@@ -48475,6 +48956,7 @@ table.worlds-card tr.you-row td {
       round.lean = round.phase === "flight" && shows(round, "lean") ? (game.lean.right ? 1 : 0) - (game.lean.left ? 1 : 0) : 0;
       round.showArcs = arcsOn(game);
       round.hidePreviewArc = !previewArcOn(game);
+      walkCtrl.tick(round, dt);
       tick(round, now, dt);
       while (round.sounds.length) playSfx(round.sounds.shift());
       if (round.records?.length) logPlay(game, round.records.splice(0));
@@ -48486,12 +48968,13 @@ table.worlds-card tr.you-row td {
       if (round.phase === "round-done") {
         screens.endRound();
       } else {
-        drawScene($5("scene"), round, now, sprite);
-        drawMap($5("minimap"), round);
+        drawScene($6("scene"), round, now, sprite);
+        drawMap($6("minimap"), round);
         hud.syncHud(round);
+        walkCtrl.syncHud(round);
       }
     } else if (game.view !== "showcase") {
-      drawBackdrop($5("scene"), now, sprite, game.view === "title" || game.view === "new" || !game.player ? HOME_REGION : game.club);
+      drawBackdrop($6("scene"), now, sprite, game.view === "title" || game.view === "new" || !game.player ? HOME_REGION : game.club);
     }
     requestAnimationFrame(frame);
   }
@@ -48504,7 +48987,7 @@ table.worlds-card tr.you-row td {
   sendPlayLog(getGame());
 })();
 </script>
-<script>window.__BUILD__={"lane":"main","commit":"cdae5d3","subject":"Land native Alex Clark CoursePack, offline probe/compiler tools, and juniper species fix","branch":"main","time":"2026-12-12T05:27:06.735Z","dirty":true};</script>
+<script>window.__BUILD__={"lane":"main","commit":"06ee640","subject":"Add Free Walk mode (roaming 3D DTM drape, WASD/drag/height/map-teleport, drop lie)","branch":"main","time":"2026-12-12T05:51:43.222Z","dirty":true};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.
