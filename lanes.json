@@ -33,10 +33,10 @@
  },
  "link-player": {
   "lane": "link-player",
-  "commit": "d10b506",
-  "subject": "The link plays as a good player; Y switches the trial flight constants; the graphics-card flights are gone",
+  "commit": "3ae9bd6",
+  "subject": "The link player's arm is Power 5: the longest drive 353 to 385 ft, not 569",
   "branch": "",
-  "time": "2026-12-13T03:34:03.525Z",
+  "time": "2026-12-13T04:52:45.431Z",
   "dirty": false
  }
 }
