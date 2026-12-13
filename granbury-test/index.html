@@ -1005,6 +1005,11 @@ html[data-layout=wide] {
   margin-left: 2px;
   font-size: 9px;
 }
+@media (max-width: 400px) {
+  #screen.phone[data-pull=on] #flight-facts {
+    grid-template-columns: repeat(2, auto);
+  }
+}
 #screen.phone[data-pull=on] #plan-lands {
   left: var(--L);
   right: calc(var(--R) + 218px);
@@ -1444,9 +1449,19 @@ html[data-layout=wide] {
   bottom: 0;
   pointer-events: auto;
 }
+#screen[data-layout=wide] {
+  --plate-w: 200px;
+}
+#screen[data-layout=wide] #hole-plate {
+  box-sizing: border-box;
+  max-width: var(--plate-w);
+}
+#screen[data-layout=wide] #hole-plate .plate-title {
+  white-space: normal;
+}
 #screen[data-layout=wide] #practice-strip,
 #screen[data-layout=wide].shell #practice-strip {
-  left: calc(var(--L) + 200px);
+  left: calc(var(--L) + var(--plate-w) + 6px);
   right: calc(var(--R) + 184px);
   top: var(--T);
 }
@@ -44931,19 +44946,19 @@ table.worlds-card tr.you-row td {
     drawReplayVectorOverlay(ctx, w, h, scene, round);
   }
   var backdropSlot = "";
-  function backdropScene(nowMs, sprite, courseId = "pnw") {
+  function backdropScene(nowMs, sprite, courseId = "pnw", frame2 = null) {
     const hole2 = pnwHole(1, windFromCompass(3, 200));
     const st = startPlayHole(hole2);
     const ui = { era: GAME_ERA, cameraAnchorLie: st.lie, cameraMode: "tee", viewMode: "fairway", grip: "backhand", xstep: { phase: "idle" }, sling: {}, putt: {}, archetypeSprite: sprite, rangeTraces: [] };
     const shown = renderHole(hole2, treesInView(hole2, st.lie));
-    const scene = buildCockpitScene({ hole: shown, st, ui: shown.heightAt ? { ...ui, groundAt: shown.heightAt } : ui, preview: null, ghost: null, philRes: null, wind: { along: 0, across: 2, speedMph: 3 }, clockMs: nowMs });
+    const scene = buildCockpitScene({ hole: shown, st, ui: shown.heightAt ? { ...ui, groundAt: shown.heightAt } : ui, preview: null, ghost: null, philRes: null, wind: { along: 0, across: 2, speedMph: 3 }, clockMs: nowMs, frame: frame2 });
     return trimForest(dressScene(scene, shown));
   }
   function drawBackdrop(canvas, nowMs, sprite, courseId = "pnw") {
-    const slot = `${renderEra}|${courseId}|${Math.floor(nowMs / 140)}`;
+    const slot = `${renderEra}|${courseId}|${Math.floor(nowMs / 140)}|${canvas.clientWidth}x${canvas.clientHeight}`;
     if (slot === backdropSlot && canvas.width > 1) return;
     backdropSlot = slot;
-    const scene = backdropScene(nowMs, sprite, courseId);
+    const scene = backdropScene(nowMs, sprite, courseId, sceneFrame({ width: canvas.clientWidth, height: canvas.clientHeight }));
     const { ctx, w, h } = fitCanvas(canvas);
     const surf = renderHibitScene(scene);
     applyPlanes(surf, scene, nowMs, courseId);
@@ -53419,7 +53434,7 @@ table.worlds-card tr.you-row td {
   sendPlayLog(getGame());
 })();
 </script>
-<script>window.__BUILD__={"lane":"granbury-test","commit":"23c4c6a","subject":"Play mode and debug mode: one switch hides the developer HUD","branch":"main","time":"2026-12-12T22:40:47.431Z","dirty":true};</script>
+<script>window.__BUILD__={"lane":"granbury-test","commit":"ebd5b82","subject":"Engine page: what the still tunnel can and cannot say about a spinning disc, and the tuning targets with their evidence","branch":"","time":"2026-12-13T01:16:16.964Z","dirty":false};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.
