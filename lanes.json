@@ -25,10 +25,10 @@
  },
  "granbury-test": {
   "lane": "granbury-test",
-  "commit": "b99f0ab",
-  "subject": "Flight f4-wind rerun for the 2° nose default; game.html rebuilt",
+  "commit": "3d1835b",
+  "subject": "Rebuild on main 6fbb1bf; flight f4-wind rerun",
   "branch": "claude/granbury-demo",
-  "time": "2026-12-13T03:38:37.025Z",
+  "time": "2026-12-13T04:03:30.486Z",
   "dirty": false
  },
  "link-player": {
