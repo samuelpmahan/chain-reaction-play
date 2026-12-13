@@ -1,1 +1,1 @@
-{"lane":"granbury-test","commit":"5649633","subject":"Granbury demo: a live landing readout under the map; suggestions keep a margin from water and OB, try a flat nose, and pick the safe side of the basket","branch":"claude/granbury-demo","time":"2026-12-13T04:20:55.018Z","dirty":false}
+{"lane":"granbury-test","commit":"3adb56c","subject":"Granbury demo: suggestion off the main thread's critical path, landing view, hole preview","branch":"claude/granbury-demo","time":"2026-12-13T04:39:43.952Z","dirty":false}

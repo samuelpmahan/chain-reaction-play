@@ -2403,6 +2403,62 @@ button:disabled {
   font-weight: 600;
   min-height: 1.3em;
 }
+#map-legend:empty {
+  display: none;
+}
+#land-box {
+  margin-top: calc(var(--px) * 1.4);
+  border: calc(var(--px) * 0.6) solid var(--green);
+  background: rgba(123, 216, 143, 0.12);
+}
+#land-box[hidden] {
+  display: none;
+}
+#land-feed {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: #0b101d;
+}
+#land-read {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  column-gap: calc(var(--px) * 2);
+  row-gap: calc(var(--px) * 0.6);
+  padding: calc(var(--px) * 1.4) calc(var(--px) * 2);
+}
+#land-sub {
+  grid-column: 1 / -1;
+}
+#land-box .land-head {
+  font-family: var(--pixel);
+  font-size: var(--t-tiny);
+  color: var(--green);
+}
+#land-big {
+  font-family: var(--pixel);
+  font-weight: 400;
+  font-size: calc(var(--px) * 5.5);
+  line-height: 1.1;
+  color: var(--ink);
+}
+#land-sub {
+  font-size: var(--t-small);
+  font-weight: 700;
+  color: var(--ink);
+}
+#land-box[data-bad=true] {
+  border-color: var(--red);
+  background: rgba(255, 107, 107, 0.2);
+}
+#land-box[data-bad=true] .land-head,
+#land-box[data-bad=true] #land-big {
+  color: var(--red);
+}
+#land-box[data-bad=true] #land-big {
+  font-size: calc(var(--px) * 4.2);
+}
 #putt-step-ctl[data-blocked=true] {
   border-color: var(--gold);
   background: rgba(44, 34, 16, 0.92);
@@ -3351,6 +3407,33 @@ button:disabled {
   text-align: center;
   border-color: var(--sky);
   padding: calc(var(--px) * 1) calc(var(--px) * 2);
+}
+#cam-tour {
+  position: absolute;
+  left: 50%;
+  top: 18%;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--px) * 1.4);
+  background: var(--panel);
+  border: calc(var(--px) * 0.6) solid var(--sky);
+  padding: calc(var(--px) * 2) calc(var(--px) * 4);
+  pointer-events: none;
+}
+#cam-tour[hidden] {
+  display: none;
+}
+#cam-tour-view {
+  font-family: var(--pixel);
+  font-weight: 400;
+  font-size: var(--t-head);
+  color: var(--sky);
+}
+#cam-tour span {
+  font-size: var(--t-small);
+  font-weight: 700;
+  color: var(--ink);
 }
 #banner {
   position: absolute;
@@ -5272,6 +5355,8 @@ table.worlds-card tr.you-row td {
       </div>
       <canvas id="minimap" aria-label="Top-down map of the hole with your planned line"></canvas>
       <div id="map-legend"></div>
+      <!-- While planning: where the throw as planned comes to rest, redrawn with every change. -->
+      <div id="land-box" hidden><canvas id="land-feed" aria-label="Close look at where the planned throw lands"></canvas><div id="land-read" role="status" aria-live="polite"><span class="land-head">LANDS</span><b id="land-big"></b><span id="land-sub"></span></div></div>
       <!-- Upright: the map is touched. The ring is the pictured landing; dragging it aims. -->
       <div id="map-touch" class="phone-only"><div id="map-ring" hidden></div><span id="map-tip" hidden></span><button type="button" id="map-size" aria-label="Open the map">&#10530;</button></div>
     </aside>
@@ -5307,6 +5392,8 @@ table.worlds-card tr.you-row td {
     <!-- LIVE COURSE EDITOR (Practice mode, debug mode only: nudge/move tees, pins, bends, add/delete trees & copy JSON) -->
     <section id="course-editor" class="panel debug-only" hidden aria-label="Live course editor"></section>
     <div id="banner" hidden></div>
+    <!-- The look down the hole at a tee (hole-preview.mjs): which V view is showing. -->
+    <div id="cam-tour" hidden><b id="cam-tour-view"></b><span>V CHANGES THE CAMERA &middot; ANY KEY TO PLAY</span></div>
 
     <!-- DIEGETIC VERTICAL HI-BIT REACH-BACK / CHAIN-PACE COLUMN (rises beside the console while holding; never blocks center fairway!) -->
     <div id="hold-bar" class="panel" hidden aria-live="off">
@@ -29363,7 +29450,16 @@ table.worlds-card tr.you-row td {
   }
   var groundAt = (round, x, y) => round.hole?.heightAt ? round.hole.heightAt(x, y) : 0;
   var onGround = (round, pts) => round.hole?.heightAt && pts ? pts.map((p) => ({ ...p, z: (p.z ?? 0) + round.hole.heightAt(p.x, p.y) })) : pts;
+  function landingCam(round, anchor, at) {
+    const dx = at.x - anchor.x, dy = at.y - anchor.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+    const back = Math.min(LANDING_CAM.backFt, d * 0.6);
+    const eyeX = at.x - ux * back, eyeY = at.y - uy * back, atZ = groundAt(round, at.x, at.y);
+    const eyeZ = Math.max(atZ + LANDING_CAM.upFt, groundAt(round, eyeX, eyeY) + 8);
+    return { eyeX, eyeY, eyeZ, fwdX: ux, fwdY: uy, lookAt: { x: at.x, y: at.y, z: atZ }, horizonOffset: LANDING_CAM.horizonOffset, disc: null, u: 1, gone: d - back };
+  }
+  var LANDING_CAM = Object.freeze({ backFt: 46, upFt: 24, horizonOffset: -0.12 });
   function buildScoutCam(round, anchor, lookAt) {
+    if (round.landingFeed) return landingCam(round, anchor, round.landingFeed);
     const view = round.camView || "tee";
     if (view === "tee") return null;
     if (view === "park" && isParkHole(round?.hole)) {
@@ -29547,7 +29643,7 @@ table.worlds-card tr.you-row td {
         u: 1,
         gone: 0
       };
-    } else if (round.phase === "plan" && !putting && round.camView && round.camView !== "tee") {
+    } else if (round.phase === "plan" && !putting && (round.landingFeed || round.camView && round.camView !== "tee")) {
       followCam = buildScoutCam(round, anchorLie, lookAt);
     }
     const plan = !replaying && !round.walkCam?.active && round.phase === "plan" ? planPreview2(round) : null;
@@ -32588,6 +32684,50 @@ table.worlds-card tr.you-row td {
     };
   }
 
+  // src/game/hole-preview.mjs
+  var HOLE_PREVIEW = Object.freeze({
+    views: Object.freeze(["green", "mid", "high", "tee"]),
+    stepMs: 1100
+  });
+  var VIEW_NUMBER = Object.freeze({ tee: 1, high: 2, mid: 3, green: 4, park: 5 });
+  var VIEW_NAME = Object.freeze({ tee: "TEE", high: "HIGH", mid: "MID", green: "GREEN", park: "PARK" });
+  function showView(round, view) {
+    const lie = round.anchorLie || round.st?.lie;
+    round.camView = view;
+    round.lookDeg = 0;
+    if (lie) round.lookKey = `${lie.x},${lie.y}`;
+  }
+  function startHolePreview(round) {
+    round.holePreview = { atMs: null, view: HOLE_PREVIEW.views[0] };
+    showView(round, HOLE_PREVIEW.views[0]);
+  }
+  function endHolePreview(round) {
+    if (!round?.holePreview) return false;
+    round.holePreview = null;
+    showView(round, "tee");
+    return true;
+  }
+  function tickHolePreview(round, nowMs) {
+    const hp = round?.holePreview;
+    if (!hp) return;
+    if (round.phase !== "plan") {
+      endHolePreview(round);
+      return;
+    }
+    if (hp.atMs === null) hp.atMs = nowMs;
+    const step = Math.floor((nowMs - hp.atMs) / HOLE_PREVIEW.stepMs);
+    if (step >= HOLE_PREVIEW.views.length) {
+      endHolePreview(round);
+      return;
+    }
+    hp.view = HOLE_PREVIEW.views[step];
+    if (round.camView !== hp.view) showView(round, hp.view);
+  }
+  function holePreviewCaption(round) {
+    const view = round?.holePreview?.view;
+    return view ? { number: VIEW_NUMBER[view], name: VIEW_NAME[view] } : null;
+  }
+
   // src/game/session.mjs
   var clamp21 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
   var wrapDeg2 = (d) => ((d + 180) % 360 + 360) % 360 - 180;
@@ -33367,6 +33507,7 @@ table.worlds-card tr.you-row td {
     prepareTeePlan(round);
     resetPlan(round);
     round.phase = "plan";
+    if (round.player?.suggestShots) startHolePreview(round);
   }
   function placeOnLadder(round) {
     const feet2 = PUTT_LADDER_FT[round.station];
@@ -33671,78 +33812,125 @@ table.worlds-card tr.you-row td {
       solvePower: DEMO_BUILD || throwLevel(round) === "marked" || throwLevel(round) === "whip",
       solveAim: false
     });
-    round.suggestedShot = round.player?.suggestShots ? suggestShot(round) : null;
+    if (round.player?.suggestShots) askSuggestion(round);
     round.plan.effort = Math.min(round.plan.effort, effortCap(round));
     round.previewKey = "";
   }
   var SHOT_HAZARDS = /* @__PURE__ */ new Set(["tree", "water", "ob", "bale", "bramble"]);
   var PENALTIES = /* @__PURE__ */ new Set(["water", "ob"]);
   var BESIDE_BASKET_FT = 6;
+  var CLOSE_FT = 8;
   var MARGIN = Object.freeze({ effort: 0.04, aimDeg: 2 });
-  function suggestShot(round) {
-    if (round.phase !== "plan" || round.st.distanceToTargetFt <= CIRCLE_TWO_FEET) return null;
-    const plan = round.plan, lie = round.st.lie, target = aimPoint(round), cap = effortCap(round);
-    const every = round.hole?.trees?.length ? 1 : 6;
-    const fly = (s, step) => imaginedFlight(round, { effort: s.effort, aim: s.aimDeg, hyzerAngle: plan.hyzerDeg, launchAngle: plan.launchDeg, noseDeg: s.noseDeg, grip: plan.grip }, believedDisc(s.disc), windRead(s.disc), lie, target, step);
-    const ending = (s, step = every) => {
-      const raw = fly(s, step), traced = traceOf(round, raw.points, s.disc, plan.grip).preview;
-      return { outcome: traced.predictedOutcome, at: traced.predictedLie || raw.landing };
-    };
-    const powerFor = (s, goal) => {
-      const want = dist6(goal, lie) || 1, ux = (goal.x - lie.x) / want, uy = (goal.y - lie.y) / want;
-      const carry = (effort) => {
-        const at = fly({ ...s, effort }, 6).landing;
-        return (at.x - lie.x) * ux + (at.y - lie.y) * uy;
-      };
-      if (carry(cap) <= want) return cap;
-      let lo = 0.05, hi = cap;
-      for (let i = 0; i < 7; i += 1) {
-        const mid = (lo + hi) / 2;
-        if (carry(mid) < want) lo = mid;
-        else hi = mid;
-      }
-      return +((lo + hi) / 2).toFixed(2);
-    };
-    const safeEnd = (s) => {
-      const end = ending(s);
-      if (SHOT_HAZARDS.has(end.outcome)) return null;
-      const near3 = [{ effort: Math.min(cap, s.effort + MARGIN.effort) }, { effort: Math.max(0.05, s.effort - MARGIN.effort) }, { aimDeg: s.aimDeg + MARGIN.aimDeg }, { aimDeg: s.aimDeg - MARGIN.aimDeg }];
-      return near3.some((d) => PENALTIES.has(ending({ ...s, ...d }, 6).outcome)) ? null : end;
-    };
-    const shots = [];
-    for (const disc of round.player.bag) {
-      for (const noseDeg of [.../* @__PURE__ */ new Set([NOSE.normal, 0])]) {
-        const s = { disc, noseDeg, aimDeg: 0, effort: 0 };
-        s.effort = powerFor(s, target);
-        const end = safeEnd(s);
-        if (end) shots.push({ ...s, toAimFt: dist6(end.at, target) });
+  var planShape = (plan) => [plan.discId, plan.effort, plan.aimDeg, plan.noseDeg, plan.hyzerDeg, plan.launchDeg, plan.grip, plan.line].join("|");
+  function suggestionKey(round) {
+    const lie = round.st.lie, p = round.plan;
+    return [round.holeIndex, lie.x.toFixed(2), lie.y.toFixed(2), p.hyzerDeg, p.launchDeg, p.grip].join("|");
+  }
+  function askSuggestion(round) {
+    round.suggestedShot = null;
+    if (round.st.distanceToTargetFt <= CIRCLE_TWO_FEET) {
+      round.suggestJob = null;
+      return;
+    }
+    const key = suggestionKey(round), job = round.suggestJob;
+    round.planAtReset = planShape(round.plan);
+    if (!job || job.key !== key) round.suggestJob = { key, steps: suggestShotSteps(round, { hyzerDeg: round.plan.hyzerDeg, launchDeg: round.plan.launchDeg, grip: round.plan.grip }), result: void 0 };
+    pumpSuggestion(round, 0);
+  }
+  function pumpSuggestion(round, budgetMs = 4, now = () => typeof performance !== "undefined" ? performance.now() : Date.now()) {
+    const job = round?.suggestJob;
+    if (!job) return true;
+    if (job.result === void 0 && budgetMs > 0) {
+      const until = now() + budgetMs;
+      while (job.result === void 0) {
+        const step = job.steps.next();
+        if (step.done) job.result = step.value || null;
+        else if (now() >= until) break;
       }
     }
-    if (!shots.length) return null;
-    const near2 = Math.min(...shots.map((t) => t.toAimFt)) + Math.max(8, 0.04 * dist6(target, lie));
-    let pick = shots.filter((t) => t.toAimFt <= near2).sort((p, q) => p.disc.speed - q.disc.speed || p.toAimFt - q.toAimFt || (q.noseDeg === NOSE.normal) - (p.noseDeg === NOSE.normal))[0];
+    if (job.result === void 0) return false;
+    if (round.phase === "plan" && !round.suggestedShot && job.key === suggestionKey(round) && round.planAtReset === planShape(round.plan) && job.result) {
+      Object.assign(round.plan, { discId: job.result.discId, effort: job.result.effort, noseDeg: job.result.noseDeg, aimDeg: job.result.aimDeg });
+      round.suggestedShot = job.result;
+      round.planAtReset = planShape(round.plan);
+      round.previewKey = "";
+    }
+    return true;
+  }
+  function* suggestShotSteps(round, { hyzerDeg, launchDeg, grip }) {
+    const lie = round.st.lie, target = fairwayAim(round), cap = effortCap(round);
+    const len = dist6(target, lie) || 1, closeFt = Math.max(CLOSE_FT, 0.04 * len);
+    const every = round.hole?.trees?.length ? 1 : 6;
+    const fly = (s, step = 6) => imaginedFlight(round, { effort: s.effort, aim: s.aimDeg, hyzerAngle: hyzerDeg, launchAngle: launchDeg, noseDeg: s.noseDeg, grip }, believedDisc(s.disc), windRead(s.disc), lie, target, step);
+    function* ending(s, step = 6) {
+      const raw = fly(s, step);
+      if (step < 6) yield;
+      const traced = traceOf(round, raw.points, s.disc, grip).preview;
+      yield;
+      return { outcome: traced.predictedOutcome, at: traced.predictedLie || raw.landing };
+    }
+    function* carry(s, effort, goal) {
+      const at = fly({ ...s, effort }).landing, gl = dist6(goal, lie) || 1;
+      yield;
+      return ((at.x - lie.x) * (goal.x - lie.x) + (at.y - lie.y) * (goal.y - lie.y)) / gl;
+    }
+    function* powerFor(s, goal, atCap = null) {
+      const want = dist6(goal, lie);
+      let e1 = cap, c1 = atCap ?? (yield* carry(s, cap, goal));
+      if (c1 <= want) return cap;
+      let e0 = Math.max(0.05, cap * Math.min(1, (want / c1) ** 0.8)), c0 = yield* carry(s, e0, goal);
+      for (let i = 0; i < 4 && Math.abs(c0 - want) > 2 && Math.abs(c1 - c0) > 0.1; i += 1) {
+        const e = Math.min(cap, Math.max(0.05, e0 + (want - c0) * (e1 - e0) / (c1 - c0)));
+        [e1, c1] = [e0, c0];
+        e0 = e;
+        c0 = yield* carry(s, e0, goal);
+      }
+      return +e0.toFixed(2);
+    }
+    function* safeEnd(s) {
+      if (SHOT_HAZARDS.has((yield* ending(s)).outcome)) return null;
+      for (const d of [{ effort: Math.min(cap, s.effort + MARGIN.effort) }, { effort: Math.max(0.05, s.effort - MARGIN.effort) }, { aimDeg: s.aimDeg + MARGIN.aimDeg }, { aimDeg: s.aimDeg - MARGIN.aimDeg }]) {
+        if (PENALTIES.has((yield* ending({ ...s, ...d })).outcome)) return null;
+      }
+      const end = every < 6 ? yield* ending(s, every) : yield* ending(s);
+      return SHOT_HAZARDS.has(end.outcome) ? null : end;
+    }
+    let pick = null;
+    search: for (const disc of [...round.player.bag].sort((a, b) => a.speed - b.speed)) {
+      for (const noseDeg of [.../* @__PURE__ */ new Set([NOSE.normal, 0])]) {
+        const s = { disc, noseDeg, aimDeg: 0, effort: cap };
+        const atCap = yield* carry(s, cap, target);
+        if (atCap < len - closeFt * 4 && pick) continue;
+        s.effort = yield* powerFor(s, target, atCap);
+        const end = yield* safeEnd(s);
+        if (!end) continue;
+        const toAimFt = dist6(end.at, target);
+        if (!pick || toAimFt < pick.toAimFt) pick = { ...s, toAimFt, end };
+        if (toAimFt <= closeFt) break search;
+      }
+    }
+    if (!pick) return null;
     if (target === round.hole.target) {
-      const len = dist6(target, lie) || 1, ux = (target.x - lie.x) / len, uy = (target.y - lie.y) / len;
-      let best = null;
-      for (const sideFt of [BESIDE_BASKET_FT, -BESIDE_BASKET_FT]) {
+      const ux = (target.x - lie.x) / len, uy = (target.y - lie.y) / len;
+      const falls = (pick.end.at.x - target.x) * uy - (pick.end.at.y - target.y) * ux >= 0 ? 1 : -1;
+      for (const sideFt of [falls * BESIDE_BASKET_FT, -falls * BESIDE_BASKET_FT]) {
         const goal = { x: target.x + uy * sideFt, y: target.y - ux * sideFt }, gl = dist6(goal, lie) || 1;
         const s = { ...pick };
-        for (let pass2 = 0; pass2 < 3; pass2 += 1) {
-          const land = fly(s, 6).landing;
+        for (let pass2 = 0; pass2 < 2; pass2 += 1) {
+          const land = fly(s).landing;
+          yield;
           const side = ((land.x - lie.x) * (goal.y - lie.y) - (land.y - lie.y) * (goal.x - lie.x)) / gl;
           const along2 = Math.max(40, ((land.x - lie.x) * (goal.x - lie.x) + (land.y - lie.y) * (goal.y - lie.y)) / gl);
           s.aimDeg = stepped(s.aimDeg - Math.atan2(side, along2) * 180 / Math.PI, PLAN_LIMITS.aimDeg);
-          s.effort = powerFor(s, goal);
+          s.effort = yield* powerFor(s, goal);
         }
-        const end = safeEnd(s), ft = end ? dist6(end.at, target) : Infinity;
-        if (ft <= Math.max(pick.toAimFt, BESIDE_BASKET_FT * 2) && (!best || ft < best.toAimFt)) best = { ...s, toAimFt: ft };
+        const end = yield* safeEnd(s), ft = end ? dist6(end.at, target) : Infinity;
+        if (ft <= Math.max(pick.toAimFt, BESIDE_BASKET_FT * 2)) {
+          pick = { ...s, toAimFt: ft, end };
+          break;
+        }
       }
-      if (best) pick = best;
     }
-    plan.discId = pick.disc.id;
-    plan.effort = pick.effort;
-    plan.noseDeg = pick.noseDeg;
-    plan.aimDeg = pick.aimDeg;
     return { discId: pick.disc.id, effort: pick.effort, noseDeg: pick.noseDeg, aimDeg: pick.aimDeg, toAimFt: Math.round(pick.toAimFt) };
   }
   function suggestPlan(round, { solvePower = false, solveAim = false } = {}) {
@@ -34189,6 +34377,12 @@ table.worlds-card tr.you-row td {
     round.flight = null;
     round.lean = 0;
     round.phase = "debrief";
+    if (round.player?.suggestShots && !next.holed && round.mode !== "range") {
+      round.plan.line = "fairway";
+      round.plan.hyzerDeg = 0;
+      round.plan.launchDeg = LAUNCH.normal;
+      askSuggestion(round);
+    }
     if (round.mode === "range") backOnTheRangeTee(round, f, discAfter, nowMs);
     else if (round.mode === "hole-practice") afterPracticeHoleThrow(round, f, shot, discAfter, restFt, nowMs);
     else if (round.mode === "skill") skillTried(round, { grade: f.resolved.grade, timingMs: f.resolved.timingMs, power: f.gauge?.power ?? null, restFt, holed: Boolean(shot.holed), landed, points: shot.points, hitTree: shot.outcome === "tree" || shot.hitPart === "trunk", canopy: Boolean(shot.canopyBrush) }, { disc: discAfter, points: shot.points }, nowMs);
@@ -45186,6 +45380,32 @@ table.worlds-card tr.you-row td {
     blitSurfaceToCanvas2D(ctx, surf, w, h, true);
     drawReplayVectorOverlay(ctx, w, h, scene, round);
   }
+  var LANDING_FEED = Object.freeze({ px: 160, settleMs: 150 });
+  var feedSlot = "";
+  var feedWant = "";
+  var feedSince = 0;
+  function drawLandingFeed(canvas, round, nowMs, sprite) {
+    const p = round.phase === "plan" && !round.walkCam?.active && !isPutting(round) ? planPreview(round) : null;
+    const at = p && p.reveal >= 1 ? p.predictedLie || p.rawLanding : null;
+    if (!canvas || !at || !canvas.clientWidth) {
+      feedSlot = "";
+      feedWant = "";
+      return false;
+    }
+    const slot = `${renderEra}|C${readabilityCacheKey()}|${round.hole?.id || ""}|${round.previewKey}|${at.x.toFixed(1)},${at.y.toFixed(1)}|${canvas.clientWidth}x${canvas.clientHeight}`;
+    if (slot === feedSlot) return true;
+    if (slot !== feedWant) {
+      feedWant = slot;
+      feedSince = nowMs;
+    }
+    if (feedSlot && nowMs - feedSince < LANDING_FEED.settleMs) return true;
+    feedSlot = slot;
+    const view = { ...round, landingFeed: at, lookDeg: 0 };
+    const scene = roundScene(view, nowMs, sprite, { width: LANDING_FEED.px, height: LANDING_FEED.px, horizon: 0.35 });
+    const { ctx, w, h } = fitCanvas(canvas);
+    blitSurfaceToCanvas2D(ctx, renderHibitScene(scene), w, h, true);
+    return true;
+  }
   var backdropSlot = "";
   function backdropScene(nowMs, sprite, courseId = "pnw", frame2 = null) {
     const hole2 = pnwHole(1, windFromCompass(3, 200));
@@ -47153,7 +47373,7 @@ table.worlds-card tr.you-row td {
         const bKey = `${round.hole?.name}|${round.holeIndex}|${round.st?.strokes}|${p.discId}|${p.grip}|${p.aimDeg}|${p.hyzerDeg}|${p.launchDeg}|${p.noseDeg}|${p.line}|${p.stepOutFt}|${p.effort}|${Math.round(round.st?.distanceToTargetFt || 0)}`;
         if (holdShot.basketKey !== bKey) {
           holdShot.basketKey = bKey;
-          holdShot.basketEffort = round.suggestedShot ? p.effort : effortForDistance(round, round.st.distanceToTargetFt);
+          holdShot.basketEffort = round.player?.suggestShots ? p.effort : effortForDistance(round, round.st.distanceToTargetFt);
         }
       } else if (phase !== "plan") {
         holdShot.basketEffort = null;
@@ -48537,6 +48757,9 @@ table.worlds-card tr.you-row td {
       const game = getGame2();
       const phase = round.phase, putting = isPutting(round), disc = discOf(round);
       const practice = practiceHud(round), phone = onPhone2(), debug = debugOn2();
+      const tour = holePreviewCaption(round);
+      put("cam-tour", "hidden", !tour);
+      if (tour) put("cam-tour-view", "text", `V${tour.number} \xB7 ${tour.name}`);
       put("practice-strip", "hidden", !practice);
       const [practiceRows, practiceKeys = ""] = !practice ? [""] : phone ? String(practice.strip).split('<div class="ps-keys">') : [practice.strip];
       const practiceAsk = practice && phone && round.mode !== "range" ? `<div class="ps-row ps-ask"><b>${practice.par}</b></div>` : "";
@@ -48706,11 +48929,19 @@ table.worlds-card tr.you-row td {
         put("plan-readout", "hidden", !flags);
         said.flags = flags;
         const LANDS_IN = { water: "IN THE WATER", ob: "OUT OF BOUNDS", tree: "IN A TREE", bale: "ON AN OBSTACLE", bramble: "IN THE BLACKBERRIES" };
-        const landsIn = LANDS_IN[preview.predictedOutcome];
-        put("map-legend", "html", preview.reveal < 1 ? "" : landsIn ? `<span class="warn">LANDS ${landsIn}</span>` : `LANDS <b>${Math.round(preview.toPinFt)} FT</b> FROM THE PIN &middot; ${Math.round(preview.carryFt)} FT OUT`);
+        const landsIn = LANDS_IN[preview.predictedOutcome], showLand = preview.reveal >= 1 && !round.holePreview;
+        put("land-box", "hidden", !showLand);
+        if (showLand) {
+          put("land-box", "data-bad", landsIn ? "true" : "false");
+          put("land-big", "text", landsIn || `${Math.round(preview.toPinFt)} FT`);
+          put("land-sub", "text", landsIn ? `${Math.round(preview.carryFt)} FT OUT` : `FROM THE PIN \xB7 ${Math.round(preview.carryFt)} FT OUT`);
+        }
+        put("map-legend", "text", "");
       } else if (phase === "debrief") {
+        put("land-box", "hidden", true);
         put("map-legend", "text", "Dashed: planned \xB7 Solid: what it did");
       } else {
+        put("land-box", "hidden", true);
         put("map-legend", "text", "");
       }
       if (phase === "putt-plan") {
@@ -53023,6 +53254,7 @@ table.worlds-card tr.you-row td {
       if (game.view !== "round" || !game.round) return;
       if (typing) return;
       const round = game.round, key = ev.key.toLowerCase();
+      if (down) endHolePreview(round);
       if (key === "/" && debugOn2()) {
         ev.preventDefault();
         setPeek(down && round.phase === "plan");
@@ -53125,6 +53357,7 @@ table.worlds-card tr.you-row td {
     });
     $6("scene").addEventListener("pointerdown", (ev) => {
       const game = getGame2(), round = game.round;
+      if (game.view === "round") endHolePreview(round);
       if (game.view !== "round" || !round || round.walkCam?.active || ev.button !== 0 && ev.button !== 2) return;
       const rightPan = ev.button === 2 && round.phase === "plan" && shows(round, "look");
       const kind = rightPan ? "look" : round.phase === "plan" && game.lookMode && shows(round, "look") ? "look" : round.phase === "plan" && shows(round, "aim") ? "aim" : round.phase === "putt-plan" ? "putt" : "";
@@ -53332,6 +53565,10 @@ table.worlds-card tr.you-row td {
       ev.currentTarget.blur();
       onToggleLine();
     });
+    $6("hud").addEventListener("pointerdown", () => {
+      const g = getGame2();
+      if (g.view === "round") endHolePreview(g.round);
+    }, { capture: true });
     $6("hud").addEventListener("pointerdown", (ev) => {
       const g = getGame2();
       if (g.mapOpen && !ev.target.closest("#map-touch")) g.mapOpen = false;
@@ -53676,7 +53913,9 @@ table.worlds-card tr.you-row td {
       round.showArcs = arcsOn(game);
       round.hidePreviewArc = !previewArcOn(game);
       walkCtrl.tick(round, dt);
+      tickHolePreview(round, now);
       tick(round, now, dt);
+      pumpSuggestion(round, 4);
       while (round.sounds.length) playSfx(round.sounds.shift());
       if (round.records?.length) logPlay(game, round.records.splice(0));
       if (round.unsaved) {
@@ -53691,6 +53930,7 @@ table.worlds-card tr.you-row td {
         drawScene($7("scene"), round, now, sprite);
         drawMap($7("minimap"), round);
         hud.syncHud(round);
+        drawLandingFeed($7("land-feed"), round, now, sprite);
         walkCtrl.syncHud(round);
         editorCtrl.syncHud(round);
         if (isParkHole(round.hole)) {
@@ -53722,7 +53962,7 @@ table.worlds-card tr.you-row td {
   sendPlayLog(getGame());
 })();
 </script>
-<script>window.__BUILD__={"lane":"granbury-test","commit":"5649633","subject":"Granbury demo: a live landing readout under the map; suggestions keep a margin from water and OB, try a flat nose, and pick the safe side of the basket","branch":"claude/granbury-demo","time":"2026-12-13T04:20:55.018Z","dirty":false};</script>
+<script>window.__BUILD__={"lane":"granbury-test","commit":"3adb56c","subject":"Granbury demo: suggestion off the main thread's critical path, landing view, hole preview","branch":"claude/granbury-demo","time":"2026-12-13T04:39:43.952Z","dirty":false};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.
