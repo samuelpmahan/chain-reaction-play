@@ -25,10 +25,10 @@
  },
  "granbury-test": {
   "lane": "granbury-test",
-  "commit": "7dbf69a",
-  "subject": "Granbury demo: suggestions on two-throw holes take the longest safe drive, and turn a blocked line",
+  "commit": "596357e",
+  "subject": "Granbury demo: the white power mark holds still while the button is held",
   "branch": "claude/granbury-demo",
-  "time": "2026-12-13T04:58:20.221Z",
+  "time": "2026-12-13T05:08:29.343Z",
   "dirty": false
  },
  "link-player": {

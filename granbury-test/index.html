@@ -47375,7 +47375,7 @@ table.worlds-card tr.you-row td {
     function syncHud(round, showCorner) {
       const phase = round.phase;
       if (holdShot.active && phase !== holdShot.mode) cancelHold({ restore: false });
-      if (phase === "plan" && !round.hidePreviewArc) {
+      if (phase === "plan" && !round.hidePreviewArc && !holdShot.active) {
         const p = round.plan;
         const bKey = `${round.hole?.name}|${round.holeIndex}|${round.st?.strokes}|${p.discId}|${p.grip}|${p.aimDeg}|${p.hyzerDeg}|${p.launchDeg}|${p.noseDeg}|${p.line}|${p.stepOutFt}|${p.effort}|${Math.round(round.st?.distanceToTargetFt || 0)}`;
         if (holdShot.basketKey !== bKey) {
@@ -53969,7 +53969,7 @@ table.worlds-card tr.you-row td {
   sendPlayLog(getGame());
 })();
 </script>
-<script>window.__BUILD__={"lane":"granbury-test","commit":"7dbf69a","subject":"Granbury demo: suggestions on two-throw holes take the longest safe drive, and turn a blocked line","branch":"claude/granbury-demo","time":"2026-12-13T04:58:20.221Z","dirty":false};</script>
+<script>window.__BUILD__={"lane":"granbury-test","commit":"596357e","subject":"Granbury demo: the white power mark holds still while the button is held","branch":"claude/granbury-demo","time":"2026-12-13T05:08:29.343Z","dirty":false};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.
