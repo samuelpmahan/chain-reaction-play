@@ -16662,17 +16662,25 @@ table.worlds-card tr.you-row td {
     const noseShift = clamp10((turn - shape.stamp[2]) / TURN_PER_NOSE_MM, -1.2, 1.2);
     return { ...shape, massG, wing: { ...shape.wing, noseMm: +(shape.wing.noseMm + noseShift).toFixed(2) } };
   }
+  var TRIAL_CORE = Object.freeze({ ...CORE, spinPerSpeed: 5.6, rollGain: 0.75, dragLevelScale: 0.8 });
+  var trial = false;
+  var flightTrialOn = () => trial;
+  var setFlightTrial = (on) => {
+    trial = Boolean(on);
+    return trial;
+  };
+  var activeCore = () => trial ? TRIAL_CORE : CORE;
   var built = /* @__PURE__ */ new Map();
-  function discFor(disc) {
+  function discFor(disc, core = activeCore()) {
     const shape = copyShape(disc);
     if (!shape) throw new Error(`No shape for disc "${disc?.id}": every disc that is thrown needs an entry in disc-shapes.mjs.`);
-    const key = `${disc.id}|${shape.massG}|${shape.wing.noseMm}`;
-    if (!built.has(key)) built.set(key, coreDisc(shape));
+    const key = `${disc.id}|${shape.massG}|${shape.wing.noseMm}|${core === CORE ? "" : "trial"}`;
+    if (!built.has(key)) built.set(key, coreDisc(shape, core));
     return built.get(key);
   }
   var FLIGHT_DT = 5e-3;
   function createCoreStepper(config) {
-    const base = discFor(config.disc);
+    const core = activeCore(), base = discFor(config.disc, core);
     const r = config.release ?? {}, grip = resolveGripPhysics(r.grip ?? "backhand", r.hand ?? "right");
     const dirty = 1 - clamp10(r.cleanliness ?? 1, 0, 1), dragUp = 1 + grip.mode.flutterDragGain * dirty;
     const disc = dragUp === 1 ? base : { ...base, drag: (a) => base.drag(a) * dragUp };
@@ -16691,12 +16699,12 @@ table.worlds-card tr.you-row td {
       hyzerDeg: grip.spinChirality * (r.hyzerAngle ?? 0),
       aimDeg: -(r.aim ?? 0),
       // TechDisc pro forehand spin is ~0.78x of backhand (~1,100 RPM at 75 mph); keeps hyzer-flip sensitivity realistic.
-      spinRadS: CORE.spinPerSpeed * speedMs * (grip.grip === "forehand" ? 0.78 : grip.spinFactor) * (inv ? 0.72 : 1),
+      spinRadS: core.spinPerSpeed * speedMs * (grip.grip === "forehand" ? 0.78 : grip.spinFactor) * (inv ? 0.72 : 1),
       spinSign: -grip.spinChirality,
       inverted: inv,
       heightM: (r.z0Ft ?? 4.8) * FT,
       ...r.wobbleDeg > 0 ? { wobbleDeg: r.wobbleDeg } : {}
-    });
+    }, core);
     const wind = config.wind ?? { vx: 0, vy: 0 }, kindAt = config.groundKindAt ?? groundKindOf(config.hole);
     const canopyAt = config.canopyDragAt !== void 0 ? config.canopyDragAt : canopyDragOf(config.hole);
     const groundAtFt = config.heightAt || null;
@@ -16725,6 +16733,7 @@ table.worlds-card tr.you-row td {
       time: 0,
       done: false,
       releaseSpeedMph: speedMs / MPH2,
+      core,
       disc,
       env,
       sim,
@@ -16764,7 +16773,7 @@ table.worlds-card tr.you-row td {
       ...air?.wobbleDeg > 0 ? { wobbleDeg: +air.wobbleDeg.toFixed(1) } : {}
     };
     if (withVec) {
-      const ins = coreInspect(sim, stepper.disc, stepper.stepEnv);
+      const ins = coreInspect(sim, stepper.disc, stepper.stepEnv, stepper.core);
       const toW = stepper.vecToWorld;
       pt.vec = {
         phase: ins.phase,
@@ -16821,7 +16830,7 @@ table.worlds-card tr.you-row td {
     const stepEnv = stepper.stepEnv;
     stepEnv.wind = wind;
     stepEnv.rollNudge = -leaning * LEAN_ROLL_RAD_S * stepper.leanAuthority;
-    stepper.sim = coreAdvance(stepper.sim, stepper.disc, stepEnv, dt);
+    stepper.sim = coreAdvance(stepper.sim, stepper.disc, stepEnv, dt, stepper.core);
     if (!stepper.landedAt && stepper.sim.touch) stepper.landedAt = stepper.toWorld(stepper.sim.touch.x, stepper.sim.touch.y);
     stepper.time += dt;
     stepper.done = stepper.sim.done || stepper.time >= stepper.maxTimeS;
@@ -29402,7 +29411,8 @@ table.worlds-card tr.you-row td {
       followCam = buildFollowCam(round, worldPts, standOn(f.lieBefore), lookAt);
       chase = Boolean(followCam && followCam.u > 0.25);
       const shown = chase ? worldPts.slice(-110) : worldPts;
-      liveFlight = { kind: "drive", phase: f.finalized ? "runout" : "air", tracker: { points: shown }, finalized: f.finalized ? { shot: { points: shown } } : null, currentRunoutEndIdx: shown.length, discSnapshot: f.disc, stepper: f.stepper, sparks: f.sparks };
+      const landingRef = f.finalized ? allPts[allPts.length - 1] : f.plan?.preview?.predictedLie || f.plan?.preview?.rawLanding || null;
+      liveFlight = { kind: "drive", phase: f.finalized ? "runout" : "air", tracker: { points: shown }, finalized: f.finalized ? { shot: { points: shown } } : null, currentRunoutEndIdx: shown.length, discSnapshot: f.disc, stepper: f.stepper, sparks: f.sparks, launchRef: f.lieBefore, landingRef };
     } else if (f?.kind === "putt") {
       const upTo = Math.max(2, Math.ceil((f.progress || 0) * f.points.length));
       liveFlight = { kind: "drive", phase: "air", tracker: { points: onGround(round, f.points.slice(0, upTo)) }, discSnapshot: f.disc, sparks: [] };
@@ -29414,7 +29424,8 @@ table.worlds-card tr.you-row td {
         chase = Boolean(followCam && followCam.u > 0.25);
       }
       const shown = chase ? worldPts.slice(-110) : worldPts;
-      liveFlight = { kind: "drive", phase: "air", paused: !round.replay.playing, tracker: { points: shown }, finalized: null, currentRunoutEndIdx: shown.length, discSnapshot: round.lastThrow.disc, sparks: [] };
+      const all = round.lastThrow.points;
+      liveFlight = { kind: "drive", phase: "air", paused: !round.replay.playing, tracker: { points: shown }, finalized: null, currentRunoutEndIdx: shown.length, discSnapshot: round.lastThrow.disc, sparks: [], launchRef: round.lastThrow.lieBefore, landingRef: all[all.length - 1] };
     } else if (showLanded && round.debrief?.actualPoints?.length >= 2) {
       const worldPts = onGround(round, round.debrief.actualPoints);
       const landedFollow = buildFollowCam(round, worldPts, anchorLie, lookAt);
@@ -30073,9 +30084,10 @@ table.worlds-card tr.you-row td {
   var SEED = 1983;
   var DISTANCE_DRIVER = "mystery-xout-11";
   var DISTANCE_FROM_LEVEL = 10;
-  var ROOKIE_STYLE = "fairway-finder";
-  var ROOKIE_BAG = Object.freeze(["chain-pin-2", "doorstop-4", "workhorse-mid-5"]);
-  var styleOr = (id) => STYLES.some((s) => s.id === id) ? styleById(id) : styleById(ROOKIE_STYLE);
+  var LINK_STYLE = "fairway-finder";
+  var STARTER_BAG = Object.freeze(["chain-pin-2", "doorstop-4", "workhorse-mid-5"]);
+  var LINK_BAG = Object.freeze([...STARTER_BAG, "pink-beveled-1983", DISTANCE_DRIVER, "headland-12"]);
+  var styleOr = (id) => STYLES.some((s) => s.id === id) ? styleById(id) : styleById(LINK_STYLE);
   function learned(disc, k) {
     if (!(k > 0)) return disc;
     const stamp = disc.believed || disc.effective, eff = disc.effective, b = disc.belief || {};
@@ -30090,14 +30102,18 @@ table.worlds-card tr.you-row td {
     const w = String(word || "").trim().toLowerCase();
     return THROW_LEVELS.find((l) => l.label.toLowerCase() === w || l.id === w)?.id || null;
   }
-  function visitorPlayer({ styleId = null, level = 1, arm = null, throws = null } = {}) {
+  function visitorPlayer({ styleId = null, level = null, arm = null, throws = null } = {}) {
     const made = newPlayer({ name: "Visitor", styleId: styleOr(styleId).id, seed: SEED }), throwLevel2 = throwLevelNamed(throws);
     const base = throwLevel2 ? { ...made, throwLevel: throwLevel2 } : made;
     const spec = ARMS[String(arm || "").toLowerCase()];
+    if (!spec && (level == null || level === "")) {
+      const top = ARMS.maxed;
+      return { ...base, level: top.level, stats: { ...top.stats }, bag: LINK_BAG.map((id) => learned(makeDisc(id, SEED), top.notes)) };
+    }
     if (!spec) {
       const at = Math.max(1, Math.min(21, Math.floor(Number(level)) || 1));
-      const later = bagAtLevel(at, SEED).filter((d) => discClass(d).id !== "putter" && !ROOKIE_BAG.includes(d.id));
-      return settleBag({ ...base, level: at, handedDown: [...base.handedDown || [], "putter"], bag: [...ROOKIE_BAG.map((id) => makeDisc(id, SEED)), ...later] });
+      const later = bagAtLevel(at, SEED).filter((d) => discClass(d).id !== "putter" && !STARTER_BAG.includes(d.id));
+      return settleBag({ ...base, level: at, handedDown: [...base.handedDown || [], "putter"], bag: [...STARTER_BAG.map((id) => makeDisc(id, SEED)), ...later] });
     }
     const bag = [...bagAtLevel(spec.level, SEED), ...spec.level >= DISTANCE_FROM_LEVEL ? [makeDisc(DISTANCE_DRIVER, SEED)] : []];
     return { ...base, level: spec.level, stats: { ...spec.stats }, bag: bag.map((disc) => learned(disc, spec.notes)) };
@@ -33565,31 +33581,35 @@ table.worlds-card tr.you-row td {
   function suggestShot(round) {
     if (round.phase !== "plan" || round.st.distanceToTargetFt <= CIRCLE_TWO_FEET) return null;
     const plan = round.plan, lie = round.st.lie, target = aimPoint(round), cap = effortCap(round);
-    const landingOf = (disc, effort, every2) => {
-      const raw = imaginedFlight(round, { effort, aim: plan.aimDeg, hyzerAngle: plan.hyzerDeg, launchAngle: plan.launchDeg, noseDeg: plan.noseDeg, grip: plan.grip }, believedDisc(disc), windRead(disc), lie, target, every2);
-      const traced = traceOf(round, raw.points, disc, plan.grip).preview;
-      const at = traced.predictedLie || raw.landing;
-      return { discId: disc.id, effort, toAimFt: dist6(at, target), outcome: traced.predictedOutcome };
-    };
-    const tries = [];
-    for (const disc of round.player.bag) {
-      for (let e = 0.2; e <= cap + 1e-9; e = +(e + 0.1).toFixed(2)) tries.push(landingOf(disc, stepped(e, PLAN_LIMITS.effort), 6));
-    }
-    const near2 = tries.filter((t) => !SHOT_HAZARDS.has(t.outcome)).sort((p, q) => p.toAimFt - q.toAimFt).slice(0, 6);
-    const fine = near2.flatMap((t) => [-0.05, 0.05].map((d) => t.effort + d).filter((e) => e >= 0.05 && e <= cap + 1e-9).map((e) => landingOf(discOf(round, t.discId), stepped(e, PLAN_LIMITS.effort), 6)));
-    const clean4 = [...near2, ...fine].filter((c) => !SHOT_HAZARDS.has(c.outcome));
-    const bestFt = Math.min(...clean4.map((c) => c.toAimFt)), slack = Math.max(8, 0.04 * round.st.distanceToTargetFt);
-    const speedOf = (c) => discOf(round, c.discId).speed;
-    const order = clean4.sort((p, q) => p.toAimFt <= bestFt + slack !== q.toAimFt <= bestFt + slack ? p.toAimFt <= bestFt + slack ? -1 : 1 : p.toAimFt <= bestFt + slack ? speedOf(p) - speedOf(q) || p.toAimFt - q.toAimFt : p.toAimFt - q.toAimFt);
+    const want = dist6(target, lie), ux = (target.x - lie.x) / (want || 1), uy = (target.y - lie.y) / (want || 1);
     const every = round.hole?.trees?.length ? 1 : 6;
-    for (const t of order.slice(0, 5)) {
-      const exact = landingOf(discOf(round, t.discId), t.effort, every);
-      if (SHOT_HAZARDS.has(exact.outcome)) continue;
-      plan.discId = exact.discId;
-      plan.effort = exact.effort;
-      return { discId: exact.discId, effort: exact.effort, toAimFt: Math.round(exact.toAimFt) };
+    const fly = (disc, effort, step) => imaginedFlight(round, { effort, aim: plan.aimDeg, hyzerAngle: plan.hyzerDeg, launchAngle: plan.launchDeg, noseDeg: plan.noseDeg, grip: plan.grip }, believedDisc(disc), windRead(disc), lie, target, step);
+    const carry = (disc, effort) => {
+      const at = fly(disc, effort, 6).landing;
+      return (at.x - lie.x) * ux + (at.y - lie.y) * uy;
+    };
+    const shots = [];
+    for (const disc of round.player.bag) {
+      let effort = cap;
+      if (carry(disc, cap) > want) {
+        let lo = 0.05, hi = cap;
+        for (let i = 0; i < 7; i += 1) {
+          const mid = (lo + hi) / 2;
+          if (carry(disc, mid) < want) lo = mid;
+          else hi = mid;
+        }
+        effort = +((lo + hi) / 2).toFixed(2);
+      }
+      const raw = fly(disc, effort, every), traced = traceOf(round, raw.points, disc, plan.grip).preview;
+      if (SHOT_HAZARDS.has(traced.predictedOutcome)) continue;
+      shots.push({ discId: disc.id, speed: disc.speed, effort, toAimFt: dist6(traced.predictedLie || raw.landing, target) });
     }
-    return null;
+    if (!shots.length) return null;
+    const near2 = Math.min(...shots.map((t) => t.toAimFt)) + Math.max(8, 0.04 * want);
+    const pick = shots.filter((t) => t.toAimFt <= near2).sort((p, q) => p.speed - q.speed || p.toAimFt - q.toAimFt)[0];
+    plan.discId = pick.discId;
+    plan.effort = pick.effort;
+    return { discId: pick.discId, effort: pick.effort, toAimFt: Math.round(pick.toAimFt) };
   }
   function suggestPlan(round, { solvePower = false, solveAim = false } = {}) {
     const plan = round.plan;
@@ -44808,25 +44828,29 @@ table.worlds-card tr.you-row td {
     const gVis = (x, y) => +(g(x, y) * scale).toFixed(2);
     const lift = (p) => p && typeof p.z === "number" ? { ...p, z: +(p.z + mul2 * g(p.x, p.y)).toFixed(2) } : p;
     const liftArr = (pts) => pts ? pts.map(lift) : pts;
-    const liftFlight = (pts, endRef = null) => {
-      if (!pts || pts.length < 2) return liftArr(pts);
-      const p0 = pts[0], pEnd = endRef || pts[pts.length - 1];
-      const off0 = mul2 * g(p0.x, p0.y), off1 = mul2 * g(pEnd.x, pEnd.y);
-      const totalSpan = endRef ? Math.max(40, Math.hypot(pEnd.x - p0.x, pEnd.y - p0.y)) : 0;
-      const last = pts.length - 1;
-      return pts.map((p, i) => {
+    const airOffset = (from, to) => {
+      const off0 = mul2 * g(from.x, from.y), off1 = mul2 * g(to.x, to.y);
+      const span2 = Math.max(40, Math.hypot(to.x - from.x, to.y - from.y));
+      return (p) => {
+        const t = Math.min(1, Math.hypot(p.x - from.x, p.y - from.y) / span2), s = t * t * (3 - 2 * t);
+        return off0 + (off1 - off0) * s;
+      };
+    };
+    const liftFlight = (pts, from = pts?.[0], to = pts?.[pts.length - 1]) => {
+      if (!pts || pts.length < 2 || !from || !to) return liftArr(pts);
+      const off = airOffset(from, to);
+      return pts.map((p) => {
         if (!p || typeof p.z !== "number") return p;
-        const t = endRef ? Math.min(1, Math.hypot(p.x - p0.x, p.y - p0.y) / totalSpan) : i / last;
-        const s = t * t * (3 - 2 * t);
-        const off = off0 + (off1 - off0) * s;
-        const gx = g(p.x, p.y), agl = Math.max(0, p.z - gx);
-        const zMin = gx * scale + Math.min(agl, 0.2);
-        return { ...p, z: +Math.max(zMin, p.z + off).toFixed(2) };
+        const gx = g(p.x, p.y), agl = p.z - gx;
+        if (agl <= 0.3) return lift(p);
+        return { ...p, z: +Math.max(gx * scale + 0.2, p.z + off(p)).toFixed(2) };
       });
     };
     const liftPoly = (poly2) => poly2 ? poly2.map((q) => Array.isArray(q) ? [q[0], q[1], +((q[2] ?? 0) + mul2 * g(q[0], q[1])).toFixed(2)] : lift(q)) : poly2;
     const { hole: hole2, st, preview, ghost, ui } = inputs, lf = ui.liveFlight;
-    const liftedLivePts = lf?.tracker?.points ? liftArr(lf.tracker.points) : null;
+    const liveOff = lf?.launchRef && lf?.landingRef ? airOffset(lf.launchRef, lf.landingRef) : null;
+    const liftedLivePts = lf?.tracker?.points ? lf.launchRef && lf.landingRef ? liftFlight(lf.tracker.points, lf.launchRef, lf.landingRef) : liftArr(lf.tracker.points) : null;
+    const liveDisc = liftedLivePts?.length ? liftedLivePts[liftedLivePts.length - 1] : null;
     return {
       ...inputs,
       hole: {
@@ -44858,8 +44882,8 @@ table.worlds-card tr.you-row td {
         lookAt: lift(ui.lookAt),
         followCam: ui.followCam ? {
           ...ui.followCam,
-          eyeZ: +(ui.followCam.eyeZ + mul2 * g(ui.followCam.eyeX, ui.followCam.eyeY)).toFixed(2),
-          disc: lift(ui.followCam.disc)
+          eyeZ: +(ui.followCam.eyeZ + (liveOff ? liveOff({ x: ui.followCam.eyeX, y: ui.followCam.eyeY }) : mul2 * g(ui.followCam.eyeX, ui.followCam.eyeY))).toFixed(2),
+          disc: liveDisc && ui.followCam.disc && Math.hypot(liveDisc.x - ui.followCam.disc.x, liveDisc.y - ui.followCam.disc.y) < 0.01 ? liveDisc : lift(ui.followCam.disc)
         } : null,
         pendingWalk: ui.pendingWalk && { ...ui.pendingWalk, toLie: lift(ui.pendingWalk.toLie) },
         liveFlight: lf?.tracker ? { ...lf, tracker: { ...lf.tracker, points: liftedLivePts } } : lf,
@@ -52878,6 +52902,13 @@ table.worlds-card tr.you-row td {
         if (document.activeElement instanceof HTMLButtonElement && $6("hud")?.contains(document.activeElement)) document.activeElement.blur();
       }
       if (!down) return;
+      if (key === "y") {
+        const on = setFlightTrial(!flightTrialOn());
+        round.previewKey = "";
+        if (round.phase === "plan") planPreview(round);
+        round.banner = { text: on ? "TRIAL FLIGHT: ON" : "TRIAL FLIGHT: OFF", sub: on ? "Spin 5.6, roll 0.75, drag 0.8." : "The flight model as shipped.", good: on, untilMs: (game.lastNow || 0) + 1800 };
+        return;
+      }
       const res = dispatchRoundKey(round, ev, {
         nowMs: game.lastNow || 0,
         debugOn: debugOn2(),
@@ -53556,7 +53587,7 @@ table.worlds-card tr.you-row td {
   sendPlayLog(getGame());
 })();
 </script>
-<script>window.__BUILD__={"lane":"granbury-test","commit":"b670447","subject":"Granbury demo: suggested disc and power at every lie, nose 2° down, slower low fill, a hold lesson","branch":"claude/granbury-demo","time":"2026-12-13T03:27:04.048Z","dirty":false};</script>
+<script>window.__BUILD__={"lane":"granbury-test","commit":"b99f0ab","subject":"Flight f4-wind rerun for the 2° nose default; game.html rebuilt","branch":"claude/granbury-demo","time":"2026-12-13T03:38:37.025Z","dirty":false};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.

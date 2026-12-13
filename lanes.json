@@ -25,10 +25,10 @@
  },
  "granbury-test": {
   "lane": "granbury-test",
-  "commit": "b670447",
-  "subject": "Granbury demo: suggested disc and power at every lie, nose 2° down, slower low fill, a hold lesson",
+  "commit": "b99f0ab",
+  "subject": "Flight f4-wind rerun for the 2° nose default; game.html rebuilt",
   "branch": "claude/granbury-demo",
-  "time": "2026-12-13T03:27:04.048Z",
+  "time": "2026-12-13T03:38:37.025Z",
   "dirty": false
  },
  "link-player": {
