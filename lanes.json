@@ -25,10 +25,10 @@
  },
  "granbury-test": {
   "lane": "granbury-test",
-  "commit": "3d1835b",
-  "subject": "Rebuild on main 6fbb1bf; flight f4-wind rerun",
+  "commit": "5649633",
+  "subject": "Granbury demo: a live landing readout under the map; suggestions keep a margin from water and OB, try a flat nose, and pick the safe side of the basket",
   "branch": "claude/granbury-demo",
-  "time": "2026-12-13T04:03:30.486Z",
+  "time": "2026-12-13T04:20:55.018Z",
   "dirty": false
  },
  "link-player": {

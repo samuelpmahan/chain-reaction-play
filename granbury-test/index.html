@@ -33676,16 +33676,22 @@ table.worlds-card tr.you-row td {
     round.previewKey = "";
   }
   var SHOT_HAZARDS = /* @__PURE__ */ new Set(["tree", "water", "ob", "bale", "bramble"]);
+  var PENALTIES = /* @__PURE__ */ new Set(["water", "ob"]);
   var BESIDE_BASKET_FT = 6;
+  var MARGIN = Object.freeze({ effort: 0.04, aimDeg: 2 });
   function suggestShot(round) {
     if (round.phase !== "plan" || round.st.distanceToTargetFt <= CIRCLE_TWO_FEET) return null;
     const plan = round.plan, lie = round.st.lie, target = aimPoint(round), cap = effortCap(round);
     const every = round.hole?.trees?.length ? 1 : 6;
-    const fly = (disc, effort, step) => imaginedFlight(round, { effort, aim: plan.aimDeg, hyzerAngle: plan.hyzerDeg, launchAngle: plan.launchDeg, noseDeg: plan.noseDeg, grip: plan.grip }, believedDisc(disc), windRead(disc), lie, target, step);
-    const powerFor = (disc, goal) => {
+    const fly = (s, step) => imaginedFlight(round, { effort: s.effort, aim: s.aimDeg, hyzerAngle: plan.hyzerDeg, launchAngle: plan.launchDeg, noseDeg: s.noseDeg, grip: plan.grip }, believedDisc(s.disc), windRead(s.disc), lie, target, step);
+    const ending = (s, step = every) => {
+      const raw = fly(s, step), traced = traceOf(round, raw.points, s.disc, plan.grip).preview;
+      return { outcome: traced.predictedOutcome, at: traced.predictedLie || raw.landing };
+    };
+    const powerFor = (s, goal) => {
       const want = dist6(goal, lie) || 1, ux = (goal.x - lie.x) / want, uy = (goal.y - lie.y) / want;
       const carry = (effort) => {
-        const at = fly(disc, effort, 6).landing;
+        const at = fly({ ...s, effort }, 6).landing;
         return (at.x - lie.x) * ux + (at.y - lie.y) * uy;
       };
       if (carry(cap) <= want) return cap;
@@ -33697,38 +33703,47 @@ table.worlds-card tr.you-row td {
       }
       return +((lo + hi) / 2).toFixed(2);
     };
-    const ending = (disc, effort) => {
-      const raw = fly(disc, effort, every), traced = traceOf(round, raw.points, disc, plan.grip).preview;
-      return { outcome: traced.predictedOutcome, at: traced.predictedLie || raw.landing };
+    const safeEnd = (s) => {
+      const end = ending(s);
+      if (SHOT_HAZARDS.has(end.outcome)) return null;
+      const near3 = [{ effort: Math.min(cap, s.effort + MARGIN.effort) }, { effort: Math.max(0.05, s.effort - MARGIN.effort) }, { aimDeg: s.aimDeg + MARGIN.aimDeg }, { aimDeg: s.aimDeg - MARGIN.aimDeg }];
+      return near3.some((d) => PENALTIES.has(ending({ ...s, ...d }, 6).outcome)) ? null : end;
     };
     const shots = [];
     for (const disc of round.player.bag) {
-      const effort = powerFor(disc, target), end = ending(disc, effort);
-      if (!SHOT_HAZARDS.has(end.outcome)) shots.push({ disc, effort, toAimFt: dist6(end.at, target) });
+      for (const noseDeg of [.../* @__PURE__ */ new Set([NOSE.normal, 0])]) {
+        const s = { disc, noseDeg, aimDeg: 0, effort: 0 };
+        s.effort = powerFor(s, target);
+        const end = safeEnd(s);
+        if (end) shots.push({ ...s, toAimFt: dist6(end.at, target) });
+      }
     }
     if (!shots.length) return null;
     const near2 = Math.min(...shots.map((t) => t.toAimFt)) + Math.max(8, 0.04 * dist6(target, lie));
-    const pick = shots.filter((t) => t.toAimFt <= near2).sort((p, q) => p.disc.speed - q.disc.speed || p.toAimFt - q.toAimFt)[0];
-    plan.discId = pick.disc.id;
-    plan.effort = pick.effort;
-    let toAimFt = pick.toAimFt;
+    let pick = shots.filter((t) => t.toAimFt <= near2).sort((p, q) => p.disc.speed - q.disc.speed || p.toAimFt - q.toAimFt || (q.noseDeg === NOSE.normal) - (p.noseDeg === NOSE.normal))[0];
     if (target === round.hole.target) {
       const len = dist6(target, lie) || 1, ux = (target.x - lie.x) / len, uy = (target.y - lie.y) / len;
-      const goal = { x: target.x + uy * BESIDE_BASKET_FT, y: target.y - ux * BESIDE_BASKET_FT }, gl = dist6(goal, lie) || 1;
-      for (let pass2 = 0; pass2 < 3; pass2 += 1) {
-        const land = fly(pick.disc, plan.effort, 6).landing;
-        const side = ((land.x - lie.x) * (goal.y - lie.y) - (land.y - lie.y) * (goal.x - lie.x)) / gl;
-        const along2 = Math.max(40, ((land.x - lie.x) * (goal.x - lie.x) + (land.y - lie.y) * (goal.y - lie.y)) / gl);
-        plan.aimDeg = stepped(plan.aimDeg - Math.atan2(side, along2) * 180 / Math.PI, PLAN_LIMITS.aimDeg);
-        plan.effort = powerFor(pick.disc, goal);
+      let best = null;
+      for (const sideFt of [BESIDE_BASKET_FT, -BESIDE_BASKET_FT]) {
+        const goal = { x: target.x + uy * sideFt, y: target.y - ux * sideFt }, gl = dist6(goal, lie) || 1;
+        const s = { ...pick };
+        for (let pass2 = 0; pass2 < 3; pass2 += 1) {
+          const land = fly(s, 6).landing;
+          const side = ((land.x - lie.x) * (goal.y - lie.y) - (land.y - lie.y) * (goal.x - lie.x)) / gl;
+          const along2 = Math.max(40, ((land.x - lie.x) * (goal.x - lie.x) + (land.y - lie.y) * (goal.y - lie.y)) / gl);
+          s.aimDeg = stepped(s.aimDeg - Math.atan2(side, along2) * 180 / Math.PI, PLAN_LIMITS.aimDeg);
+          s.effort = powerFor(s, goal);
+        }
+        const end = safeEnd(s), ft = end ? dist6(end.at, target) : Infinity;
+        if (ft <= Math.max(pick.toAimFt, BESIDE_BASKET_FT * 2) && (!best || ft < best.toAimFt)) best = { ...s, toAimFt: ft };
       }
-      const end = ending(pick.disc, plan.effort), ft = dist6(end.at, target);
-      if (SHOT_HAZARDS.has(end.outcome) || ft > Math.max(toAimFt, BESIDE_BASKET_FT * 2)) {
-        plan.aimDeg = 0;
-        plan.effort = pick.effort;
-      } else toAimFt = ft;
+      if (best) pick = best;
     }
-    return { discId: pick.disc.id, effort: plan.effort, toAimFt: Math.round(toAimFt) };
+    plan.discId = pick.disc.id;
+    plan.effort = pick.effort;
+    plan.noseDeg = pick.noseDeg;
+    plan.aimDeg = pick.aimDeg;
+    return { discId: pick.disc.id, effort: pick.effort, noseDeg: pick.noseDeg, aimDeg: pick.aimDeg, toAimFt: Math.round(pick.toAimFt) };
   }
   function suggestPlan(round, { solvePower = false, solveAim = false } = {}) {
     const plan = round.plan;
@@ -48690,7 +48705,9 @@ table.worlds-card tr.you-row td {
         put("plan-readout", "html", flags);
         put("plan-readout", "hidden", !flags);
         said.flags = flags;
-        put("map-legend", "text", "");
+        const LANDS_IN = { water: "IN THE WATER", ob: "OUT OF BOUNDS", tree: "IN A TREE", bale: "ON AN OBSTACLE", bramble: "IN THE BLACKBERRIES" };
+        const landsIn = LANDS_IN[preview.predictedOutcome];
+        put("map-legend", "html", preview.reveal < 1 ? "" : landsIn ? `<span class="warn">LANDS ${landsIn}</span>` : `LANDS <b>${Math.round(preview.toPinFt)} FT</b> FROM THE PIN &middot; ${Math.round(preview.carryFt)} FT OUT`);
       } else if (phase === "debrief") {
         put("map-legend", "text", "Dashed: planned \xB7 Solid: what it did");
       } else {
@@ -53705,7 +53722,7 @@ table.worlds-card tr.you-row td {
   sendPlayLog(getGame());
 })();
 </script>
-<script>window.__BUILD__={"lane":"granbury-test","commit":"3d1835b","subject":"Rebuild on main 6fbb1bf; flight f4-wind rerun","branch":"claude/granbury-demo","time":"2026-12-13T04:03:30.486Z","dirty":false};</script>
+<script>window.__BUILD__={"lane":"granbury-test","commit":"5649633","subject":"Granbury demo: a live landing readout under the map; suggestions keep a margin from water and OB, try a flat nose, and pick the safe side of the basket","branch":"claude/granbury-demo","time":"2026-12-13T04:20:55.018Z","dirty":false};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.
