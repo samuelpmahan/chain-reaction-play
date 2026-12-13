@@ -25,10 +25,10 @@
  },
  "granbury-test": {
   "lane": "granbury-test",
-  "commit": "3adb56c",
-  "subject": "Granbury demo: suggestion off the main thread's critical path, landing view, hole preview",
+  "commit": "7dbf69a",
+  "subject": "Granbury demo: suggestions on two-throw holes take the longest safe drive, and turn a blocked line",
   "branch": "claude/granbury-demo",
-  "time": "2026-12-13T04:39:43.952Z",
+  "time": "2026-12-13T04:58:20.221Z",
   "dirty": false
  },
  "link-player": {

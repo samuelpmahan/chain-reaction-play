@@ -30280,6 +30280,7 @@ table.worlds-card tr.you-row td {
   var DISTANCE_FROM_LEVEL = 10;
   var LINK_STYLE = "fairway-finder";
   var STARTER_BAG = Object.freeze(["chain-pin-2", "doorstop-4", "workhorse-mid-5"]);
+  var LINK_STATS = Object.freeze({ ...ARMS.maxed.stats, power: 5, forehand: 5 });
   var LINK_BAG = Object.freeze([...STARTER_BAG, "pink-beveled-1983", DISTANCE_DRIVER, "headland-12"]);
   var styleOr = (id) => STYLES.some((s) => s.id === id) ? styleById(id) : styleById(LINK_STYLE);
   function learned(disc, k) {
@@ -30302,7 +30303,7 @@ table.worlds-card tr.you-row td {
     const spec = ARMS[String(arm || "").toLowerCase()];
     if (!spec && (level == null || level === "")) {
       const top = ARMS.maxed;
-      return { ...base, level: top.level, stats: { ...top.stats }, bag: LINK_BAG.map((id) => learned(makeDisc(id, SEED), top.notes)) };
+      return { ...base, level: top.level, stats: { ...LINK_STATS }, bag: LINK_BAG.map((id) => learned(makeDisc(id, SEED), top.notes)) };
     }
     if (!spec) {
       const at = Math.max(1, Math.min(21, Math.floor(Number(level)) || 1));
@@ -33819,8 +33820,10 @@ table.worlds-card tr.you-row td {
   var SHOT_HAZARDS = /* @__PURE__ */ new Set(["tree", "water", "ob", "bale", "bramble"]);
   var PENALTIES = /* @__PURE__ */ new Set(["water", "ob"]);
   var BESIDE_BASKET_FT = 6;
+  var BESIDE_BASKET_REACH_FT = 60;
   var CLOSE_FT = 8;
   var MARGIN = Object.freeze({ effort: 0.04, aimDeg: 2 });
+  var AROUND_DEG = Object.freeze([0, 5, -5, 10, -10, 15, -15]);
   var planShape = (plan) => [plan.discId, plan.effort, plan.aimDeg, plan.noseDeg, plan.hyzerDeg, plan.launchDeg, plan.grip, plan.line].join("|");
   function suggestionKey(round) {
     const lie = round.st.lie, p = round.plan;
@@ -33900,17 +33903,21 @@ table.worlds-card tr.you-row td {
       for (const noseDeg of [.../* @__PURE__ */ new Set([NOSE.normal, 0])]) {
         const s = { disc, noseDeg, aimDeg: 0, effort: cap };
         const atCap = yield* carry(s, cap, target);
-        if (atCap < len - closeFt * 4 && pick) continue;
-        s.effort = yield* powerFor(s, target, atCap);
-        const end = yield* safeEnd(s);
-        if (!end) continue;
-        const toAimFt = dist6(end.at, target);
-        if (!pick || toAimFt < pick.toAimFt) pick = { ...s, toAimFt, end };
-        if (toAimFt <= closeFt) break search;
+        if (pick && atCap < len - closeFt * 4 && atCap <= pick.atCap) continue;
+        for (const aimDeg of noseDeg === NOSE.normal ? AROUND_DEG : [0]) {
+          s.aimDeg = aimDeg;
+          s.effort = yield* powerFor(s, target, aimDeg === 0 ? atCap : null);
+          const end = yield* safeEnd(s);
+          if (!end) continue;
+          const toAimFt = dist6(end.at, target);
+          if (!pick || toAimFt < pick.toAimFt) pick = { ...s, toAimFt, end, atCap };
+          if (toAimFt <= closeFt) break search;
+          break;
+        }
       }
     }
     if (!pick) return null;
-    if (target === round.hole.target) {
+    if (target === round.hole.target && pick.toAimFt <= BESIDE_BASKET_REACH_FT) {
       const ux = (target.x - lie.x) / len, uy = (target.y - lie.y) / len;
       const falls = (pick.end.at.x - target.x) * uy - (pick.end.at.y - target.y) * ux >= 0 ? 1 : -1;
       for (const sideFt of [falls * BESIDE_BASKET_FT, -falls * BESIDE_BASKET_FT]) {
@@ -53962,7 +53969,7 @@ table.worlds-card tr.you-row td {
   sendPlayLog(getGame());
 })();
 </script>
-<script>window.__BUILD__={"lane":"granbury-test","commit":"3adb56c","subject":"Granbury demo: suggestion off the main thread's critical path, landing view, hole preview","branch":"claude/granbury-demo","time":"2026-12-13T04:39:43.952Z","dirty":false};</script>
+<script>window.__BUILD__={"lane":"granbury-test","commit":"7dbf69a","subject":"Granbury demo: suggestions on two-throw holes take the longest safe drive, and turn a blocked line","branch":"claude/granbury-demo","time":"2026-12-13T04:58:20.221Z","dirty":false};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.
