@@ -1003,7 +1003,7 @@ html[data-layout=wide] {
 }
 #screen.phone[data-pull=on] #flight-facts small {
   margin-left: 2px;
-  font-size: 9px;
+  font-size: 11px;
 }
 @media (max-width: 400px) {
   #screen.phone[data-pull=on] #flight-facts {
@@ -2997,6 +2997,48 @@ button:disabled {
 #hold-btn:hover {
   background: #202d50;
   border-color: #fff3b0;
+}
+#hold-lesson {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  max-width: 260px;
+  padding: 8px 10px;
+  background: #fff3b0;
+  color: #18223d;
+  border: 2px solid #18223d;
+  box-shadow: 0 3px 0 #050810;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.35;
+  pointer-events: none;
+}
+#hold-lesson::after {
+  content: "";
+  position: absolute;
+  right: 40px;
+  top: 100%;
+  border: 8px solid transparent;
+  border-top-color: #18223d;
+}
+#hold-btn[data-lesson=on] {
+  animation: hold-lesson-pulse 1.1s ease-in-out infinite;
+}
+@keyframes hold-lesson-pulse {
+  50% {
+    border-color: #fff3b0;
+    box-shadow:
+      inset 0 2px 0 rgba(255, 255, 255, 0.16),
+      0 4px 0 #8a6a12,
+      0 0 0 6px rgba(255, 243, 176, 0.45);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #hold-btn[data-lesson=on] {
+    animation: none;
+    box-shadow: 0 0 0 4px rgba(255, 243, 176, 0.6);
+  }
 }
 #hold-btn[data-mode=putt] {
   border-color: var(--green);
@@ -5318,6 +5360,7 @@ table.worlds-card tr.you-row td {
         <button type="button" class="ch-btn" data-adj="height:-1" aria-label="Throw lower" title="Lower launch (S)">&#9660;<kbd>S</kbd></button>
       </div>
 
+      <div id="hold-lesson" role="status" hidden></div>
       <button type="button" id="hold-btn" aria-label="Hold to charge power, release to throw">
         <span id="hold-btn-band" hidden></span>
         <span id="hold-btn-fill"></span>
@@ -14119,6 +14162,10 @@ table.worlds-card tr.you-row td {
     const penalty = formOverreach(stats, grip) * OVERREACH.comfortPenaltyDeg;
     return +Math.max(OVERREACH.minComfortDeg, base - penalty).toFixed(1);
   };
+  var releaseScatter = (stats, grip, hyzerDeg = 0) => {
+    const c = comfortMul(stats, grip, hyzerDeg);
+    return c <= 1.001 ? 0 : Math.min(0.28, (c - 1) * 0.45);
+  };
   var comfortMul = (stats, grip, hyzerDeg = 0) => +(1 + Math.min(COMFORT.maxExtra, COMFORT.perDegree * Math.max(0, Math.abs(hyzerDeg) - comfortDeg(stats, grip)))).toFixed(3);
   var GREEN_HANDS = Object.freeze({ atStart: 0, untilStat: 4, goneAt: 7, noseUpDeg: 0 });
   var NERVE_WIDENS = 0.45;
@@ -14148,7 +14195,7 @@ table.worlds-card tr.you-row td {
     return Math.sqrt(-2 * Math.log(Math.max(random(), 1e-12))) * Math.cos(2 * Math.PI * random());
   }
   var LAUNCH = Object.freeze({ min: -20, max: 45, step: 2, normal: 9 });
-  var NOSE = Object.freeze({ min: -10, max: 12, step: 0.5, normal: 0 });
+  var NOSE = Object.freeze({ min: -10, max: 12, step: 0.5, normal: -2 });
   function noseWord(deg) {
     const n = +Number(deg || 0).toFixed(1);
     if (Math.abs(n) < 0.05) return "LEVEL 0\xB0";
@@ -16350,17 +16397,20 @@ table.worlds-card tr.you-row td {
     // Tour plastic (the Worlds lead card). Outlines of the kinds of disc they are: a beaded
     // putter, a throwing putter (Luna-style), an overstable approach (Zone-style), two midranges,
     // two fairway drivers, and three distance drivers with rims of 21 to 24 mm.
+    // The Aviar, as the wind-tunnel paper measured it (Kamaruddin, Potts and Crowther 2018): PDGA
+    // dimensions for the mould, the wing cut read off the paper's small outline (its weakest part).
+    // tools/flight/measured.mjs scores this same shape against the tunnel's pitching moment.
     "chain-pin-2": {
       name: "Chain Pin 2",
       stamp: [2, 3, 0, 1],
       kind: "putter",
-      diameterMm: 211,
-      rimWidthMm: 10.6,
-      rimDepthMm: 14.4,
-      plateMm: 2.1,
-      domeMm: 1.8,
+      diameterMm: 212,
+      rimWidthMm: 9,
+      rimDepthMm: 15,
+      plateMm: 2,
+      domeMm: 3,
       massG: 175,
-      wing: { noseMm: 8.5, noseRadiusMm: 2.8, crown: 0.2, underMm: 0.15, beadMm: 1 }
+      wing: { noseMm: 7.6, noseRadiusMm: 3.2, crown: 0, underMm: 0, beadMm: 0.8 }
     },
     "longbow-3": {
       name: "Longbow 3",
@@ -30023,6 +30073,9 @@ table.worlds-card tr.you-row td {
   var SEED = 1983;
   var DISTANCE_DRIVER = "mystery-xout-11";
   var DISTANCE_FROM_LEVEL = 10;
+  var ROOKIE_STYLE = "fairway-finder";
+  var ROOKIE_BAG = Object.freeze(["chain-pin-2", "doorstop-4", "workhorse-mid-5"]);
+  var styleOr = (id) => STYLES.some((s) => s.id === id) ? styleById(id) : styleById(ROOKIE_STYLE);
   function learned(disc, k) {
     if (!(k > 0)) return disc;
     const stamp = disc.believed || disc.effective, eff = disc.effective, b = disc.belief || {};
@@ -30038,12 +30091,13 @@ table.worlds-card tr.you-row td {
     return THROW_LEVELS.find((l) => l.label.toLowerCase() === w || l.id === w)?.id || null;
   }
   function visitorPlayer({ styleId = null, level = 1, arm = null, throws = null } = {}) {
-    const made = newPlayer({ name: "Visitor", styleId: styleById(styleId).id, seed: SEED }), throwLevel2 = throwLevelNamed(throws);
+    const made = newPlayer({ name: "Visitor", styleId: styleOr(styleId).id, seed: SEED }), throwLevel2 = throwLevelNamed(throws);
     const base = throwLevel2 ? { ...made, throwLevel: throwLevel2 } : made;
     const spec = ARMS[String(arm || "").toLowerCase()];
     if (!spec) {
       const at = Math.max(1, Math.min(21, Math.floor(Number(level)) || 1));
-      return settleBag({ ...base, level: at });
+      const later = bagAtLevel(at, SEED).filter((d) => discClass(d).id !== "putter" && !ROOKIE_BAG.includes(d.id));
+      return settleBag({ ...base, level: at, handedDown: [...base.handedDown || [], "putter"], bag: [...ROOKIE_BAG.map((id) => makeDisc(id, SEED)), ...later] });
     }
     const bag = [...bagAtLevel(spec.level, SEED), ...spec.level >= DISTANCE_FROM_LEVEL ? [makeDisc(DISTANCE_DRIVER, SEED)] : []];
     return { ...base, level: spec.level, stats: { ...spec.stats }, bag: bag.map((disc) => learned(disc, spec.notes)) };
@@ -33503,8 +33557,39 @@ table.worlds-card tr.you-row td {
       solvePower: DEMO_BUILD || throwLevel(round) === "marked" || throwLevel(round) === "whip",
       solveAim: false
     });
+    round.suggestedShot = round.player?.suggestShots ? suggestShot(round) : null;
     round.plan.effort = Math.min(round.plan.effort, effortCap(round));
     round.previewKey = "";
+  }
+  var SHOT_HAZARDS = /* @__PURE__ */ new Set(["tree", "water", "ob", "bale", "bramble"]);
+  function suggestShot(round) {
+    if (round.phase !== "plan" || round.st.distanceToTargetFt <= CIRCLE_TWO_FEET) return null;
+    const plan = round.plan, lie = round.st.lie, target = aimPoint(round), cap = effortCap(round);
+    const landingOf = (disc, effort, every2) => {
+      const raw = imaginedFlight(round, { effort, aim: plan.aimDeg, hyzerAngle: plan.hyzerDeg, launchAngle: plan.launchDeg, noseDeg: plan.noseDeg, grip: plan.grip }, believedDisc(disc), windRead(disc), lie, target, every2);
+      const traced = traceOf(round, raw.points, disc, plan.grip).preview;
+      const at = traced.predictedLie || raw.landing;
+      return { discId: disc.id, effort, toAimFt: dist6(at, target), outcome: traced.predictedOutcome };
+    };
+    const tries = [];
+    for (const disc of round.player.bag) {
+      for (let e = 0.2; e <= cap + 1e-9; e = +(e + 0.1).toFixed(2)) tries.push(landingOf(disc, stepped(e, PLAN_LIMITS.effort), 6));
+    }
+    const near2 = tries.filter((t) => !SHOT_HAZARDS.has(t.outcome)).sort((p, q) => p.toAimFt - q.toAimFt).slice(0, 6);
+    const fine = near2.flatMap((t) => [-0.05, 0.05].map((d) => t.effort + d).filter((e) => e >= 0.05 && e <= cap + 1e-9).map((e) => landingOf(discOf(round, t.discId), stepped(e, PLAN_LIMITS.effort), 6)));
+    const clean4 = [...near2, ...fine].filter((c) => !SHOT_HAZARDS.has(c.outcome));
+    const bestFt = Math.min(...clean4.map((c) => c.toAimFt)), slack = Math.max(8, 0.04 * round.st.distanceToTargetFt);
+    const speedOf = (c) => discOf(round, c.discId).speed;
+    const order = clean4.sort((p, q) => p.toAimFt <= bestFt + slack !== q.toAimFt <= bestFt + slack ? p.toAimFt <= bestFt + slack ? -1 : 1 : p.toAimFt <= bestFt + slack ? speedOf(p) - speedOf(q) || p.toAimFt - q.toAimFt : p.toAimFt - q.toAimFt);
+    const every = round.hole?.trees?.length ? 1 : 6;
+    for (const t of order.slice(0, 5)) {
+      const exact = landingOf(discOf(round, t.discId), t.effort, every);
+      if (SHOT_HAZARDS.has(exact.outcome)) continue;
+      plan.discId = exact.discId;
+      plan.effort = exact.effort;
+      return { discId: exact.discId, effort: exact.effort, toAimFt: Math.round(exact.toAimFt) };
+    }
+    return null;
   }
   function suggestPlan(round, { solvePower = false, solveAim = false } = {}) {
     const plan = round.plan;
@@ -33665,9 +33750,7 @@ table.worlds-card tr.you-row td {
     round.sounds.push("snap");
   }
   function directLaunch(round, asked, scatter = null) {
-    const cMul = comfortMul(round.player?.stats, round.plan.grip, round.plan.hyzerDeg);
-    const comfortScatter = cMul <= 1.001 ? 0 : Math.min(0.28, (cMul - 1) * 0.45);
-    const effectiveScatter = round.noScatter ? 0 : scatter != null ? scatter : comfortScatter;
+    const effectiveScatter = round.noScatter ? 0 : scatter != null ? scatter : releaseScatter(round.player?.stats, round.plan.grip, round.plan.hyzerDeg);
     const power = Math.min(effortCap(round), Math.max(0.05, Math.min(1, asked)));
     const wanted = round.skill ? round.skill.power ?? null : round.planSnapshot.effort;
     round.planSnapshot = { ...round.planSnapshot, effort: 1 };
@@ -35516,7 +35599,7 @@ table.worlds-card tr.you-row td {
     const rim = cols?.rim ?? cols?.ring ?? "#fde047", glint = cols?.glint ?? cols?.hi ?? "#ffffff";
     if (drawEllipseFn) {
       drawEllipseFn(cx + 0.8, cy + 1.6, rx + 1.2, ry + 0.8, shadow);
-      drawEllipseFn(cx, cy + 0.9, rx, ry, "#142436");
+      drawEllipseFn(cx, cy + 0.9, rx, ry, cols?.under ?? shadow);
       drawEllipseFn(cx, cy, rx, ry, body);
     }
     if (drawRingFn) {
@@ -46249,6 +46332,20 @@ table.worlds-card tr.you-row td {
   var READABILITY_KEY = "chain-reaction.readability.v2";
   var SFX_KEY = "chain-reaction.sfx";
   var PREVIEW_ARC_KEY = "chain-reaction.preview-arc";
+  var HOLD_LEARNED_KEY = "chain-reaction.hold-learned";
+  function loadHoldLearned() {
+    try {
+      return JSON.parse(localStorage.getItem(HOLD_LEARNED_KEY) || "{}") || {};
+    } catch (_) {
+      return {};
+    }
+  }
+  function saveHoldLearned(learned2) {
+    try {
+      localStorage.setItem(HOLD_LEARNED_KEY, JSON.stringify(learned2));
+    } catch (_) {
+    }
+  }
   function loadSave() {
     try {
       return parsePlayer(localStorage.getItem(SAVE_KEY) || "");
@@ -46478,8 +46575,10 @@ table.worlds-card tr.you-row td {
   var HOLD_SPEC = Object.freeze({
     tapCancelMs: 110,
     // tap shorter than 110 ms cancels safely (prevents accidental 15% drop-kicks)
-    driveRampMs: 1550,
-    // 15% -> 100% deliberate, controllable rise time (clamps cleanly at effortCap — zero ping-pong!)
+    driveRampMs: 1700,
+    // 15% -> 100% rise time, clamping at effortCap
+    driveEase: 1.6,
+    // the bar fills slowly at the bottom and quickly at the top, so soft shots are easy to hold to (Sam, 13 Dec 2026)
     minDriveEffort: 0.15,
     // softest touch chip when releasing right past tapCancelMs
     puttMinFt: 3,
@@ -46522,7 +46621,7 @@ table.worlds-card tr.you-row td {
     const cancelled = Boolean(dragCancel || tapCancel);
     const activeMs = Math.max(0, ms - spec.tapCancelMs);
     const linFrac = clamp32(activeMs / Math.max(1, spec.driveRampMs), 0, 1);
-    const rawFrac = 0.8 * linFrac + 0.2 * linFrac * linFrac;
+    const rawFrac = linFrac ** spec.driveEase;
     const minE = Math.min(cap, spec.minDriveEffort);
     const rawEffort = tapCancel ? minE * (ms / Math.max(1, spec.tapCancelMs)) : minE + rawFrac * (1 - spec.minDriveEffort);
     const effort = +clamp32(Math.round(Math.min(cap, rawEffort) * 100) / 100, 0.05, cap).toFixed(2);
@@ -46673,6 +46772,16 @@ table.worlds-card tr.you-row td {
       strained: Boolean(strained)
     };
   }
+  function holdLesson({ mode = "drive", learned: learned2 = {}, tapped = false, phone = false } = {}) {
+    const key = phone ? "THROW" : "THROW (or Space)";
+    if (mode === "drive" && !learned2.drive) {
+      return tapped ? "Keep holding: a quick tap does nothing. Hold, then let go at the white mark." : `Hold ${key} to build power. Let go at the white mark.`;
+    }
+    if (mode === "putt" && !learned2.putt) {
+      return tapped ? "Keep holding: let go when the bar is in the green." : `Hold ${phone ? "PUTT" : "PUTT (or Space)"}. Let go in the green.`;
+    }
+    return null;
+  }
 
   // src/ui/hold-controller.mjs
   var $ = (id) => document.getElementById(id);
@@ -46688,6 +46797,16 @@ table.worlds-card tr.you-row td {
       basketKey: "",
       basketEffort: null
     };
+    const lesson = { learned: loadHoldLearned(), tapped: { drive: false, putt: false } };
+    function learnedHold(mode, st) {
+      if (st.tapCancel) {
+        lesson.tapped[mode] = true;
+        return;
+      }
+      if (st.cancelled || lesson.learned[mode]) return;
+      lesson.learned = { ...lesson.learned, [mode]: true };
+      saveHoldLearned(lesson.learned);
+    }
     const usesHold = (round) => Boolean(round && !round.replay?.active);
     function startHold(source, pointerId, nowMs) {
       const game = getGame2(), round = game.round;
@@ -46744,6 +46863,7 @@ table.worlds-card tr.you-row td {
           forRelease: true,
           dragCancel
         });
+        learnedHold("putt", st2);
         cancelHold({ restore: false });
         if (!st2.cancelled) {
           game.lastNow = Math.max(game.lastNow, nowMs);
@@ -46760,6 +46880,7 @@ table.worlds-card tr.you-row td {
         basketEffort: round.hidePreviewArc ? null : holdShot.basketEffort,
         dragCancel
       });
+      learnedHold("drive", st);
       cancelHold({ restore: st.cancelled });
       if (!st.cancelled) {
         game.lastNow = Math.max(game.lastNow, nowMs);
@@ -46874,13 +46995,15 @@ table.worlds-card tr.you-row td {
         const bKey = `${round.hole?.name}|${round.holeIndex}|${round.st?.strokes}|${p.discId}|${p.grip}|${p.aimDeg}|${p.hyzerDeg}|${p.launchDeg}|${p.noseDeg}|${p.line}|${p.stepOutFt}|${Math.round(round.st?.distanceToTargetFt || 0)}`;
         if (holdShot.basketKey !== bKey) {
           holdShot.basketKey = bKey;
-          holdShot.basketEffort = effortForDistance(round, round.st.distanceToTargetFt);
+          const shot = round.suggestedShot;
+          holdShot.basketEffort = shot && shot.discId === p.discId ? shot.effort : effortForDistance(round, round.st.distanceToTargetFt);
         }
       } else if (phase !== "plan") {
         holdShot.basketEffort = null;
       }
       if (!showCorner) {
         put("hold-bar", "hidden", true);
+        put("hold-lesson", "hidden", true);
         return;
       }
       const on = controlsFor(round);
@@ -46929,6 +47052,11 @@ table.worlds-card tr.you-row td {
         $("view-mode-btn")?.classList.toggle("on", lm);
       }
       const now = typeof performance !== "undefined" ? performance.now() : getGame2().lastNow || 0;
+      const lessonMode = inPlan ? "drive" : inPutt && !isTapIn(round) ? "putt" : null;
+      const lessonText = lessonMode ? holdLesson({ mode: lessonMode, learned: lesson.learned, tapped: lesson.tapped[lessonMode], phone }) : null;
+      put("hold-lesson", "hidden", !lessonText || holdShot.active);
+      if (lessonText) put("hold-lesson", "text", lessonText);
+      put("hold-btn", "data-lesson", lessonText && !holdShot.active ? "on" : "off");
       if (inFlight) {
         round.liveCharge = null;
         put("hold-bar", "hidden", true);
@@ -51639,7 +51767,6 @@ table.worlds-card tr.you-row td {
     { id: "worlds-18-tee", label: "WORLDS 18 TEE", sub: "Bluff Par 5 \xB7 Dee Okafor \xB7 Elevated tee pergola & downhill bluff drop" },
     { id: "worlds-18-green", label: "WORLDS 18 GREEN", sub: "Amphitheatre Finish \xB7 Open finish lawn with bleachers, scoring village & gallery" },
     { id: "worlds-15-flight", label: "FOLLOW + 3D VEC", sub: "Pre-thrown Worlds 15 drive \xB7 Scrub mid-air & toggle 3D force/attitude vectors", hasFlight: true },
-    { id: "midwest", label: "MIDWEST CORN", sub: "Sunlit prairie sky \xB7 Bayer sun, cumulus clouds, red barn, silo & water tower" },
     { id: "putting-green", label: "PUTTING GREEN", sub: "PNW practice green \xB7 Galvanized basket, Mt. Rainier backdrop & sunlit turf" },
     { id: "pine-19", label: "PINE 19 WOODS", sub: "Pine Landing Hole 19 \xB7 Dense Pacific Northwest conifers & sunlit fairways" }
   ]);
@@ -51719,11 +51846,6 @@ table.worlds-card tr.you-row td {
       settleNow(r);
       scrubReplay(r, Math.floor((r.lastThrow?.points?.length || 2) * 0.42));
       built4 = { round: r, sprite: pro.sprite, pro };
-    } else if (id === "midwest") {
-      const p = { ...newPlayer({ name: "Sam", styleId: "fairway-finder", seed: 1983 }), level: 6 };
-      const r = startEventRoundAt(p, "tuesday-league", 1);
-      planPreview(r);
-      built4 = { round: r, sprite: playerSprite(p), pro: p };
     } else if (id === "putting-green") {
       const pro = leadCardPlayer("varga"), r = startPuttingGreen(pro, { biome: "pnw" });
       built4 = { round: r, sprite: pro.sprite, pro };
@@ -52383,7 +52505,7 @@ table.worlds-card tr.you-row td {
     function playLinkEvent(id, visitor = {}, hole2 = 1) {
       const game = getGame2(), event2 = eventById(id);
       game.visiting = true;
-      game.player = event2?.course === "the-rec" && !visitor.arm && !visitor.level ? newRecCareerPlayer() : visitorPlayer(visitor);
+      game.player = event2?.course === "the-rec" && !visitor.arm && !visitor.level ? newRecCareerPlayer() : { ...visitorPlayer(visitor), suggestShots: true };
       game.club = clubOf(event2);
       beginRound(startEventRoundAt(game.player, id, hole2));
     }
@@ -53434,7 +53556,7 @@ table.worlds-card tr.you-row td {
   sendPlayLog(getGame());
 })();
 </script>
-<script>window.__BUILD__={"lane":"granbury-test","commit":"ebd5b82","subject":"Engine page: what the still tunnel can and cannot say about a spinning disc, and the tuning targets with their evidence","branch":"","time":"2026-12-13T01:16:16.964Z","dirty":false};</script>
+<script>window.__BUILD__={"lane":"granbury-test","commit":"b670447","subject":"Granbury demo: suggested disc and power at every lie, nose 2° down, slower low fill, a hold lesson","branch":"claude/granbury-demo","time":"2026-12-13T03:27:04.048Z","dirty":false};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.

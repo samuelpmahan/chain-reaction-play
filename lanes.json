@@ -25,10 +25,10 @@
  },
  "granbury-test": {
   "lane": "granbury-test",
-  "commit": "ebd5b82",
-  "subject": "Engine page: what the still tunnel can and cannot say about a spinning disc, and the tuning targets with their evidence",
-  "branch": "",
-  "time": "2026-12-13T01:16:16.964Z",
+  "commit": "b670447",
+  "subject": "Granbury demo: suggested disc and power at every lie, nose 2° down, slower low fill, a hold lesson",
+  "branch": "claude/granbury-demo",
+  "time": "2026-12-13T03:27:04.048Z",
   "dirty": false
  }
 }
