@@ -30,5 +30,13 @@
   "branch": "claude/granbury-demo",
   "time": "2026-12-13T03:27:04.048Z",
   "dirty": false
+ },
+ "link-player": {
+  "lane": "link-player",
+  "commit": "d10b506",
+  "subject": "The link plays as a good player; Y switches the trial flight constants; the graphics-card flights are gone",
+  "branch": "",
+  "time": "2026-12-13T03:34:03.525Z",
+  "dirty": false
  }
 }
