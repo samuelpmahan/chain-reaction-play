@@ -16672,17 +16672,27 @@ table.worlds-card tr.you-row td {
     const wing = { ...shape.wing, ...wings?.[disc.id] ?? {} };
     return { ...shape, massG, wing: { ...wing, noseMm: +(wing.noseMm + noseShift).toFixed(2) } };
   }
-  var TRIAL_CORE = Object.freeze({ ...CORE, spinPerSpeed: 5.6, rollGain: 0.75, dragLevelScale: 0.8, spinTwistPerBlunt: 0.0163, rollPerAdvSlope: 3e-4 });
+  var TRIAL_CORE = Object.freeze({ ...CORE, spinPerSpeed: 5.6, rollGain: 0.75, dragLevelScale: 0.8, spinTwistPerBlunt: 0.0185, rollPerAdvSlope: 6e-4 });
   var TRIAL_WINGS = Object.freeze({
-    "catch-lid-1975": { noseMm: 6.4 },
-    "floater-putter-3": { noseMm: 6.3 },
-    "wedge-putter-3": { noseMm: 6.8 },
-    "straight-fir-mid-4": { noseMm: 5.9 },
-    "workhorse-mid-5": { noseMm: 6.9, crown: 0, underMm: -0.3 },
-    "longbow-3": { noseMm: 7.1, crown: 0, noseRadiusMm: 3.2 },
-    "doorstop-4": { noseMm: 8.4 },
+    "catch-lid-1975": { noseMm: 7.4 },
+    "floater-putter-3": { noseMm: 7.2 },
+    "wedge-putter-3": { noseMm: 7.9 },
+    "straight-fir-mid-4": { noseMm: 6.3 },
+    "workhorse-mid-5": { noseMm: 7.4, crown: 0, underMm: -0.3 },
+    "longbow-3": { noseMm: 7.2, crown: 0, noseRadiusMm: 3.2 },
+    "doorstop-4": { noseMm: 9.1 },
     "hinge-5": { noseMm: 9.4 },
-    "anvil-5": { noseMm: 6.7 }
+    "anvil-5": { noseMm: 7.1 },
+    "pink-beveled-1983": { noseMm: 7.1 },
+    "salal-skipper-8": { noseMm: 7.7 },
+    "fire-rim-9": { noseMm: 7.1 },
+    "mystery-xout-11": { noseMm: 7.7 },
+    "ridge-runner-7": { noseMm: 7 },
+    "flipjack-7": { noseMm: 7.5 },
+    "zephyr-11": { noseMm: 5.3 },
+    "tidebreaker-12": { noseMm: 8 },
+    "headland-12": { noseMm: 7.8 },
+    "longhaul-13": { noseMm: 8.2 }
   });
   var trial = false;
   var flightTrialOn = () => trial;
@@ -52845,7 +52855,7 @@ table.worlds-card tr.you-row td {
   // src/ui/input-router.mjs
   var $6 = (id) => document.getElementById(id);
   var DEBUG_HOLD_MS = 2e3;
-  var trialBanner = (on, untilMs) => ({ text: on ? "TRIAL FLIGHT: ON" : "TRIAL FLIGHT: OFF", sub: on ? "Spin 5.6, roll 0.75, drag 0.8, blunt-rim twist, nose tips forward." : "The flight model as shipped.", good: on, untilMs });
+  var trialBanner = (on, untilMs) => ({ text: on ? "TRIAL FLIGHT: ON" : "TRIAL FLIGHT: OFF", sub: on ? "Nose tips forward in flight. Drives are tuned thrown 2\xB0 nose down." : "The flight model as shipped.", good: on, untilMs });
   function bindInputRouter({
     getGame: getGame2,
     onPhone: onPhone2,
@@ -53580,7 +53590,7 @@ table.worlds-card tr.you-row td {
   sendPlayLog(getGame());
 })();
 </script>
-<script>window.__BUILD__={"lane":"putter-fade","commit":"0c92d0b","subject":"game.html rebuilt: the trial flight's forward nose tip","branch":"main","time":"2026-12-14T01:11:28.695Z","dirty":false};</script>
+<script>window.__BUILD__={"lane":"putter-fade","commit":"c1282d0","subject":"game.html rebuilt: the trial's doubled nose tip and nose-down tuned drivers","branch":"main","time":"2026-12-14T01:39:39.031Z","dirty":false};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.

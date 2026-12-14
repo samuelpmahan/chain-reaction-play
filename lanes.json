@@ -41,10 +41,10 @@
  },
  "putter-fade": {
   "lane": "putter-fade",
-  "commit": "0c92d0b",
-  "subject": "game.html rebuilt: the trial flight's forward nose tip",
+  "commit": "c1282d0",
+  "subject": "game.html rebuilt: the trial's doubled nose tip and nose-down tuned drivers",
   "branch": "main",
-  "time": "2026-12-14T01:11:28.695Z",
+  "time": "2026-12-14T01:39:39.031Z",
   "dirty": false
  }
 }
