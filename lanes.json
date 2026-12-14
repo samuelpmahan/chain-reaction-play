@@ -41,10 +41,10 @@
  },
  "putter-fade": {
   "lane": "putter-fade",
-  "commit": "c1282d0",
-  "subject": "game.html rebuilt: the trial's doubled nose tip and nose-down tuned drivers",
+  "commit": "9bdceee",
+  "subject": "game.html rebuilt: the trial's measured-shape nose tip and measured spin",
   "branch": "main",
-  "time": "2026-12-14T01:39:39.031Z",
+  "time": "2026-12-14T04:23:36.250Z",
   "dirty": false
  }
 }

@@ -15659,11 +15659,26 @@ table.worlds-card tr.you-row td {
     pitchBend: 0.9,
     pitchCap: 0.12,
     // Subtle advancing/retreating wing rolling moment slope: Cl_roll(alpha, AdvR) = rollPerAdvSlope * (alphaDeg - zeroLiftDeg) * AdvR.
-    // Kept at physical Potts & Crowther / Hummel scale (-0.00010, ~5x below the coarse 1.55 mm voxel LBM artifact)
-    // so long downhill/cliff glides do not pitch nose-up into stall.
+    // Set by hand about 5 times below what a coarse simulated run gave, so long downhill and cliff glides do not pitch
+    // nose-up into stall. It is not the measured size or direction: below zero tips the nose up, and the one spinning
+    // disc measured (the lines after this) tips forward.
     rollPerAdvSlope: -1e-4,
     rollZeroDeg: -2.5,
     rollPerAdvCap: 0.012,
+    // The one side-to-side twist measured on a spinning disc: Potts and Crowther's Frisbee in the Manchester tunnel (the
+    // table typed in the appendix of Hummel's 2003 thesis; reports/Disc golf flight ground truth.md). Nothing below a spin
+    // ratio of about 0.30, then 0.015 for each unit of spin ratio up to the last one measured (1.04); full while the disc
+    // meets the air at under 2 degrees, gone by 11. It pushes the advancing edge down, which tips the nose forward.
+    // spinTipShare is how much of it a disc as thick for its width as that Frisbee (0.14) keeps, and a thinner disc keeps
+    // less in proportion. 0 leaves it off and the advancing-wing line above flies instead. No golf disc has been measured
+    // spinning: it is on only under trial (core-flights.mjs TRIAL_CORE), where the share is a chosen number.
+    spinTipShare: 0,
+    spinTipThickness: 0.14,
+    spinTipPerAdv: 0.015,
+    spinTipAdvFrom: 0.3,
+    spinTipAdvTo: 1.04,
+    spinTipFadeFromDeg: 2,
+    spinTipFadeToDeg: 11,
     // How fast a pitching moment rolls the disc: 1 is the exact gyroscope rule, moment / (spin * Iz).
     rollGain: 1,
     // What a spinning disc's twist has that the still disc's does not: an amount added before the
@@ -15722,6 +15737,7 @@ table.worlds-card tr.you-row td {
     rollFlopDeg: 66
   });
   var groundOf = (kind, core = CORE) => core.grounds[kind] ?? core.grounds.grass;
+  var spinTipTwist = (alpha, adv, core = CORE) => core.spinTipPerAdv * Math.max(0, Math.min(adv, core.spinTipAdvTo) - core.spinTipAdvFrom) * clamp9(1 - (alpha / DEG2 - core.spinTipFadeFromDeg) / (core.spinTipFadeToDeg - core.spinTipFadeFromDeg), 0, 1);
   function coreDisc(shape, core = CORE, law = void 0) {
     const defaultRollPerAdv = (al) => core.rollPerAdvSlope ? clamp9(core.rollPerAdvSlope * (al / DEG2 - core.rollZeroDeg), -core.rollPerAdvCap, core.rollPerAdvCap) : 0;
     if (shape.cfdTable) {
@@ -15799,6 +15815,7 @@ table.worlds-card tr.you-row td {
       drag,
       pitch,
       rollPerAdv: shapeRollPerAdv,
+      spinTip: core.spinTipShare * (shapeHeightMm(shape) / shape.diameterMm) / core.spinTipThickness,
       trimDeg: a.trimAngleDeg,
       liftLevel,
       liftSlope,
@@ -15868,7 +15885,7 @@ table.worlds-card tr.you-row td {
     const g0 = gZero ? 0 : x / len, g1 = gZero ? 0 : y / len, g2 = gZero ? 0 : zz / len;
     const L = Math.max(1e-9, s.spin * disc.Izz);
     const rollRate = core.rollGain * -s.spinSign * moment / L + (env.rollNudge ?? 0);
-    const clRoll = disc.rollPerAdv ? disc.rollPerAdv(alpha) * adv : 0;
+    const clRoll = disc.spinTip ? disc.spinTip * spinTipTwist(alpha, adv, core) : disc.rollPerAdv ? disc.rollPerAdv(alpha) * adv : 0;
     const pitchRate = -core.rollGain * (q * disc.diameterM * clRoll) / L;
     const k = rollRate * dt, kp = pitchRate * dt;
     x = n0 + (n1 * g2 - n2 * g1) * k - g0 * kp;
@@ -16246,7 +16263,7 @@ table.worlds-card tr.you-row td {
     const moment = q * disc.diameterM * cm;
     const L = Math.max(1e-9, s.spin * disc.Izz);
     const rollRate = core.rollGain * -s.spinSign * moment / L + (env.rollNudge ?? 0);
-    const clRoll = disc.rollPerAdv ? disc.rollPerAdv(alpha) * adv : 0;
+    const clRoll = disc.spinTip ? disc.spinTip * spinTipTwist(alpha, adv, core) : disc.rollPerAdv ? disc.rollPerAdv(alpha) * adv : 0;
     const pitchRate = -core.rollGain * (q * disc.diameterM * clRoll) / L;
     const bankSin = -n0 * eh1 + n1 * eh0;
     const bankDeg = n2 >= 0 ? Math.asin(clamp9(bankSin, -1, 1)) / DEG2 : Math.atan2(bankSin, n2) / DEG2;
@@ -16672,26 +16689,26 @@ table.worlds-card tr.you-row td {
     const wing = { ...shape.wing, ...wings?.[disc.id] ?? {} };
     return { ...shape, massG, wing: { ...wing, noseMm: +(wing.noseMm + noseShift).toFixed(2) } };
   }
-  var TRIAL_CORE = Object.freeze({ ...CORE, spinPerSpeed: 5.6, rollGain: 0.75, dragLevelScale: 0.8, spinTwistPerBlunt: 0.0185, rollPerAdvSlope: 6e-4 });
+  var TRIAL_CORE = Object.freeze({ ...CORE, rollGain: 0.75, dragLevelScale: 0.8, spinTwistPerBlunt: 0.0185, spinTipShare: 0.5 });
   var TRIAL_WINGS = Object.freeze({
-    "catch-lid-1975": { noseMm: 7.4 },
-    "floater-putter-3": { noseMm: 7.2 },
-    "wedge-putter-3": { noseMm: 7.9 },
-    "straight-fir-mid-4": { noseMm: 6.3 },
-    "workhorse-mid-5": { noseMm: 7.4, crown: 0, underMm: -0.3 },
-    "longbow-3": { noseMm: 7.2, crown: 0, noseRadiusMm: 3.2 },
-    "doorstop-4": { noseMm: 9.1 },
-    "hinge-5": { noseMm: 9.4 },
-    "anvil-5": { noseMm: 7.1 },
-    "pink-beveled-1983": { noseMm: 7.1 },
-    "salal-skipper-8": { noseMm: 7.7 },
+    "catch-lid-1975": { noseMm: 6.9 },
+    "floater-putter-3": { noseMm: 6.9 },
+    "wedge-putter-3": { noseMm: 6.4 },
+    "straight-fir-mid-4": { noseMm: 5.6 },
+    "workhorse-mid-5": { noseMm: 6.7, crown: 0, underMm: -0.3 },
+    "longbow-3": { noseMm: 6.8, crown: 0, noseRadiusMm: 3.2 },
+    "doorstop-4": { noseMm: 7.9 },
+    "hinge-5": { noseMm: 9.5 },
+    "anvil-5": { noseMm: 6.5 },
+    "pink-beveled-1983": { noseMm: 6.9 },
+    "salal-skipper-8": { noseMm: 6.8 },
     "fire-rim-9": { noseMm: 7.1 },
-    "mystery-xout-11": { noseMm: 7.7 },
-    "ridge-runner-7": { noseMm: 7 },
-    "flipjack-7": { noseMm: 7.5 },
-    "zephyr-11": { noseMm: 5.3 },
-    "tidebreaker-12": { noseMm: 8 },
-    "headland-12": { noseMm: 7.8 },
+    "mystery-xout-11": { noseMm: 7.6 },
+    "ridge-runner-7": { noseMm: 6.9 },
+    "flipjack-7": { noseMm: 5.4 },
+    "zephyr-11": { noseMm: 6.2 },
+    "tidebreaker-12": { noseMm: 7.9 },
+    "headland-12": { noseMm: 7.9 },
     "longhaul-13": { noseMm: 8.2 }
   });
   var trial = false;
@@ -53590,7 +53607,7 @@ table.worlds-card tr.you-row td {
   sendPlayLog(getGame());
 })();
 </script>
-<script>window.__BUILD__={"lane":"putter-fade","commit":"c1282d0","subject":"game.html rebuilt: the trial's doubled nose tip and nose-down tuned drivers","branch":"main","time":"2026-12-14T01:39:39.031Z","dirty":false};</script>
+<script>window.__BUILD__={"lane":"putter-fade","commit":"9bdceee","subject":"game.html rebuilt: the trial's measured-shape nose tip and measured spin","branch":"main","time":"2026-12-14T04:23:36.250Z","dirty":false};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.
