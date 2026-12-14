@@ -41,10 +41,10 @@
  },
  "putter-fade": {
   "lane": "putter-fade",
-  "commit": "e28b125",
-  "subject": "game.html rebuilt: the ?trial link setting",
+  "commit": "74834ed",
+  "subject": "game.html rebuilt: the trial banner on a ?trial link",
   "branch": "main",
-  "time": "2026-12-13T05:59:42.863Z",
-  "dirty": false
+  "time": "2026-12-14T00:34:24.553Z",
+  "dirty": true
  }
 }

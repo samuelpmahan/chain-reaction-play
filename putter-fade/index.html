@@ -52845,6 +52845,7 @@ table.worlds-card tr.you-row td {
   // src/ui/input-router.mjs
   var $6 = (id) => document.getElementById(id);
   var DEBUG_HOLD_MS = 2e3;
+  var trialBanner = (on, untilMs) => ({ text: on ? "TRIAL FLIGHT: ON" : "TRIAL FLIGHT: OFF", sub: on ? "Spin 5.6, roll 0.75, drag 0.8, blunt-rim twist." : "The flight model as shipped.", good: on, untilMs });
   function bindInputRouter({
     getGame: getGame2,
     onPhone: onPhone2,
@@ -52897,7 +52898,7 @@ table.worlds-card tr.you-row td {
         const on = setFlightTrial(!flightTrialOn());
         round.previewKey = "";
         if (round.phase === "plan") planPreview(round);
-        round.banner = { text: on ? "TRIAL FLIGHT: ON" : "TRIAL FLIGHT: OFF", sub: on ? "Spin 5.6, roll 0.75, drag 0.8, blunt-rim twist." : "The flight model as shipped.", good: on, untilMs: (game.lastNow || 0) + 1800 };
+        round.banner = trialBanner(on, (game.lastNow || 0) + 1800);
         return;
       }
       const res = dispatchRoundKey(round, ev, {
@@ -53569,6 +53570,7 @@ table.worlds-card tr.you-row td {
   }
   resize();
   var openedFromLink = screens.openFromLink();
+  if (openedFromLink && flightTrialOn() && getGame().round) getGame().round.banner = trialBanner(true, (typeof performance !== "undefined" ? performance.now() : 0) + 6e3);
   applyMode();
   if (!openedFromLink) screens.show("title");
   requestAnimationFrame(frame);
@@ -53578,7 +53580,7 @@ table.worlds-card tr.you-row td {
   sendPlayLog(getGame());
 })();
 </script>
-<script>window.__BUILD__={"lane":"putter-fade","commit":"e28b125","subject":"game.html rebuilt: the ?trial link setting","branch":"main","time":"2026-12-13T05:59:42.863Z","dirty":false};</script>
+<script>window.__BUILD__={"lane":"putter-fade","commit":"74834ed","subject":"game.html rebuilt: the trial banner on a ?trial link","branch":"main","time":"2026-12-14T00:34:24.553Z","dirty":true};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.
