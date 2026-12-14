@@ -41,10 +41,10 @@
  },
  "putter-fade": {
   "lane": "putter-fade",
-  "commit": "9bdceee",
-  "subject": "game.html rebuilt: the trial's measured-shape nose tip and measured spin",
+  "commit": "7059001",
+  "subject": "game.html rebuilt: a flight takes its real time on a slow screen",
   "branch": "main",
-  "time": "2026-12-14T04:23:36.250Z",
+  "time": "2026-12-14T07:48:09.992Z",
   "dirty": false
  }
 }

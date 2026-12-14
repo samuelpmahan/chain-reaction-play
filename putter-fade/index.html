@@ -32602,6 +32602,7 @@ table.worlds-card tr.you-row td {
   var setsPower = () => true;
   var teeSign = (round) => MECHANICS.hints && round?.mode === "event" && round.phase === "plan" && round.st.strokes === 0 ? round.hole.hint || "" : "";
   var FLIGHT_LIMIT_S = 20;
+  var FLIGHT_SUBSTEPS = 36;
   var PLAN_LIMITS = Object.freeze({ aimDeg: [-180, 180, 1], hyzerDeg: [-66, 66, 2], effort: [0.05, 1, 0.05], launchDeg: [LAUNCH.min, LAUNCH.max, LAUNCH.step], noseDeg: [NOSE.min, NOSE.max, NOSE.step], puttAimFt: [-12, 12, 0.25] });
   var FIELD_WORK_THROWS = 6;
   var FIELD_MARKER_FT = 250;
@@ -33857,7 +33858,9 @@ table.worlds-card tr.you-row td {
       if (nowMs >= f.runoutUntilMs) settleThrow(round, nowMs);
       return;
     }
-    f.carry += dtMs / 1e3;
+    const elapsedMs = f.lastStepMs === void 0 ? dtMs : Math.max(dtMs, nowMs - f.lastStepMs);
+    f.lastStepMs = nowMs;
+    f.carry += Math.min(elapsedMs / 1e3, FLIGHT_SUBSTEPS * f.stepper.dt);
     let substeps = 0;
     const beds = round.hole.brambles?.length > 0;
     const canopyAt = canopyDragOf(round.hole);
@@ -33869,7 +33872,7 @@ table.worlds-card tr.you-row td {
       }
       if (f.sparks.length > 36) f.sparks.splice(0, f.sparks.length - 36);
     };
-    while (f.carry >= f.stepper.dt && substeps < 36 && !f.stepper.done && !f.tracker.stopped && !f.brambled) {
+    while (f.carry >= f.stepper.dt && substeps < FLIGHT_SUBSTEPS && !f.stepper.done && !f.tracker.stopped && !f.brambled) {
       f.carry -= f.stepper.dt;
       substeps += 1;
       const lean = MECHANICS.lean ? round.lean : 0;
@@ -53607,7 +53610,7 @@ table.worlds-card tr.you-row td {
   sendPlayLog(getGame());
 })();
 </script>
-<script>window.__BUILD__={"lane":"putter-fade","commit":"9bdceee","subject":"game.html rebuilt: the trial's measured-shape nose tip and measured spin","branch":"main","time":"2026-12-14T04:23:36.250Z","dirty":false};</script>
+<script>window.__BUILD__={"lane":"putter-fade","commit":"7059001","subject":"game.html rebuilt: a flight takes its real time on a slow screen","branch":"main","time":"2026-12-14T07:48:09.992Z","dirty":false};</script>
 <script>
 // The page shell added to every published build (tools/pages/publish.mjs injects this file).
 // It is not part of the game: it is how a build is played and judged on a phone.
