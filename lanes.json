@@ -49,10 +49,10 @@
  },
  "preview-3d": {
   "lane": "preview-3d",
-  "commit": "7647376-3dv3",
-  "subject": "3D slice v3: fix hole-advance world sync, YXZ zero-flutter disc, frustum culling, merged baskets, Short Hike sRGB & HUD",
+  "commit": "7647376-3dv4",
+  "subject": "3D slice v4: exact W15/W16/W18 outline bends on map & terrain, elevated 3/4 + High Scout cam, golden-hour light, tee signs, Phil, nurse logs, mossy boulders, flared oaks",
   "branch": "preview-3d",
-  "time": "2026-12-15T07:59:18.115Z",
+  "time": "2026-12-15T08:28:30.663Z",
   "dirty": false
  }
 }
