@@ -49,10 +49,10 @@
  },
  "preview-3d": {
   "lane": "preview-3d",
-  "commit": "7647376-3d",
-  "subject": "Three.js Stylized 3D Vertical Slice (Lonely Mountains / A Short Hike toggle)",
+  "commit": "7647376-3dv2",
+  "subject": "3D slice v2: fixed throw/disc/aim, baked shadows + 1x DPR + LODs, 1:1 LiDAR AC1, minimap + landing preview",
   "branch": "preview-3d",
-  "time": "2026-12-15T07:21:28.400Z",
+  "time": "2026-12-15T07:38:24.449Z",
   "dirty": false
  }
 }
